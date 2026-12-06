@@ -207,7 +207,8 @@ public final class ClientCinematicSkillHandler {
                  SkillVisualConfig.SKILL_SEER_FLESH,
                  SkillVisualConfig.SKILL_GRANITE_BLAST,
                  SkillVisualConfig.SKILL_ZONE_TRACK,
-                 SkillVisualConfig.SKILL_SPIRITRON_OUTBURST -> null;
+                 SkillVisualConfig.SKILL_SPIRITRON_OUTBURST,
+                 SkillVisualConfig.SKILL_PRIMORDIAL_DEMON -> null;
             case SkillVisualConfig.SKILL_PURIFICATION_PILLAR -> getPurificationPillarPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_FAITH_AND_GRACE -> getFaithAndGracePose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_DRAGON_NOVA -> getDragonNovaPose(age, vanillaPos, vanillaYaw, vanillaPitch);
@@ -934,7 +935,8 @@ public final class ClientCinematicSkillHandler {
                 || activeSkillId == SkillVisualConfig.SKILL_SEER_FLESH
                 || activeSkillId == SkillVisualConfig.SKILL_GRANITE_BLAST
                 || activeSkillId == SkillVisualConfig.SKILL_ZONE_TRACK
-                || activeSkillId == SkillVisualConfig.SKILL_SPIRITRON_OUTBURST) {
+                || activeSkillId == SkillVisualConfig.SKILL_SPIRITRON_OUTBURST
+                || activeSkillId == SkillVisualConfig.SKILL_PRIMORDIAL_DEMON) {
             return;
         }
 

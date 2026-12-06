@@ -65,11 +65,11 @@ public class PrimordialSkillDispatcher {
             }
         }
 
-        // Các kỹ năng tầm soát & thám hiểm (9..13) không cần bật camera điện ảnh chiến đấu
-        if (skillIndex <= 8 && SkillVisualConfig.isCinematicEnabled(SkillVisualConfig.SKILL_PRIMORDIAL_DEMON)) {
-            float demonCode = (float) (type.ordinal() * 10 + Math.min(skillIndex, 6));
+        // Chỉ kích hoạt hiệu ứng phụ SKILL_PRIMORDIAL_DEMON cho các skill 1..4 (skill 0, 5, 6, 7, 8 đã có hiệu ứng riêng)
+        if (skillIndex >= 1 && skillIndex <= 4 && SkillVisualConfig.isCinematicEnabled(SkillVisualConfig.SKILL_PRIMORDIAL_DEMON)) {
+            float demonCode = (float) (type.ordinal() * 10 + skillIndex);
             ModMessages.sendToPlayers(level.players(), new ClientboundCinematicSkillPacket(
-                    SkillVisualConfig.SKILL_PRIMORDIAL_DEMON, player.getUUID(), player.position(), player.getLookAngle(), 60, ClientboundCinematicSkillPacket.ACTION_START, demonCode
+                    SkillVisualConfig.SKILL_PRIMORDIAL_DEMON, player.getUUID(), player.position(), player.getLookAngle(), 40, ClientboundCinematicSkillPacket.ACTION_START, demonCode
             ));
         }
 

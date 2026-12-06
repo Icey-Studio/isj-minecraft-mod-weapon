@@ -1794,71 +1794,45 @@ public final class ClientCinematicSkillRenderer {
         if (dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
         Vec3 d = dir.normalize();
 
-        // 0: Rouge (Guy Crimson - Xích Sắc) hoặc 1: Noir (Diablo - Hắc Sắc), 2: Blanc (Testarossa - Bạch Sắc),
-        // 3: Jaune (Carrera - Hoàng Sắc), 4: Violet (Ultima - Tử Sắc), 5: Bleu (Rein - Lam Sắc), 6: Vert (Misery - Lục Sắc)
+        Vec3 muzzle = new Vec3(0, 1.4, 0).add(d.scale(3.2));
+
+        // 0: Rouge, 1: Noir, 2: Blanc, 3: Jaune, 4: Violet, 5: Bleu, 6: Vert
+        // Đẩy toàn bộ tia sáng ra muzzle (+3.2m trước mắt) & giữ vòng tròn dưới chân để không bao giờ che trắng màn hình
         switch (demonType) {
-            case 0 -> { // ROUGE: Hỏa Ngục Xích Sắc & Long Hỏa Diệt Thế
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 3.2f, 0xFF1744, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 1.2f, 0xFFFFFF, fade * 0.98f, age + 2);
-                ring(v, m, 1.2f, 8.5f, 0.45f, 0xFF6D00, fade * 0.90f);
-                for (int f = 0; f < 8; f++) {
-                    double fa = f * Math.PI / 4.0 + age * 0.05;
-                    stroke(v, m, new Vec3(0, 1.0, 0), new Vec3(Math.cos(fa) * 14.0, 4.0, Math.sin(fa) * 14.0), 0.35f, fade * 0.85f, 0xFF1744);
-                }
+            case 0 -> { // ROUGE: Hỏa Ngục Xích Sắc
+                beamCylinder(v, m, muzzle, d, 50.0f, 1.5f, 0xFF1744, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 50.0f, 0.65f, 0xFFCCBC, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.35f, 0xFF6D00, fade * 0.85f);
             }
-            case 1 -> { // NOIR: Vực Thẳm Ý Thức & Hư Vô Singularity
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 3.0f, 0x7B1FA2, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xEDE7F6, fade * 0.98f, age + 2);
-                billboardDisc(v, m, new Vec3(0, 2.0, 0), 4.5f, 0x120024, fade * 0.95f);
-                renderHexagonRing(v, m, 0.1f, 7.5f, 0.35f, 0x7B1FA2, fade * 0.85f, age * 0.06f);
-                for (int claw = 0; claw < 4; claw++) {
-                    double ca = claw * Math.PI / 2.0 + age * 0.04;
-                    Vec3 cp1 = new Vec3(Math.cos(ca) * 6.5, 2.0, Math.sin(ca) * 6.5);
-                    Vec3 cp2 = cp1.add(d.scale(8.0)).add(0, Math.sin(claw * 2.0) * 1.5, 0);
-                    stroke(v, m, cp1, cp2, 0.30f, fade * 0.90f, 0xBA68C8);
-                }
+            case 1 -> { // NOIR: Vực Thẳm Ý Thức
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0x7B1FA2, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xCE93D8, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.35f, 0x7B1FA2, fade * 0.85f);
             }
-            case 2 -> { // BLANC: Bạch Viêm & Băng Hồ Điệp Cực Hạn
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 2.8f, 0xE0F7FA, fade * 0.90f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 1.2f, 0xFFFFFF, fade * 0.98f, age + 2);
-                for (int b = 0; b < 12; b++) {
-                    double ba = b * Math.PI / 6.0 + age * 0.08;
-                    Vec3 bPos = new Vec3(Math.cos(ba) * 5.5, 1.5 + Math.sin(b * 1.5 + age * 0.2) * 1.2, Math.sin(ba) * 5.5);
-                    billboardDisc(v, m, bPos, 0.75f, 0x80DEEA, fade * 0.90f);
-                }
+            case 2 -> { // BLANC: Bạch Viêm & Băng Hồ Điệp
+                beamCylinder(v, m, muzzle, d, 50.0f, 1.35f, 0x80DEEA, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 50.0f, 0.55f, 0xE0F7FA, fade * 0.90f, age + 2);
+                ring(v, m, 0.12f, 6.0f, 0.30f, 0x80DEEA, fade * 0.85f);
             }
-            case 3 -> { // JAUNE: Cự Pháo Hạt Nhân Abaddon & Trọng Lực Sụp Đổ
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 60.0f, 4.2f, 0xFFD600, fade * 0.80f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 60.0f, 1.5f, 0xFFFFFF, fade * 0.98f, age + 2);
-                renderHexagonRing(v, m, 1.5f, 6.5f, 0.40f, 0xFFAB00, fade * 0.85f, age * 0.15f);
-                billboardDisc(v, m, new Vec3(0, 1.5, 0).add(d.scale(2.0)), 4.0f, 0xFFFFFF, fade * 0.98f);
+            case 3 -> { // JAUNE: Cự Pháo Hạt Nhân Abaddon
+                beamCylinder(v, m, muzzle, d, 54.0f, 1.8f, 0xFFD600, fade * 0.82f, age);
+                beamCylinder(v, m, muzzle, d, 54.0f, 0.7f, 0xFFF9C4, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.35f, 0xFFAB00, fade * 0.85f);
             }
-            case 4 -> { // VIOLET: Tử Độc Nở Rộ & Miasma Hoa Sen
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 2.8f, 0xAA00FF, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xFFFFFF, fade * 0.98f, age + 2);
-                for (int pet = 0; pet < 6; pet++) {
-                    double pa = pet * Math.PI / 3.0 + age * 0.03;
-                    Vec3 pTip = new Vec3(Math.cos(pa) * 6.5, 1.8 + Math.sin(pa * 3.0) * 0.8, Math.sin(pa) * 6.5);
-                    stroke(v, m, new Vec3(0, 0.5, 0), pTip, 0.45f, fade * 0.85f, 0xAA00FF);
-                }
-                ring(v, m, 0.2f, 7.5f, 0.35f, 0x7B1FA2, fade * 0.75f);
+            case 4 -> { // VIOLET: Tử Độc Nở Rộ
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0xAA00FF, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xE1BEE7, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.32f, 0xAA00FF, fade * 0.80f);
             }
-            case 5 -> { // BLEU: Băng Tuyệt Đối 0 Độ K & Gương Băng Cực Địa
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 3.0f, 0x00E5FF, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xE0F7FA, fade * 0.98f, age + 2);
-                cylinder(v, m, 6.5f, 25.0f, fade * 0.65f, 0x00E5FF, age);
-                renderGeodesicDome(v, m, new Vec3(0, 0.1, 0), 8.0f, 0x80D8FF, fade * 0.60f, age * 0.02f);
+            case 5 -> { // BLEU: Băng Tuyệt Đối 0 Độ K
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0x00E5FF, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xB2EBF2, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.32f, 0x00E5FF, fade * 0.80f);
             }
-            case 6 -> { // VERT: Cuồng Phong Lục Sắc & Lưỡi Hái Bão Tố
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 3.0f, 0x00E676, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xE8F5E9, fade * 0.98f, age + 2);
-                renderHexagonRing(v, m, 1.5f, 9.5f, 0.55f, 0x00E676, fade * 0.90f, age * 0.18f);
-                for (int w = 0; w < 4; w++) {
-                    double wa = w * Math.PI / 2.0 + age * 0.12;
-                    Vec3 wp1 = new Vec3(Math.cos(wa) * 4.0, 1.5, Math.sin(wa) * 4.0);
-                    Vec3 wp2 = new Vec3(Math.cos(wa + 0.8) * 11.0, 2.5, Math.sin(wa + 0.8) * 11.0);
-                    stroke(v, m, wp1, wp2, 0.35f, fade * 0.95f, 0x76FF03);
-                }
+            case 6 -> { // VERT: Cuồng Phong Lục Sắc
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0x00E676, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xC8E6C9, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 7.0f, 0.35f, 0x00E676, fade * 0.85f);
             }
         }
     }
