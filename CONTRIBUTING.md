@@ -43,18 +43,18 @@ Cảm ơn bạn đã quan tâm và muốn đóng góp phát triển cho **Weapon
    ```bash
    ./gradlew build -x test
    ```
-6. **Quy Chuẩn Commit (Atomic & Conventional Commits in English)**:
-   Toàn bộ commit message phải viết bằng **Tiếng Anh** theo chuẩn [Conventional Commits](https://www.conventionalcommits.org/):
-   * `feat(tensura): implement Benimaru's Hellflare spatial entrapment and unextinguishable Dark Flame Shot`
-   * `feat(darkgathering): introduce Great Demon Marbas boss with surgical domain and organ harvest`
-   * `perf(core): optimize anti-magic barrier rasterization, spatial queries, and boss spawn rates`
-   * `fix(combat): resolve damage exemption check for true dragon entities`
-   * `docs(readme): update guide book and 22 ultimate skills listing`
-   * Mỗi commit phải có tính **Atomic** (chỉ giải quyết duy nhất một vấn đề hoàn chỉnh, build pass độc lập).
-7. **Tạo Pull Request (PR Standard)**:
+6. **Quy Chuẩn Commit (Atomic & Conventional Commits bằng Tiếng Việt)**:
+   Toàn bộ commit message phải viết bằng **Tiếng Việt** theo chuẩn [Conventional Commits](https://www.conventionalcommits.org/):
+   * `feat(bat-chanh): mở khóa Vòng Vô Hạn với 50 tình huống thích nghi và 2 thao tác chủ động`
+   * `feat(azathoth): thêm Chuyển Hóa Toàn Bộ thành Ma Tố vô hạn và tuyệt kỹ 39 Hư Vô Phóng Thích`
+   * `fix(raphael): sửa giám định EP dùng MagiculesManager và đồng bộ 0s cooldown`
+   * `refactor(items): loại bỏ 12 item shikigami_guardian dư thừa và gộp code lặp`
+   * `docs(tai-lieu): cập nhật README, Sách hướng dẫn, CONTRIBUTING và LICENSE tiếng Việt`
+   * Mỗi commit phải có tính **Atomic** (chỉ giải quyết duy nhất một vấn đề hoàn chỉnh, biên dịch pass độc lập).
+7. **Tạo Pull Request (Chuẩn PR Tiếng Việt)**:
    Mở PR trên GitHub bằng công cụ `gh` CLI hoặc Web UI:
-   * Tiêu đề PR tuân thủ Conventional Commits bằng tiếng Anh.
-   * Mô tả PR (PR Body) đầy đủ các phần: `## 📌 Summary`, `## ⚔️ Key Features & Atomic Commits`, `## ⚡ Zero-Lag Architecture`, `## 🧪 Verification & Build Status`.
+   * Tiêu đề PR tuân thủ Conventional Commits bằng Tiếng Việt.
+   * Mô tả PR (PR Body) đầy đủ các phần: `## 📌 Tóm Tắt`, `## ⚔️ Tính Năng Chính & Atomic Commits`, `## ⚡ Kiến Trúc Zero-Lag`, `## 🧪 Kiểm Tra & Trạng Thái Build`.
 
 ---
 
