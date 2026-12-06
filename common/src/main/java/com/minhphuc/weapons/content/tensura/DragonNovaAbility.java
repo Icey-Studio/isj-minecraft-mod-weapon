@@ -142,7 +142,8 @@ public class DragonNovaAbility {
     public static boolean canCast(ServerPlayer player) {
         if (player == null) return false;
         if (PrimordialPossessionManager.isPossessing(player)) return true;
-        return DivineArmorItem.isWearingAnyPiece(player);
+        return DivineArmorItem.isWearingAnyPiece(player)
+                || PrimordialArmorItem.isWearingFullSetOfAnyDemon(player);
     }
 
     /**
