@@ -40,6 +40,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Đại Tu Tuyệt Kỹ: Tam Trọng Thánh Giới - Linh Tử Băng Hoại (Multi-Tier Sanctuary Disintegration)
@@ -165,7 +166,7 @@ public class SanctuaryDisintegrationAbility {
         }
     }
 
-    private static final List<ActiveSanctuary> ACTIVE_SANCTUARIES = new ArrayList<>();
+    private static final List<ActiveSanctuary> ACTIVE_SANCTUARIES = new CopyOnWriteArrayList<>();
 
     public static boolean isNearActiveSanctuary(ServerLevel level, Vec3 pos, double radius) {
         double rSq = radius * radius;
@@ -206,12 +207,10 @@ public class SanctuaryDisintegrationAbility {
     public static void cancelNearbySanctuaries(ServerLevel level, Vec3 pos, double radius) {
         if (ACTIVE_SANCTUARIES.isEmpty()) return;
         double rSq = radius * radius;
-        Iterator<ActiveSanctuary> it = ACTIVE_SANCTUARIES.iterator();
-        while (it.hasNext()) {
-            ActiveSanctuary s = it.next();
+        for (ActiveSanctuary s : ACTIVE_SANCTUARIES) {
             if (s.level == level && s.center.distanceToSqr(pos) <= rSq) {
                 s.cleanupDisplays();
-                it.remove();
+                ACTIVE_SANCTUARIES.remove(s);
                 level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 3.0F, 0.8F);
                 level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ANVIL_DESTROY, SoundSource.HOSTILE, 2.5F, 0.6F);
                 level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y + 1.0D, pos.z, 2, 0, 0, 0, 0);
@@ -336,9 +335,7 @@ public class SanctuaryDisintegrationAbility {
     public static void tickSanctuaries(ServerLevel serverLevel) {
         if (ACTIVE_SANCTUARIES.isEmpty()) return;
 
-        Iterator<ActiveSanctuary> it = ACTIVE_SANCTUARIES.iterator();
-        while (it.hasNext()) {
-            ActiveSanctuary s = it.next();
+        for (ActiveSanctuary s : ACTIVE_SANCTUARIES) {
             if (s.level != serverLevel) continue;
 
             s.ticksRemaining--;
@@ -677,7 +674,7 @@ public class SanctuaryDisintegrationAbility {
             // Kết thúc hoàn toàn khi hết thời lượng 125 ticks
             if (s.ticksRemaining <= 0) {
                 s.cleanupDisplays();
-                it.remove();
+                ACTIVE_SANCTUARIES.remove(s);
             }
         }
     }

@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.level.block.Blocks;
 import java.util.Collections;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -97,7 +98,7 @@ public class PurificationPillarAbility {
         }
     }
 
-    private static final List<ActivePurification> ACTIVE_PURIFICATIONS = Collections.synchronizedList(new ArrayList<>());
+    private static final List<ActivePurification> ACTIVE_PURIFICATIONS = new CopyOnWriteArrayList<>();
 
     public static boolean isNearActivePillar(LivingEntity entity) {
         if (entity == null || !entity.isAlive() || ACTIVE_PURIFICATIONS.isEmpty()) return false;
@@ -253,15 +254,13 @@ public class PurificationPillarAbility {
     public static void tickPillars(ServerLevel serverLevel) {
         if (ACTIVE_PURIFICATIONS.isEmpty()) return;
 
-        Iterator<ActivePurification> it = ACTIVE_PURIFICATIONS.iterator();
-        while (it.hasNext()) {
-            ActivePurification p = it.next();
+        for (ActivePurification p : ACTIVE_PURIFICATIONS) {
             if (p.level != serverLevel) continue;
 
             p.ticksAlive++;
             if (p.maxDurationTicks > 0 && p.ticksAlive >= p.maxDurationTicks) {
                 p.cleanupDisplays();
-                it.remove();
+                ACTIVE_PURIFICATIONS.remove(p);
                 continue;
             }
             int elapsed = p.ticksAlive;
