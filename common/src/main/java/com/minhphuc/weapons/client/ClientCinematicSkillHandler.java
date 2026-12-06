@@ -198,18 +198,20 @@ public final class ClientCinematicSkillHandler {
         float age = (float) (mc.level.getGameTime() - startWorldTick) + partialTicks;
         if (age < 0 || age >= totalTicks) return null;
 
-        // Tính toán vị trí máy quay theo kịch bản của từng kỹ năng (Linh Tử Băng Hoại giữ nguyên góc nhìn tự do)
+        // Giữ nguyên góc nhìn tự do cho các kỹ năng không khóa camera
         return switch (activeSkillId) {
-            case SkillVisualConfig.SKILL_DISINTEGRATION -> null;
-            case SkillVisualConfig.SKILL_JACOBS_LADDER -> getJacobsLadderPose(age, vanillaPos, vanillaYaw, vanillaPitch);
+            case SkillVisualConfig.SKILL_DISINTEGRATION,
+                 SkillVisualConfig.SKILL_JACOBS_LADDER,
+                 SkillVisualConfig.SKILL_BEELZEBUTH,
+                 SkillVisualConfig.SKILL_EXTINCTION_STARS,
+                 SkillVisualConfig.SKILL_SEER_FLESH,
+                 SkillVisualConfig.SKILL_GRANITE_BLAST,
+                 SkillVisualConfig.SKILL_ZONE_TRACK,
+                 SkillVisualConfig.SKILL_SPIRITRON_OUTBURST -> null;
             case SkillVisualConfig.SKILL_PURIFICATION_PILLAR -> getPurificationPillarPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_FAITH_AND_GRACE -> getFaithAndGracePose(age, vanillaPos, vanillaYaw, vanillaPitch);
-            case SkillVisualConfig.SKILL_BEELZEBUTH -> getBeelzebuthPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_DRAGON_NOVA -> getDragonNovaPose(age, vanillaPos, vanillaYaw, vanillaPitch);
-            case SkillVisualConfig.SKILL_EXTINCTION_STARS -> getMegiddoPose(age, vanillaPos, vanillaYaw, vanillaPitch);
-            case SkillVisualConfig.SKILL_SEER_FLESH -> getSeerFleshPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_SPATIAL_MARK, SkillVisualConfig.SKILL_SPATIAL_TELEPORT -> getSpatialTeleportPose(age, vanillaPos, vanillaYaw, vanillaPitch);
-            case SkillVisualConfig.SKILL_GRANITE_BLAST -> getGraniteBlastPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_REVERSE_TIME_SLASH -> getReverseTimePose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_REVERSE_VELOCITY_IAI -> getReverseVelocityPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_INFINITE_DRAGON_PRISON -> getDragonPrisonPose(age, vanillaPos, vanillaYaw, vanillaPitch);
@@ -217,9 +219,7 @@ public final class ClientCinematicSkillHandler {
             case SkillVisualConfig.SKILL_UNIVERSAL_SENSE -> getUniversalSensePose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_URIEL_DEFENSE -> getUrielDefensePose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_RYKUZIN_SINKA -> getRykuzinPose(age, vanillaPos, vanillaYaw, vanillaPitch);
-            case SkillVisualConfig.SKILL_ZONE_TRACK -> getZoneTrackPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_NULLIFICATION -> getNullificationPose(age, vanillaPos, vanillaYaw, vanillaPitch);
-            case SkillVisualConfig.SKILL_SPIRITRON_OUTBURST -> getSpiritronOutburstPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             case SkillVisualConfig.SKILL_CHROMATIC_PILLAR -> getChromaticPillarPose(age, vanillaPos, vanillaYaw, vanillaPitch);
             default -> null;
         };
@@ -928,6 +928,15 @@ public final class ClientCinematicSkillHandler {
      */
     public static void renderCinematicOverlay(GuiGraphics graphics, float partialTick) {
         if (!isActive()) return;
+        if (activeSkillId == SkillVisualConfig.SKILL_JACOBS_LADDER
+                || activeSkillId == SkillVisualConfig.SKILL_BEELZEBUTH
+                || activeSkillId == SkillVisualConfig.SKILL_EXTINCTION_STARS
+                || activeSkillId == SkillVisualConfig.SKILL_SEER_FLESH
+                || activeSkillId == SkillVisualConfig.SKILL_GRANITE_BLAST
+                || activeSkillId == SkillVisualConfig.SKILL_ZONE_TRACK
+                || activeSkillId == SkillVisualConfig.SKILL_SPIRITRON_OUTBURST) {
+            return;
+        }
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;

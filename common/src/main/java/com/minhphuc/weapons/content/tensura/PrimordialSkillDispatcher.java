@@ -167,14 +167,11 @@ public class PrimordialSkillDispatcher {
                 true
         );
 
-        // Hiệu ứng giật lùi nhẹ theo hướng bắn
-        Vec3 recoil = look.scale(-0.45D);
-        player.setDeltaMovement(player.getDeltaMovement().add(recoil.x, 0.12D, recoil.z));
-        player.hurtMarked = true;
-
+        // Đẩy điểm bắn ra phía trước 3.0m để không che trắng màn hình & bỏ giật lùi
+        Vec3 muzzlePos = eyePos.add(look.scale(3.0D));
         float mult = PrimordialArmorItem.getSkillPowerMultiplier(player);
         float damage = ((hasBody || isDemonLord) ? 2200.0F : 1300.0F) * mult;
-        HorizontalHolyBeamAbility.fireSpiritronOutburst(level, player, eyePos, look, type, 64.0D, damage);
+        HorizontalHolyBeamAbility.fireSpiritronOutburst(level, player, muzzlePos, look, type, 64.0D, damage);
     }
 
     private static void dealDamage(ServerPlayer player, LivingEntity victim, float baseDmg, boolean hasBody, boolean isDemonLord) {
