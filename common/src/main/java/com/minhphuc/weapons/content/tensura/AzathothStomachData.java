@@ -305,39 +305,140 @@ public final class AzathothStomachData {
         player.displayClientMessage(Component.literal("§d✦ Đã Giải Phóng Về Túi Đồ: §f" + slot.getString("Name")), true);
     }
 
+    public static boolean storeLivingEntityIntoStomach(ServerPlayer player, LivingEntity victim) {
+        if (player == null || victim == null || !victim.isAlive()) return false;
+        CompoundTag data = EntityDataHelper.getCustomData(player);
+        ListTag list = data.getList(KEY_STOMACH, Tag.TAG_COMPOUND);
+        if (list.size() >= MAX_SLOTS) return false;
+
+        CompoundTag entityNbt = new CompoundTag();
+        if (!victim.saveAsPassenger(entityNbt)) return false;
+
+        CompoundTag slot = new CompoundTag();
+        String name = victim.getName().getString();
+        boolean isMariabell = name.contains("Mariabell") || victim.getClass().getSimpleName().contains("Mariabell");
+        slot.putString("Name", name);
+        slot.putString("Kind", isMariabell ? "ENTITY_MARIABELL" : "ENTITY");
+        long ep = isMariabell ? Math.max(2_500_000L, (long) (victim.getMaxHealth() * 5_000L)) : Math.max(10_000L, (long) (victim.getMaxHealth() * 500L));
+        slot.putLong("Ep", ep);
+        slot.putString("Skill", isMariabell ? "Kẻ Tham Lam (Greedy One)" : (victim instanceof net.minecraft.world.entity.monster.Blaze ? "Hỏa Cầu Ma Tố" : "Ma Tố Cô Đọng"));
+        slot.put("EntityTag", entityNbt);
+        list.add(slot);
+        data.put(KEY_STOMACH, list);
+        return true;
+    }
+
     public static void convertToMagicules(ServerLevel level, ServerPlayer player, int index) {
         CompoundTag data = EntityDataHelper.getCustomData(player);
         ListTag list = data.getList(KEY_STOMACH, Tag.TAG_COMPOUND);
         if (index < 0 || index >= list.size()) return;
 
         CompoundTag slot = list.getCompound(index);
-        long ep = slot.getLong("Ep");
+        if ("VELDORA".equals(slot.getString("SpecialKind"))) {
+            player.displayClientMessage(Component.literal("§c⚠ Không thể chuyển hóa Bạo Phong Long Veldora thành Ma Tố!"), true);
+            return;
+        }
+        long ep = Math.max(20_000L, slot.getLong("Ep"));
+        String slotName = slot.getString("Name");
+        String itemKind = slot.getString("Kind");
+        boolean isMariabell = slotName.contains("Mariabell") || itemKind.toLowerCase().contains("mariabell");
+        boolean isBossOrSpecial = isMariabell || ep >= 500_000L;
+
         float heal = Math.min(player.getMaxHealth(), Math.max(8.0F, ep / 3500.0F));
         player.heal(heal);
         player.getFoodData().eat(8, 1.0F);
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1));
-        MagiculesManager.addAzathothConversion(player, Math.max(20_000L, ep));
+        MagiculesManager.addAzathothConversion(player, ep, isBossOrSpecial);
 
-        String slotName = slot.getString("Name");
-        String itemKind = slot.getString("Kind");
-        if (slotName.contains("Mariabell") || itemKind.contains("mariabell")) {
-            if (!player.getTags().contains("GreedSkillUnlocked")) {
-                player.addTag("GreedSkillUnlocked");
-                data.putBoolean("GreedSkillUnlocked", true);
-                VoiceOfTheWorld.announce(player, "§d§lTHỨC TỈNH KỸ NĂNG ĐỘC NHẤT THÀNH CÔNG!\n" +
-                        "§fSau khi chuyển hóa hoàn toàn Bản Thể Linh Hồn của Mariabell Rosso vào Không Gian Ảo Azathoth,\n" +
-                        "§fCá thể đã giác ngộ Kỹ Năng Độc Nhất: §d§l[KẺ THAM LAM - GREEDY ONE]§f!\n" +
-                        "§eQuyền năng chi phối dục vọng, thao túng vạn vật đã được khắc sâu vào linh hồn vĩnh cửu!");
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 2.0F, 1.2F);
-            } else {
-                player.displayClientMessage(Component.literal("§d[Kẻ Tham Lam] §fBạn đã sở hữu Kỹ Năng Độc Nhất này rồi! Linh hồn chỉ gia tăng lượng lớn Ma Tố dự trữ."), true);
-            }
+        if (isMariabell) {
+            unlockGreedFromMariabell(level, player, data);
         }
 
         list.remove(index);
         data.put(KEY_STOMACH, list);
         TensuraSkillHelper.syncSkillStateToClient(player);
-        SageManager.sendCornerAlert(player, "Chuyển Hóa Ma Tố: Đã phân rã [" + slot.getString("Name") + "] -> Hồi +" + (int) heal + " HP & Tăng Ma Tố/EP vĩnh viễn!", 0xFF34D399, 4500, false);
+        SageManager.sendCornerAlert(player, "Chuyển Hóa Ma Tố: [" + slotName + "] -> Ma Tố Tối Đa & EP tăng vọt vĩnh viễn!", 0xFF34D399, 4500, false);
+    }
+
+    public static void convertAllToMagicules(ServerLevel level, ServerPlayer player) {
+        CompoundTag data = EntityDataHelper.getCustomData(player);
+        ListTag list = data.getList(KEY_STOMACH, Tag.TAG_COMPOUND);
+        if (list.isEmpty()) {
+            player.displayClientMessage(Component.literal("§7Không Gian Ảo hiện đang trống!"), true);
+            return;
+        }
+
+        ListTag remaining = new ListTag();
+        int convertedCount = 0;
+        long totalConvertedEp = 0L;
+        boolean unlockedGreed = false;
+
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag slot = list.getCompound(i);
+            if ("VELDORA".equals(slot.getString("SpecialKind"))) {
+                remaining.add(slot);
+                continue;
+            }
+            long ep = Math.max(20_000L, slot.getLong("Ep"));
+            String slotName = slot.getString("Name");
+            String itemKind = slot.getString("Kind");
+            boolean isMariabell = slotName.contains("Mariabell") || itemKind.toLowerCase().contains("mariabell");
+            boolean isBossOrSpecial = isMariabell || ep >= 500_000L;
+            MagiculesManager.addAzathothConversion(player, ep, isBossOrSpecial);
+            totalConvertedEp = totalConvertedEp > Long.MAX_VALUE - ep ? Long.MAX_VALUE : totalConvertedEp + ep;
+            convertedCount++;
+
+            if (isMariabell) {
+                unlockGreedFromMariabell(level, player, data);
+                unlockedGreed = true;
+            }
+        }
+
+        if (convertedCount == 0) {
+            player.displayClientMessage(Component.literal("§eChỉ còn Veldora trong Không Gian Ảo — không thể chuyển hóa!"), true);
+            return;
+        }
+
+        data.put(KEY_STOMACH, remaining);
+        player.heal(player.getMaxHealth());
+        player.getFoodData().eat(20, 1.0F);
+        TensuraSkillHelper.syncSkillStateToClient(player);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.4F, 1.3F);
+        SageManager.sendCornerAlert(player,
+                "Chuyển Hóa Toàn Bộ (" + convertedCount + " mục): Ma Tố Tối Đa & EP tăng vọt vô hạn!" + (unlockedGreed ? " [Mở khóa Kẻ Tham Lam]" : ""),
+                0xFF34D399, 6000, false);
+    }
+
+    private static void unlockGreedFromMariabell(ServerLevel level, ServerPlayer player, CompoundTag data) {
+        if (!player.getTags().contains("GreedSkillUnlocked")) {
+            player.addTag("GreedSkillUnlocked");
+            data.putBoolean("GreedSkillUnlocked", true);
+            VoiceOfTheWorld.announce(player, "§d§lTHỨC TỈNH KỸ NĂNG ĐỘC NHẤT THÀNH CÔNG!\n" +
+                    "§fSau khi chuyển hóa hoàn toàn Bản Thể Linh Hồn của Mariabell Rosso vào Không Gian Ảo Azathoth,\n" +
+                    "§fCá thể đã giác ngộ Kỹ Năng Độc Nhất: §d§l[KẺ THAM LAM - GREEDY ONE]§f!\n" +
+                    "§eQuyền năng chi phối dục vọng, thao túng vạn vật đã được khắc sâu vào linh hồn vĩnh cửu!");
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 2.0F, 1.2F);
+        }
+    }
+
+    public static long[] consumeAllForVoidDischarge(ServerPlayer player) {
+        CompoundTag data = EntityDataHelper.getCustomData(player);
+        ListTag list = data.getList(KEY_STOMACH, Tag.TAG_COMPOUND);
+        ListTag remaining = new ListTag();
+        int count = 0;
+        long totalEp = 0L;
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag slot = list.getCompound(i);
+            if ("VELDORA".equals(slot.getString("SpecialKind"))) {
+                remaining.add(slot);
+                continue;
+            }
+            long ep = Math.max(20_000L, slot.getLong("Ep"));
+            totalEp = totalEp > Long.MAX_VALUE - ep ? Long.MAX_VALUE : totalEp + ep;
+            count++;
+        }
+        data.put(KEY_STOMACH, remaining);
+        return new long[]{count, totalEp};
     }
 
     public static void reconstituteEntity(ServerLevel level, ServerPlayer player, int index) {

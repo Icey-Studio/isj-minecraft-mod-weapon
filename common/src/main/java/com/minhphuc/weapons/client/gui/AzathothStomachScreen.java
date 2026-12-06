@@ -94,9 +94,13 @@ public class AzathothStomachScreen extends Screen {
                 b -> ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_RELEASE, selectedIndex)))
                 .bounds(bx, top + 66, bw, 18).build());
 
-        addRenderableWidget(Button.builder(Component.literal("§aChuyển Hóa -> Ma Tố (+MP/EP)"),
+        addRenderableWidget(Button.builder(Component.literal("§aChuyển 1 Ô (+MP)"),
                 b -> ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_CONVERT_MAGICULES, selectedIndex)))
-                .bounds(bx, top + 86, bw, 18).build());
+                .bounds(bx, top + 86, bw / 2 - 2, 18).build());
+
+        addRenderableWidget(Button.builder(Component.literal("§d⚡ Chuyển Toàn Bộ"),
+                b -> ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_CONVERT_ALL, 0)))
+                .bounds(bx + bw / 2 + 2, top + 86, bw / 2 - 2, 18).build());
 
         addRenderableWidget(Button.builder(Component.literal("§6✨ Tái Tạo Bản Thể (Sinh Vật Sống)"),
                 b -> ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_RECONSTITUTE_ENTITY, selectedIndex)))
