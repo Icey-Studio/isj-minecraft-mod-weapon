@@ -217,7 +217,7 @@ public class HellflareAbility {
 
                 hf.ticksAlive++;
                 Vec3 center = hf.center;
-                double boxRadius = 3.5D;
+                double boxRadius = 7.0D;
 
                 // =====================================================================
                 // GIAI ĐOẠN 0: ĐẠN CẦU LỬA ĐEN BAY VỀ PHÍA MỤC TIÊU (PROJECTILE FLIGHT)
@@ -273,25 +273,13 @@ public class HellflareAbility {
                             SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.PLAYERS, 2.5F, 1.4F);
                 }
 
-                // =====================================================================
-                // GIAI ĐOẠN 1: KHỐI LẬP PHƯƠNG KHÔNG GIAN PHÓNG TO MƯỢT MÀ (SCALE 1.5 ➔ 7.0)
-                // =====================================================================
+                // Bỏ khối hộp kính tím nhạt che mắt; dùng vòng cầu Hắc Viêm 3D phóng to gấp đôi
+                if (hf.sphereDisplay != null && hf.sphereDisplay.isAlive()) {
+                    hf.sphereDisplay.discard();
+                    hf.sphereDisplay = null;
+                }
                 int expandTicks = 15;
                 int expandEndTick = hf.flightDuration + expandTicks;
-                if (hf.ticksAlive > hf.flightDuration && hf.ticksAlive <= expandEndTick) {
-                    float expandProg = (float) (hf.ticksAlive - hf.flightDuration) / (float) expandTicks;
-                    float curScale = 1.5F + 5.5F * expandProg;
-
-                    if (hf.sphereDisplay != null && hf.sphereDisplay.isAlive()) {
-                        DisplayAccessor dAcc = (DisplayAccessor) hf.sphereDisplay;
-                        dAcc.weapons$setTransformation(new Transformation(
-                                new Vector3f(0.0F, 0.0F, 0.0F),
-                                new Quaternionf(),
-                                new Vector3f(curScale, curScale, curScale),
-                                null
-                        ));
-                    }
-                }
 
                 // =====================================================================
                 // GIAI ĐOẠN 2: LỬA ĐEN THẬT BÙNG NỔ BAO TRÙM (KHÔNG THỂ NHÌN TỪ NGOÀI VÀO)

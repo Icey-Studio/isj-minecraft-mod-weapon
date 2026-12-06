@@ -10,6 +10,7 @@ import com.minhphuc.weapons.init.ModItems;
 import com.minhphuc.weapons.mixin.DisplayAccessor;
 import com.minhphuc.weapons.mixin.ItemDisplayAccessor;
 import com.mojang.math.Transformation;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -36,6 +37,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Tuyệt Kỹ: Ngày Tận Thế (Apocalypse - Soul Harvest Judgment)
@@ -48,7 +50,7 @@ import java.util.List;
 public class ApocalypseAbility {
 
     public static final double APOCALYPSE_RADIUS = 64.0D;
-    private static final List<ActiveApocalypse> ACTIVE_APOCALYPSES = new ArrayList<>();
+    private static final List<ActiveApocalypse> ACTIVE_APOCALYPSES = new CopyOnWriteArrayList<>();
 
     public static class ActiveApocalypse {
         public final ServerLevel level;
@@ -99,14 +101,26 @@ public class ApocalypseAbility {
         startApocalypse(level, owner, demon, demon.position(), label);
     }
 
+    private static Vec3 findGroundBelow(ServerLevel level, Vec3 pos) {
+        BlockPos start = BlockPos.containing(pos);
+        for (int dy = 0; dy <= 64; dy++) {
+            BlockPos check = start.below(dy);
+            if (check.getY() <= level.getMinBuildHeight()) break;
+            if (!level.getBlockState(check).isAir() && level.getBlockState(check).blocksMotion()) {
+                return new Vec3(pos.x, check.getY() + 1.0D, pos.z);
+            }
+        }
+        return pos;
+    }
+
     private static void startApocalypse(ServerLevel level, ServerPlayer caster, PrimordialDemonEntity sourceDemon, Vec3 center, String titleLabel) {
-        Display.ItemDisplay groundCircle = createFlatDisplay(level, center, 0.08D, 0.5F,
-                ModItems.DISINTEGRATION_GROUND_ARRAY.get(), 0xFFCC0022);
-        Display.ItemDisplay midSoulRing = createFlatDisplay(level, center, 5.5D, 0.5F,
-                ModItems.MAGIC_CIRCLE_NOIR.get(), 0xFF9900FF);
-        Display.ItemDisplay skyRuneRing = createFlatDisplay(level, center, 13.5D, 0.5F,
-                ModItems.DISINTEGRATION_RUNE_RING.get(), 0xFFFF3300);
-        Display.ItemDisplay verticalCrest = createVerticalDisplay(level, center, 17.5D, 0.5F,
+        // Luôn chiếu đại ma trận xuống mặt đất bên dưới để không bị bay xuyên qua hay che tầm nhìn khi ở trên không
+        Vec3 groundCenter = findGroundBelow(level, center);
+        Display.ItemDisplay groundCircle = createFlatDisplay(level, groundCenter, 0.08D, 0.5F,
+                ModItems.DISINTEGRATION_GROUND_ARRAY.get(), 0x88CC0022);
+        Display.ItemDisplay midSoulRing = null;
+        Display.ItemDisplay skyRuneRing = null;
+        Display.ItemDisplay verticalCrest = createVerticalDisplay(level, groundCenter, 22.0D, 0.5F,
                 ModItems.DISINTEGRATION_VERTICAL_CREST.get(), 0xFFFF0044);
 
         ACTIVE_APOCALYPSES.add(new ActiveApocalypse(level, caster, sourceDemon, center,
@@ -133,9 +147,7 @@ public class ApocalypseAbility {
     public static void tickApocalypses(ServerLevel level) {
         if (ACTIVE_APOCALYPSES.isEmpty()) return;
 
-        Iterator<ActiveApocalypse> it = ACTIVE_APOCALYPSES.iterator();
-        while (it.hasNext()) {
-            ActiveApocalypse ap = it.next();
+        for (ActiveApocalypse ap : ACTIVE_APOCALYPSES) {
             if (ap.level != level) continue;
 
             boolean sourceInvalid = (ap.sourceDemon != null)
@@ -143,7 +155,7 @@ public class ApocalypseAbility {
                     : (ap.caster == null || !ap.caster.isAlive() || ap.caster.hasDisconnected());
             if (sourceInvalid) {
                 ap.cleanup();
-                it.remove();
+                ACTIVE_APOCALYPSES.remove(ap);
                 continue;
             }
 
@@ -262,7 +274,7 @@ public class ApocalypseAbility {
 
             if (ap.tick >= ap.maxTicks) {
                 ap.cleanup();
-                it.remove();
+                ACTIVE_APOCALYPSES.remove(ap);
             }
         }
     }
