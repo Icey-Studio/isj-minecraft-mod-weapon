@@ -174,6 +174,11 @@ public class ModMessages {
                 ServerboundAzathothActionPacket::new,
                 ServerboundAzathothActionPacket::handle);
 
+        CHANNEL.register(ServerboundDharmaActionPacket.class,
+                ServerboundDharmaActionPacket::encode,
+                ServerboundDharmaActionPacket::new,
+                ServerboundDharmaActionPacket::handle);
+
         CHANNEL.register(ClientboundOpenRaphaelPacket.class,
                 ClientboundOpenRaphaelPacket::encode,
                 ClientboundOpenRaphaelPacket::new,

@@ -237,8 +237,11 @@ public class DivineWeaponEvents {
                         || isChronoaPierce
                         || source.getEntity() instanceof com.minhphuc.weapons.entity.tensura.VelzardEntity
                         || source.getDirectEntity() instanceof com.minhphuc.weapons.entity.tensura.VelzardEntity;
+                boolean isDharmaPierce = source.getEntity() instanceof ServerPlayer spAttacker
+                        && DharmaWheelManager.canBypassAbsoluteDefense(spAttacker, victim);
 
-                if (isKuboPenetration || isDisintegration || isVoid || isVelgryndPenetration) {
+                if ((isKuboPenetration || isDisintegration || isVoid || isVelgryndPenetration || isDharmaPierce)
+                        && !DharmaWheelManager.hasAdaptedAgainstBypass(player, source)) {
                     player.displayClientMessage(
                             Component.literal("§c§l[BÁO CÁO] §fBáo cáo: Phòng thủ tuyệt đối của Uriel không thể ngăn chặn tuyệt đối các linh tử."),
                             true

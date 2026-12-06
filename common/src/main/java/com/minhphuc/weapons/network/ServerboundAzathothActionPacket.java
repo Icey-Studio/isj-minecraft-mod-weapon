@@ -24,6 +24,7 @@ public class ServerboundAzathothActionPacket {
     public static final int ACTION_DEPOSIT_BACKPACK = 10;
     public static final int ACTION_TOGGLE_AUTOLOOT = 11;
     public static final int ACTION_REBUILD_VELDORA_CAVE = 12;
+    public static final int ACTION_CONVERT_ALL = 13;
 
     private final int action;
     private final int index;
@@ -69,6 +70,10 @@ public class ServerboundAzathothActionPacket {
                 }
                 case ACTION_CONVERT_MAGICULES -> {
                     AzathothStomachData.convertToMagicules(level, sp, index);
+                    sendOpenGui(sp);
+                }
+                case ACTION_CONVERT_ALL -> {
+                    AzathothStomachData.convertAllToMagicules(level, sp);
                     sendOpenGui(sp);
                 }
                 case ACTION_RECONSTITUTE_ENTITY -> {

@@ -515,9 +515,7 @@ public final class RaphaelSkillRegistry {
     }
 
     private static void executeEpAppraisal(ServerLevel level, ServerPlayer sp) {
-        CompoundTag data = EntityDataHelper.getCustomData(sp);
-        boolean tdl = data.getBoolean("TensuraTrueDemonLord");
-        long baseEp = tdl ? 12_500_000L : 850_000L;
+        long baseTotalEp = MagiculesManager.getTotalEp(sp);
         WeaponGradeHelper.WeaponGrade g = WeaponGradeHelper.getGrade(sp.getMainHandItem());
         long weaponEp = switch (g) {
             case ORIGIN -> 5_000_000L;
@@ -527,7 +525,7 @@ public final class RaphaelSkillRegistry {
             case RARE -> 120_000L;
             default -> 20_000L;
         };
-        long total = baseEp + weaponEp + sp.experienceLevel * 12_000L;
+        long total = baseTotalEp + weaponEp + sp.experienceLevel * 12_000L;
         SageManager.sendCornerAlert(sp, "Chỉ Số Ma Tố Tổng Hợp (EP): ~" + String.format("%,d", total) + " EP (Vũ khí: " + g.title + ")!", 0xFF38BDF8, 6500, false);
     }
 

@@ -223,20 +223,31 @@ public class GuiMixin {
         if (dharmaState != null && dharmaState.active) {
             int dx = 8;
             int dy = nextHudY;
-            int rows = Math.max(1, dharmaState.categories.size());
+            int rows = Math.max(1, dharmaState.categories.size()) + 1;
             int boxH = 16 + rows * 10;
-            int boxW = 168;
+            int boxW = 204;
             guiGraphics.fill(dx, dy, dx + boxW, dy + boxH, 0xAA120D04);
-            guiGraphics.fill(dx, dy, dx + 2, dy + boxH, 0xFFFFD43B);
-            guiGraphics.drawString(font, "§6§l[BÁT CHÁNH] §7Bộ nhớ: §e" + dharmaState.categories.size() + "/4", dx + 6, dy + 4, 0xFFFFFFFF, true);
+            guiGraphics.fill(dx, dy, dx + 2, dy + boxH, dharmaState.infiniteUnlocked ? 0xFFD946EF : 0xFFFFD43B);
+            String header = dharmaState.infiniteUnlocked
+                    ? "§6§l[BÁT CHÁNH VÔ HẠN] §d∞ §7Vòng: §e" + dharmaState.totalRotations
+                    : "§6§l[BÁT CHÁNH] §7Bộ nhớ: §e" + dharmaState.categories.size() + "/2";
+            guiGraphics.drawString(font, header, dx + 6, dy + 4, 0xFFFFFFFF, true);
+            guiGraphics.drawString(font, "§7Sinh vật: §b" + dharmaState.entityCount + " §7| Kỹ năng: §e" + dharmaState.skillCount, dx + 6, dy + 14, 0xFFCBD5E1, false);
             if (dharmaState.categories.isEmpty()) {
-                guiGraphics.drawString(font, "§7Đang chờ phân tích sát thương...", dx + 6, dy + 15, 0xFFCBD5E1, false);
+                guiGraphics.drawString(font, "§7Đang chờ phân tích sát thương...", dx + 6, dy + 24, 0xFFCBD5E1, false);
             } else {
                 for (int i = 0; i < dharmaState.categories.size(); i++) {
                     var cat = dharmaState.categories.get(i);
                     int st = dharmaState.stages.get(i);
-                    String pct = st >= 4 ? "§a§l100% MIỄN NHIỄM" : "§e" + (st * 25) + "% (" + st + "/4)";
-                    guiGraphics.drawString(font, cat.icon + " §f" + cat.displayName + "§7: " + pct, dx + 6, dy + 15 + i * 10, 0xFFFFFFFF, false);
+                    String pct;
+                    if (st > 4) {
+                        pct = "§d§lVÔ HẠN Lv." + (st - 4) + " §a(100%+)";
+                    } else if (st == 4) {
+                        pct = "§a§l100% MIỄN NHIỄM";
+                    } else {
+                        pct = "§e" + (st * 25) + "% (" + st + (dharmaState.infiniteUnlocked ? "/4)" : "/3)");
+                    }
+                    guiGraphics.drawString(font, cat.icon + " §f" + cat.displayName + "§7: " + pct, dx + 6, dy + 24 + i * 10, 0xFFFFFFFF, false);
                 }
             }
             nextHudY += boxH + 4;

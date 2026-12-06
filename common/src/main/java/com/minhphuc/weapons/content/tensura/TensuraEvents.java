@@ -100,6 +100,7 @@ public class TensuraEvents {
             VelgryndSummonRitual.tickRituals(level);
             ResidualMagicCircleManager.tickResidualCircles(level);
             DeathStreakAbility.tickStreaks(level);
+            AzathothVoidDischargeAbility.tickDischarges(level);
             PentagramCelestialPillarAbility.tickPillars(level);
             HorizontalHolyBeamAbility.tickBeams(level);
             com.minhphuc.weapons.content.evolution.InfiniteDragonPrisonAbility.tickPrisons(level);
