@@ -571,6 +571,11 @@ public class ModItems {
     public static final RegistrySupplier<Item> PRIMORDIAL_PACT_AWAKENED = ITEMS.register("primordial_pact_awakened",
             () -> new com.minhphuc.weapons.content.tensura.PrimordialPactItem(new Item.Properties().rarity(Rarity.EPIC)));
 
+    // Pháp Luân Bát Chánh của Mahoraga (Chỉ Chân Ma Vương mới kích hoạt được)
+    public static final RegistrySupplier<Item> MAHORAGA_DHARMA_WHEEL = ITEMS.register("mahoraga_dharma_wheel",
+            () -> new com.minhphuc.weapons.content.divine.DharmaWheelItem(
+                    new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
+
     // ==========================================
     // CREATIVE TAB
     // ==========================================
@@ -582,6 +587,7 @@ public class ModItems {
                         output.accept(DEMON_LORD_AWAKENING_ORB.get());
                         output.accept(DEMON_LORD_SEED.get());
                         output.accept(DEMON_LORD_SOUL.get());
+                        output.accept(MAHORAGA_DHARMA_WHEEL.get());
                         output.accept(PRIMORDIAL_GRIMOIRE.get());
                         output.accept(PRIMORDIAL_REBIRTH_TOME.get());
 

@@ -244,6 +244,12 @@ public class WeaponsModClient {
                 com.minhphuc.weapons.client.renderer.ChaosDragonRenderer::new
         );
 
+        // Pháp Luân Bát Chánh của Mahoraga
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.MahoragaWheelModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.MahoragaWheelModel::createBodyLayer
+        );
+
         WeaponsMod.LOGGER.info("Weapons Mod Client Setup complete!");
     }
 }

@@ -55,6 +55,7 @@ public abstract class PlayerRendererMixin {
         if (!ClientPossessionHandler.isPossessing(player) && PrimordialArmorItem.isWearingAnyPiece(player)) {
             ClientPrimordialArmorRenderer.renderEquippedPrimordialArmor((PlayerRenderer) (Object) this, player, entityYaw, partialTicks, poseStack, buffer, packedLight);
         }
+        com.minhphuc.weapons.client.renderer.DharmaWheelPlayerRenderer.renderOnPlayer(player, partialTicks, poseStack, buffer, packedLight);
     }
 
     @Inject(method = "renderRightHand", at = @At("HEAD"), cancellable = true)

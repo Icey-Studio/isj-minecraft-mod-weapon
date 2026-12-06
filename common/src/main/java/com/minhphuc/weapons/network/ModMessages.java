@@ -193,6 +193,11 @@ public class ModMessages {
                 ServerboundTempestCitadelActionPacket::encode,
                 ServerboundTempestCitadelActionPacket::new,
                 ServerboundTempestCitadelActionPacket::handle);
+
+        CHANNEL.register(ClientboundSyncDharmaWheelPacket.class,
+                ClientboundSyncDharmaWheelPacket::encode,
+                ClientboundSyncDharmaWheelPacket::new,
+                ClientboundSyncDharmaWheelPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {
