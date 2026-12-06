@@ -383,11 +383,18 @@ public class BeelzebuthAbility {
                         villager.discard();
                         v.swallowedEntities++;
                     } else if (entity instanceof LivingEntity living) {
-                        if (living.getHealth() <= 120.0F || living.getMaxHealth() <= 200.0F) {
+                        boolean isMariabell = living.getName().getString().contains("Mariabell")
+                                || living.getClass().getSimpleName().contains("Mariabell");
+                        if (living.getHealth() <= 120.0F || living.getMaxHealth() <= 200.0F || (isMariabell && living.getHealth() <= 180.0F)) {
                             v.level.sendParticles(ParticleTypes.FLASH, living.getX(), living.getY() + 1.0D, living.getZ(), 1, 0, 0, 0, 0);
                             v.level.sendParticles(ParticleTypes.DRAGON_BREATH, living.getX(), living.getY() + 1.0D, living.getZ(), 8, 0.3D, 0.3D, 0.3D, 0.05D);
                             if (v.caster != null) {
-                                TensuraEvents.handleMobDeathDrop(v.caster, living);
+                                boolean stored = AzathothStomachData.storeLivingEntityIntoStomach(v.caster, living);
+                                if (!stored) {
+                                    TensuraEvents.handleMobDeathDrop(v.caster, living);
+                                } else if (isMariabell) {
+                                    SageManager.sendCornerAlert(v.caster, "Bạo Thực Vương đã nuốt Mariabell Rosso vào Không Gian Ảo! Vào [B] -> Chuyển Hóa Ma Tố để mở khóa [Kẻ Tham Lam]!", 0xFFD946EF, 7500, false);
+                                }
                             }
                             living.discard();
                             v.swallowedEntities++;

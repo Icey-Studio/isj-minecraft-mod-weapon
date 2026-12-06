@@ -1,98 +1,75 @@
-# ⚔️ Weapons Mod — Infinity Gauntlet, Divine Armaments & Demon Lord
+# ⚔️ Weapons Mod — Mythical Armaments, Tensura & Dark Gathering
 
 [![Minecraft 1.21.1](https://img.shields.io/badge/Minecraft-1.21.1-brightgreen.svg?style=for-the-badge&logo=minecraft)](https://modrinth.com/mod/weapons)
 [![Fabric Loader](https://img.shields.io/badge/Loader-Fabric-blue.svg?style=for-the-badge)](https://fabricmc.net/)
 [![Java 21](https://img.shields.io/badge/Java-21-red.svg?style=for-the-badge&logo=openjdk)](https://adoptium.net/)
+[![Architectury API](https://img.shields.io/badge/API-Architectury_13.0.8-orange.svg?style=for-the-badge)](https://modrinth.com/mod/architectury-api)
 [![License MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-[![GitHub Repo](https://img.shields.io/badge/GitHub-Repository-181717.svg?style=for-the-badge&logo=github)](https://github.com/MinhPhuc00ne/isj-minecraft-mod-weapon)
 
-> **Weapons Mod** is an ultimate mythical armament & anime-inspired power fantasy mod for **Minecraft 1.21.1 (Fabric)**. Wield the legendary **Infinity Gauntlet** to manipulate space-time and obliterate foes with a snap, awaken as a **True Demon Lord** through the Harvest Festival, and master supreme holy skills with the **Moonlight Ritual Sword**!
+> **Weapons Mod** is an epic anime-inspired combat & mythical armament mod for **Minecraft 1.21.1 (Fabric)** built with **Architectury API**. Wield divine blades, awaken as a **True Demon Lord**, adapt infinitely with **Mahoraga's Dharma Wheel**, command **Raphael's 1-Tap Tactical Co-Pilot**, and clash against **True Dragons** and **Dark Gathering** curses!
 
----
-
-## 📖 In-Game Guide: Celestial Tome (Thánh Thư Thần Khí)
-
-Never get lost! The mod includes a built-in interactive visual guide book — **Celestial Tome**:
-- **Right-Click** the book to open the illustrated manual.
-- Browse all crafting recipes, evolution requirements, active skills, and controls with clickable tabs and intuitive pagination.
+![Weapons Mod Showcase](docs/images/banner-showcase.png)
 
 ---
 
-## 🌟 Core Features & Modules
+## 📖 In-Game Guide: Celestial Tome
 
-### 🥊 1. The Infinity Gauntlet & 6 Cosmic Stones
-*Craft the golden gauntlet, embed the cosmic stones, and command omnipotence:*
-- **Empty Gauntlet**: Forged with Netherite and Gold ingots.
-- **6 Infinity Stones**: Collect **Power, Space, Reality, Soul, Time, and Mind** stones.
-- **Dynamic Mode Switch (`Page Up`)**: Open an interactive GUI to socket gems or select active stone powers.
-- **Immunity & God Mode**: Holding the loaded gauntlet grants complete damage immunity, lava/drowning immunity, and rapid health regeneration.
-- **The Decimation Snap**: Shift + Right-Click to execute the legendary Snap — eradicating hostile creatures and entities within a 100-block radius with async multithreading performance!
+Never get lost! **Right-Click** the **Celestial Tome** to open an illustrated, scrollable ancient manual with evolution guides, keybindings, boss lore, and mechanics.
 
 ---
 
-### ⚔️ 2. Moonlight Ritual Sword (Thanh Kiếm Nguyệt Quang)
-*An ancient celestial blade boasting infinite durability and 5 god-tier active arts:*
-- **Key [Z]**: Cycle between active mythical skills.
-- **Right-Click**: Unleash the currently selected supreme art:
-  1. ⚡ **Black Flash Conqueror Slash (Hắc Thiểm Bá Vương Trảm)**: Spatial-distorting crimson flash shockwave slicing through all enemies.
-  2. 🌟 **Trinity Sanctuary (Disintegration)**: Summons a massive holy magic circle disintegrating targets at the molecular level.
-  3. ☀️ **Jacob's Ladder**: Descends a column of celestial holy light purging unholy entities.
-  4. 🌌 **Void King Beelzebuth**: Unleashes the dragon void maw consuming everything in its path.
-  5. 🐉 **Drago-Nova (Long Tinh Phách Tinh Bạo)**: The apex cosmic explosion skill (*Unlocked when wearing the Full Divine Armament + True Demon Lord status*).
+## 🌟 Core Features
+
+### 👑 1. True Demon Lord Awakening (Tensura Evolution)
+- **Harvest Festival Path**: Craft the **Demon Lord Seed**, harvest **64 Souls** from hostile mobs/bosses, and sleep to awaken.
+- **Instant Path (`Demon Lord Awakening Orb`)**: Rare `2.0%` dungeon loot that awakens you in 1 tick — boosting Max Health to **40 Hearts (80.0 HP)**, granting flight, and unlocking ultimate skills.
+
+### ☸️ 2. Mahoraga's Dharma Wheel (Infinite Adaptation)
+- Found rarely (`10%`) in high-tier structure chests (Ancient City, End City, Bastion, Stronghold).
+- **Usable by anyone who finds it** (Right-Click to toggle):
+  - **Normal Players**: Up to **2 adaptation memory slots** and **Stage 3 (75% damage reduction)**.
+  - **True Demon Lords (`Infinite Wheel ∞`)**: **Unlimited memory slots**, **100% immunity at Stage 4**, and **infinite spinning (`Stage 5+`)** granting debuff/knockback immunity, scaling HP/Magicule regeneration, and adaptive counter-damage!
+
+### ⚔️ 3. Moonlight Ritual Sword & Uriel Absolute Defense
+- **Moonlight Ritual Sword**:
+  - **Left-Click**: *Black Flash Conqueror Slash* — space-rending critical strike.
+  - **Right-Click**: *Spiritron Disintegration Orb* — 50-block rainbow projectile dealing **30 Hearts (60.0 HP)**.
+- **Uriel Absolute Defense**: Default **`[ON]`** with Full Divine Armor or True Demon Lord status; blocks 100% of normal damage (pierced only by Spiritron / Void / Dimensional attacks).
+
+### ⚡ 4. 39 Zero-Cooldown Innate Skills & Radial Wheel
+- Cycle with **`Z`** or hold **`G`** for the **Radial Skill Wheel** (with 4 Favorites slots):
+  - *Disintegration*, *Jacob's Ladder*, *Beelzebuth (2 Anime Forms + 105m Mega Titan)*, *Dragon Nova*, *Void God Azathoth*, *Hellflare*, *Death Blessing*, *Greedy One*, *Anti-Magic Barrier (110m)*, *Infinite Dragon Prison*, *Material Creation*, and more — all at **0s Cooldown**.
+
+### 🧠 5. Raphael Tactical Co-Pilot (`[Y]`/`[N]`), Auto-Battle (`[X]`) & Azathoth Stomach (`[B]`)
+- **1-Tap Tactical Co-Pilot**: Raphael analyzes emergencies (low HP, void fall, lava, lost Heart/Brain, enraged dragons) and lets you execute life-saving responses with **`Y`**.
+- **50 Raphael Skills & Auto-Battle (`X`)**: Real EP appraisal, ore/dragon radar, instant repair, and autonomous combat takeover.
+- **Azathoth Infinite Stomach (`B`) & Infinite Magicules**: 120-slot spatial inventory with auto-loot, **Convert All** button to permanently scale Max Magicules infinitely (100% EP, 3x for Bosses/Mariabell — absorbing Mariabell with Beelzebuth & converting unlocks **Greedy One**), plus Skill #39 **Azathoth Void Discharge** unleashing a **3D Black Light Pillar** with Zero-Lag terrain destruction!
+
+### 🐉 6. Primordial Demons, True Dragons & Dark Gathering
+- Summon & contract **7 Primordial Demons**, wield **Carrera's Golden Gun** (4 magic bullet types), battle **Veldora, Velgrynd, Velzard & Milim Nava**, and unleash **Dark Gathering** (*Taisui Extinction Stars*, *Seer Flesh*, *Rykuzin Sinka*) or **Space Orbital Strikes**.
 
 ---
 
-### 👑 3. True Demon Lord Awakening (Tensura Evolution)
-*Ascend beyond humanity and undergo the Harvest Festival:*
-- **Demon Lord Seed**: Infuse dark demonic energy once you reach Level 10+ EXP.
-- **Soul Harvest**: Slain 10,000 souls from hostile creatures to incubate the seed.
-- **Awakening**: Right-click the ripened seed to trigger the **Harvest Festival Evolution**:
-  - Max Health boosted to **40 Hearts (80 HP)**.
-  - Permanent **Speed** and **Resistance** blessings.
-  - Unarmed combat arts: Cast predatory skills even without holding weapons.
-
----
-
-### 🛡️ 4. Divine Armament Armor (Bộ Giáp Thần Thoại)
-*Forged from transcendent starlight materials:*
-- Helmet, Chestplate, Leggings, and Boots providing unmatched armor toughness, knockback resistance, and damage reduction.
-- Full Set Bonus: Unlocks the supreme cosmic technique **Drago-Nova** when wielding the Moonlight Sword as a True Demon Lord.
-
----
-
-## 🎮 Keybindings & Controls
+## 🎮 Keybindings
 
 | Keybind | Action | Description |
-| :--- | :--- | :--- |
-| **`Z`** | **Cycle Active Skill** | Switches between Moonlight Sword arts and Demon Lord skills |
-| **`Right-Click`** | **Cast Skill / Read Book** | Casts the active skill or opens the Celestial Tome |
-| **`Page Up`** | **Infinity Gauntlet Menu** | Opens GUI to socket gems or switch Infinity Stone modes |
-| **`Shift + Right-Click`** | **Cosmic Snap** | Triggers the 100-block radius Snap with the full Gauntlet |
+| :---: | :--- | :--- |
+| **`Z`** | **Cycle Skill** | Cycles through 38 innate skills & toggles |
+| **`G`** | **Skill Wheel** | Opens the Radial Skill Wheel with 4 Favorite slots |
+| **`Y` / `N`** | **Raphael Co-Pilot** | Accept (`Y`) or Decline (`N`) 1-tap tactical interventions |
+| **`B`** | **Azathoth Stomach** | Opens the 120-slot spatial inventory |
+| **`X`** | **Raphael Auto-Battle** | Toggles autonomous AI combat mode |
+| **`V`** | **Veldora Cave** | Teleports to Veldora's Sealed Cave / 24m scan |
+| **`K`** | **Reverse-Time Slash** | Executes Reverse-Time Slash |
+| **`Page Up`** | **Bullet Select** | Selects magic bullet types for the Golden Gun |
 
 ---
 
-## 📦 Requirements & Dependencies
+## 📦 Requirements & Installation
 
-To play **Weapons Mod**, ensure you have installed:
 - **Minecraft**: `1.21.1`
-- **Mod Loader**: [Fabric Loader](https://fabricmc.net/) (`>= 0.16.0`)
-- **[Fabric API](https://modrinth.com/mod/fabric-api)** (`>= 0.116.17+1.21.1`) *(Required)*
-- **[Architectury API (Fabric)](https://modrinth.com/mod/architectury-api)** (`>= 13.0.8`) *(Required)*
+- **Fabric Loader**: `>= 0.16.9`
+- **Required Dependencies**: [Fabric API](https://modrinth.com/mod/fabric-api) (`>= 0.116.17+1.21.1`), [Architectury API](https://modrinth.com/mod/architectury-api) (`>= 13.0.8`)
+- **Java**: `21`
 
----
-
-## 📥 Installation
-
-1. Download and install **Fabric Loader 1.21.1**.
-2. Download the required dependencies: **Fabric API** and **Architectury API**.
-3. Download **Weapons Mod** (`weapons-1.21.1-fabric-1.0.0.jar`).
-4. Place all downloaded `.jar` files into your `.minecraft/mods` folder.
-5. Launch the game and enjoy!
-
----
-
-## 🌐 Community & Issues
-
-- **Bug Reports & Feedback**: Please open an issue on our [GitHub Issues](https://github.com/MinhPhuc00ne/isj-minecraft-mod-weapon/issues).
-- **Source Code**: [MinhPhuc00ne/isj-minecraft-mod-weapon](https://github.com/MinhPhuc00ne/isj-minecraft-mod-weapon)
-- **License**: Distributed under the **MIT License**.
+Drop `weapons-1.0.0.jar` alongside **Fabric API** and **Architectury API** into `.minecraft/mods` and launch!

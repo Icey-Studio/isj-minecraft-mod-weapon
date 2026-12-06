@@ -24,98 +24,61 @@ import net.minecraft.world.item.ItemStack;
 public class TensuraSkillDispatcher {
 
     public static int getSkillCount(boolean hasCreation) {
-        return hasCreation ? 38 : 37;
+        return hasCreation ? 39 : 38;
     }
 
     public static String getSkillName(ServerPlayer player, int index, boolean hasCreation) {
+        if (index < 0 || index >= getSkillCount(hasCreation)) {
+            return "§7Chưa chọn";
+        }
         boolean urielActive = EvolvedSkillHelper.isUrielDefenseActive(player);
         boolean rykuzinActive = RykuzinSinkaAbility.isActive(player);
         boolean overdriveActive = MagiculesManager.isMagiculeOverdriveActive(player);
         boolean aegisActive = MagiculesManager.isMagiculeAegisActive(player);
-        if (hasCreation) {
-            return switch (index) {
-                case 0 -> "§e§l1. Linh Tử Băng Hoại (Disintegration)";
-                case 1 -> "§b§l2. Tà Khứ Vũ Thê Tử (Jacob's Ladder)";
-                case 2 -> "§a§l3. Phép Màu Của Thần Linh (Miracle of the Gods)";
-                case 3 -> "§d§l4. Bí Ẩn Của Đức Tin Và Ân Sủng (Faith and Grace)";
-                case 4 -> "§4§l5. Ngày Tận Thế (Apocalypse)";
-                case 5 -> "§5§l6. Bạo Thực Vương (Beelzebuth)";
-                case 6 -> "§c§l7. Phẫn Nộ Vương: Long Tinh Bộc Viêm Bá (Dragon Nova)";
-                case 7 -> "§e§l8. Thần Nộ: Tuyệt Diệt Tinh Tú (Extinction Stars)";
-                case 8 -> "§2§l9. Thị Thực (Seer Flesh)";
-                case 9 -> "§3§l10. Đánh Dấu (Spatial Mark)";
-                case 10 -> "§b§l11. Dịch Chuyển (Spatial Teleportation)";
-                case 11 -> "§6§l12. Cú Bắn Granit (Granite Blast)";
-                case 12 -> "§f§l13. Nghịch Thời Nhất Trảm (Reverse-Time Slash)";
-                case 13 -> "§c§l14. Bạt Đao Thuật Vận Tốc Ngược (Reverse-Velocity Iaijutsu)";
-                case 14 -> "§6§l15. Sáng Tạo Vật Chất: Ngưng Tụ Thần Khí (Material Creation)";
-                case 15 -> "§a§l16. Kháng Ma Kết Giới (Anti-Magic Barrier)";
-                case 16 -> "§b§l17. Đa Trùng Kết Giới (Multilayer Barrier)";
-                case 17 -> "§f§l18. Zone Track (Pure White Beam)";
-                case 18 -> "§b§l19. Cảm Nhận Vạn Năng (Universal Sense)";
-                case 19 -> "§6§l20. Lồng Giam Vô Hạn (Infinite Dragon Prison)";
-                case 20 -> "§e§l21. Phòng Ngự Tuyệt Đối Của Uriel (" + (urielActive ? "§a§lBẬT§e§l" : "§c§lTẮT§e§l") + ")";
-                case 21 -> "§e§l22. Tiên Tri: Rykuzin Sinka (" + (rykuzinActive ? "§a§lBẬT§e§l" : "§c§lTẮT§e§l") + ")";
-                case 22 -> "§4§l23. Hắc Viêm Ngục (Hellflare)";
-                case 23 -> "§c§l24. Hắc Viêm Hỏa Cầu (Dark Flame Shot)";
-                case 24 -> "§4§l25. Lời Chúc Tử Vong (Death Blessing)";
-                case 25 -> "§6§l26. Siêu Tân Tinh (Supernova)";
-                case 26 -> "§c§l27. Phong Sát Kĩ Năng (Skill Nullification)";
-                case 27 -> "§5§l28. Thần Hư Không Azathoth (Void God Azathoth)";
-                case 28 -> "§6§l29. Ban Danh Xưng (Naming Ability)";
-                case 29 -> "§b§l30. Dị Giới Thần Môn (Dimensional Sanctuary)";
-                case 30 -> "§3§l31. Triệu Hồi Bạo Phong Long Veldora (Summon Veldora)";
-                case 31 -> "§b§l32. Thông Tuệ Vương Raphael (Kỹ Năng)";
-                case 32 -> "§5§l33. Dạ Dày Vô Hạn Azathoth (Quản Lý Hấp Thụ)";
-                case 33 -> "§b§l34. Đại Chuyển Di Quân Đoàn (80m Army Teleport)";
-                case 34 -> "§6§l35. Ma Tố Quá Tải (" + (overdriveActive ? "§a§lBẬT§6§l" : "§c§lTẮT§6§l") + ")";
-                case 35 -> "§b§l36. Khiên Ma Tố Chuyển Hóa (" + (aegisActive ? "§a§lBẬT§b§l" : "§c§lTẮT§b§l") + ")";
-                case 36 -> "§6§l37. Ma Vương Bá Khí (Demon Lord's Haki)";
-                case 37 -> "§d§l38. Kẻ Tham Lam (Greedy One)";
-                default -> "§7Chưa chọn";
-            };
-        } else {
-            return switch (index) {
-                case 0 -> "§e§l1. Linh Tử Băng Hoại (Disintegration)";
-                case 1 -> "§b§l2. Tà Khứ Vũ Thê Tử (Jacob's Ladder)";
-                case 2 -> "§a§l3. Phép Màu Của Thần Linh (Miracle of the Gods)";
-                case 3 -> "§d§l4. Bí Ẩn Của Đức Tin Và Ân Sủng (Faith and Grace)";
-                case 4 -> "§4§l5. Ngày Tận Thế (Apocalypse)";
-                case 5 -> "§5§l6. Bạo Thực Vương (Beelzebuth)";
-                case 6 -> "§c§l7. Phẫn Nộ Vương: Long Tinh Bộc Viêm Bá (Dragon Nova)";
-                case 7 -> "§e§l8. Thần Nộ: Tuyệt Diệt Tinh Tú (Extinction Stars)";
-                case 8 -> "§2§l9. Thị Thực (Seer Flesh)";
-                case 9 -> "§3§l10. Đánh Dấu (Spatial Mark)";
-                case 10 -> "§b§l11. Dịch Chuyển (Spatial Teleportation)";
-                case 11 -> "§6§l12. Cú Bắn Granit (Granite Blast)";
-                case 12 -> "§f§l13. Nghịch Thời Nhất Trảm (Reverse-Time Slash)";
-                case 13 -> "§c§l14. Bạt Đao Thuật Vận Tốc Ngược (Reverse-Velocity Iaijutsu)";
-                case 14 -> "§a§l15. Kháng Ma Kết Giới (Anti-Magic Barrier)";
-                case 15 -> "§b§l16. Đa Trùng Kết Giới (Multilayer Barrier)";
-                case 16 -> "§f§l17. Zone Track (Pure White Beam)";
-                case 17 -> "§b§l18. Cảm Nhận Vạn Năng (Universal Sense)";
-                case 18 -> "§6§l19. Lồng Giam Vô Hạn (Infinite Dragon Prison)";
-                case 19 -> "§e§l20. Phòng Ngự Tuyệt Đối Của Uriel (" + (urielActive ? "§a§lBẬT§e§l" : "§c§lTẮT§e§l") + ")";
-                case 20 -> "§e§l21. Tiên Tri: Rykuzin Sinka (" + (rykuzinActive ? "§a§lBẬT§e§l" : "§c§lTẮT§e§l") + ")";
-                case 21 -> "§4§l22. Hắc Viêm Ngục (Hellflare)";
-                case 22 -> "§c§l23. Hắc Viêm Hỏa Cầu (Dark Flame Shot)";
-                case 23 -> "§4§l24. Lời Chúc Tử Vong (Death Blessing)";
-                case 24 -> "§6§l25. Siêu Tân Tinh (Supernova)";
-                case 25 -> "§c§l26. Phong Sát Kĩ Năng (Skill Nullification)";
-                case 26 -> "§5§l27. Thần Hư Không Azathoth (Void God Azathoth)";
-                case 27 -> "§6§l28. Ban Danh Xưng (Naming Ability)";
-                case 28 -> "§b§l29. Dị Giới Thần Môn (Dimensional Sanctuary)";
-                case 29 -> "§3§l30. Triệu Hồi Bạo Phong Long Veldora (Summon Veldora)";
-                case 30 -> "§b§l31. Thông Tuệ Vương Raphael (Kỹ Năng)";
-                case 31 -> "§5§l32. Dạ Dày Vô Hạn Azathoth (Quản Lý Hấp Thụ)";
-                case 32 -> "§b§l33. Đại Chuyển Di Quân Đoàn (80m Army Teleport)";
-                case 33 -> "§6§l34. Ma Tố Quá Tải (" + (overdriveActive ? "§a§lBẬT§6§l" : "§c§lTẮT§6§l") + ")";
-                case 34 -> "§b§l35. Khiên Ma Tố Chuyển Hóa (" + (aegisActive ? "§a§lBẬT§b§l" : "§c§lTẮT§b§l") + ")";
-                case 35 -> "§6§l36. Ma Vương Bá Khí (Demon Lord's Haki)";
-                case 36 -> "§d§l37. Kẻ Tham Lam (Greedy One)";
-                default -> "§7Chưa chọn";
-            };
-        }
+        int adj = (!hasCreation && index >= 14) ? index + 1 : index;
+        int displayNum = index + 1;
+        return switch (adj) {
+            case 0 -> "§e§l" + displayNum + ". Linh Tử Băng Hoại (Disintegration)";
+            case 1 -> "§b§l" + displayNum + ". Tà Khứ Vũ Thê Tử (Jacob's Ladder)";
+            case 2 -> "§a§l" + displayNum + ". Phép Màu Của Thần Linh (Miracle of the Gods)";
+            case 3 -> "§d§l" + displayNum + ". Bí Ẩn Của Đức Tin Và Ân Sủng (Faith and Grace)";
+            case 4 -> "§4§l" + displayNum + ". Ngày Tận Thế (Apocalypse)";
+            case 5 -> "§5§l" + displayNum + ". Bạo Thực Vương (Beelzebuth)";
+            case 6 -> "§c§l" + displayNum + ". Phẫn Nộ Vương: Long Tinh Bộc Viêm Bá (Dragon Nova)";
+            case 7 -> "§e§l" + displayNum + ". Thần Nộ: Tuyệt Diệt Tinh Tú (Extinction Stars)";
+            case 8 -> "§2§l" + displayNum + ". Thị Thực (Seer Flesh)";
+            case 9 -> "§3§l" + displayNum + ". Đánh Dấu (Spatial Mark)";
+            case 10 -> "§b§l" + displayNum + ". Dịch Chuyển (Spatial Teleportation)";
+            case 11 -> "§6§l" + displayNum + ". Cú Bắn Granit (Granite Blast)";
+            case 12 -> "§f§l" + displayNum + ". Nghịch Thời Nhất Trảm (Reverse-Time Slash)";
+            case 13 -> "§c§l" + displayNum + ". Bạt Đao Thuật Vận Tốc Ngược (Reverse-Velocity Iaijutsu)";
+            case 14 -> "§6§l" + displayNum + ". Sáng Tạo Vật Chất: Ngưng Tụ Thần Khí (Material Creation)";
+            case 15 -> "§a§l" + displayNum + ". Kháng Ma Kết Giới (Anti-Magic Barrier)";
+            case 16 -> "§b§l" + displayNum + ". Đa Trùng Kết Giới (Multilayer Barrier)";
+            case 17 -> "§f§l" + displayNum + ". Zone Track (Pure White Beam)";
+            case 18 -> "§b§l" + displayNum + ". Cảm Nhận Vạn Năng (Universal Sense)";
+            case 19 -> "§6§l" + displayNum + ". Lồng Giam Vô Hạn (Infinite Dragon Prison)";
+            case 20 -> "§e§l" + displayNum + ". Phòng Ngự Tuyệt Đối Của Uriel (" + (urielActive ? "§a§lBẬT§e§l" : "§c§lTẮT§e§l") + ")";
+            case 21 -> "§e§l" + displayNum + ". Tiên Tri: Rykuzin Sinka (" + (rykuzinActive ? "§a§lBẬT§e§l" : "§c§lTẮT§e§l") + ")";
+            case 22 -> "§4§l" + displayNum + ". Hắc Viêm Ngục (Hellflare)";
+            case 23 -> "§c§l" + displayNum + ". Hắc Viêm Hỏa Cầu (Dark Flame Shot)";
+            case 24 -> "§4§l" + displayNum + ". Lời Chúc Tử Vong (Death Blessing)";
+            case 25 -> "§6§l" + displayNum + ". Siêu Tân Tinh (Supernova)";
+            case 26 -> "§c§l" + displayNum + ". Phong Sát Kĩ Năng (Skill Nullification)";
+            case 27 -> "§5§l" + displayNum + ". Thần Hư Không Azathoth (Void God Azathoth)";
+            case 28 -> "§6§l" + displayNum + ". Ban Danh Xưng (Naming Ability)";
+            case 29 -> "§b§l" + displayNum + ". Dị Giới Thần Môn (Dimensional Sanctuary)";
+            case 30 -> "§3§l" + displayNum + ". Triệu Hồi Bạo Phong Long Veldora (Summon Veldora)";
+            case 31 -> "§b§l" + displayNum + ". Thông Tuệ Vương Raphael (Kỹ Năng)";
+            case 32 -> "§5§l" + displayNum + ". Dạ Dày Vô Hạn Azathoth (Quản Lý Hấp Thụ)";
+            case 33 -> "§b§l" + displayNum + ". Đại Chuyển Di Quân Đoàn (80m Army Teleport)";
+            case 34 -> "§6§l" + displayNum + ". Ma Tố Quá Tải (" + (overdriveActive ? "§a§lBẬT§6§l" : "§c§lTẮT§6§l") + ")";
+            case 35 -> "§b§l" + displayNum + ". Khiên Ma Tố Chuyển Hóa (" + (aegisActive ? "§a§lBẬT§b§l" : "§c§lTẮT§b§l") + ")";
+            case 36 -> "§6§l" + displayNum + ". Ma Vương Bá Khí (Demon Lord's Haki)";
+            case 37 -> "§d§l" + displayNum + ". Kẻ Tham Lam (Greedy One)";
+            case 38 -> "§5§l" + displayNum + ". Hư Vô Phóng Thích: Chung Cực Hắc Quang (Void Discharge)";
+            default -> "§7Chưa chọn";
+        };
     }
 
     /**
@@ -142,25 +105,20 @@ public class TensuraSkillDispatcher {
             if (index == 26) return true; // Phong Sát Kỹ Năng
             if (index == 29) return true; // Dị Giới Thần Môn
             if (index == 31) return true; // Trí Tuệ Vương Raphael
+            if (index == 38) return true; // Hư Vô Phóng Thích
         } else {
             if (index == 17) return true; // Cảm Nhận Vạn Năng
             if (index == 20) return true; // Tiên Tri: Rykuzin Sinka
             if (index == 25) return true; // Phong Sát Kỹ Năng
             if (index == 28) return true; // Dị Giới Thần Môn
             if (index == 30) return true; // Trí Tuệ Vương Raphael
+            if (index == 37) return true; // Hư Vô Phóng Thích
         }
         return false;
     }
 
     public static int getCooldownTicksForSkill(int index, boolean hasCreation) {
-        int adj = (!hasCreation && index >= 14) ? index + 1 : index;
-        return switch (adj) {
-            case 9, 14, 20, 21, 28, 29, 31, 32 -> 0; // Đánh dấu, Sáng tạo, Toggle Uriel/Tiên tri, Ban danh, Cổng, Raphael, Dạ Dày
-            case 10, 18 -> 40; // Dịch chuyển, Cảm nhận vạn năng
-            case 4, 6, 24, 25, 27 -> 120; // Tận thế, Dragon Nova, Death Blessing, Supernova, Azathoth
-            case 0, 5, 19, 22, 26 -> 80; // Disintegration, Beelzebuth, Infinite Prison, Hellflare, Phong sát
-            default -> 30;
-        };
+        return 0;
     }
 
     public static void executeSkill(ServerLevel level, ServerPlayer player, int index, boolean hasCreation) {
@@ -285,6 +243,7 @@ public class TensuraSkillDispatcher {
                             GreedAbility.castChainsOfGreed(level, player);
                         }
                     }
+                    case 38 -> AzathothVoidDischargeAbility.cast(level, player);
                 }
             } else {
                 switch (index) {
@@ -352,6 +311,7 @@ public class TensuraSkillDispatcher {
                             GreedAbility.castChainsOfGreed(level, player);
                         }
                     }
+                    case 37 -> AzathothVoidDischargeAbility.cast(level, player);
                 }
             }
         } catch (Throwable t) {

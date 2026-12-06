@@ -260,17 +260,6 @@ public class ModItems {
     public static final RegistrySupplier<Item> LIUREN_MAGIC_ARRAY = ITEMS.register("liuren_magic_array",
             () -> new Item(new Item.Properties()));
 
-    @SuppressWarnings("unchecked")
-    public static final RegistrySupplier<Item>[] SHIKIGAMI_GUARDIANS = new RegistrySupplier[12];
-    static {
-        for (int i = 0; i < 12; i++) {
-            final int idx = i;
-            SHIKIGAMI_GUARDIANS[idx] = ITEMS.register("shikigami_guardian_" + idx, () -> new Item(new Item.Properties()));
-        }
-    }
-
-    public static final RegistrySupplier<Item> SHIKIGAMI_GUARDIAN = SHIKIGAMI_GUARDIANS[0];
-
     public static final RegistrySupplier<Item> TAISUI_SEER_FLESH = ITEMS.register("seer_flesh",
             () -> new Item(new Item.Properties()));
 

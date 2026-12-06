@@ -91,7 +91,7 @@ public abstract class MixinLivingEntity {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self instanceof ServerPlayer sp) {
             if (!sp.isAlive()) {
-                DharmaWheelManager.clearOnDeathOrLogout(sp.getUUID());
+                DharmaWheelManager.onPlayerDeath(sp);
             } else {
                 DharmaWheelManager.tickPlayer(sp);
             }
@@ -113,8 +113,13 @@ public abstract class MixinLivingEntity {
     @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
     private float weapons$applyDharmaWheelAdaptation(float amount, DamageSource source) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self instanceof ServerPlayer sp && !sp.level().isClientSide()) {
-            return DharmaWheelManager.onModifyIncomingDamage(sp, source, amount);
+        if (!self.level().isClientSide()) {
+            if (self instanceof ServerPlayer sp) {
+                amount = DharmaWheelManager.onModifyIncomingDamage(sp, source, amount);
+            }
+            if (source.getEntity() instanceof ServerPlayer attacker && self != attacker) {
+                amount = DharmaWheelManager.onModifyOutgoingDamage(attacker, self, amount);
+            }
         }
         return amount;
     }

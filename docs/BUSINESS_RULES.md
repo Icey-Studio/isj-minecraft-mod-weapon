@@ -67,6 +67,25 @@ Người chơi có 2 lộ trình để tiến hóa thành **Chân Ma Vương (Tr
 
 ---
 
+## 6. Quy Tắc Pháp Luân Bát Chánh (Vòng Vô Hạn & 50 Tình Huống)
+
+* **Điều kiện sử dụng**: Mọi người chơi tìm thấy `Pháp Luân Bát Chánh` trong rương cấu trúc (`10%`) đều có thể kích hoạt bằng **Chuột Phải** (`15 MP/s`).
+  * **Người thường**: Tối đa **2 ô nhớ** (LRU), giảm sát thương tối đa **Nấc 3 (`75%`)**.
+  * **Chân Ma Vương (`Vòng Vô Hạn`)**: Ghi nhớ không giới hạn **Nhóm sát thương + Loài Sinh vật + Kỹ năng/Vũ khí**; đạt `100%` miễn nhiễm ở Nấc 4 và xoay vô hạn lên Nấc 5+ để mở khóa **50 tình huống thích nghi** (Né Đòn 15%–75%, Chém Xuyên Quy Luật xuyên Uriel ở Lv.3+, Phá giải Phong Sát 3s, Xoay Khẩn Cấp 5,000 MP, Bát Chánh Quy Nhất...).
+* **Thao tác chủ động trên Vòng**:
+  * **`Shift + Chuột Phải`**: **Xung Kích Bát Chánh** (hất tung, xóa buff phòng thủ & làm chậm 12m).
+  * **`Shift + Chuột Trái`**: **Hấp Tinh Ma Tố** (hút HP & MP từ địch quanh 16m).
+
+---
+
+## 7. Quy Tắc Dạ Dày Azathoth, Ma Tố Vô Hạn & Tuyệt Kỹ 39
+
+* **Ma Tố Vô Hạn**: Nút **⚡ Chuyển Toàn Bộ** trong GUI Dạ Dày (`[B]`) chuyển hóa toàn bộ vật phẩm/mob (trừ Veldora) thành Ma Tố Tối Đa & EP vĩnh viễn (`100% EP`, **x3** cho Boss/Mariabell, chống tràn `Long.MAX_VALUE`).
+* **Mở khóa Kẻ Tham Lam**: Nuốt **Mariabell Rosso** bằng *Bạo Thực Vương Beelzebuth* vào Dạ Dày rồi chuyển hóa sẽ lập tức mở khóa **Kẻ Tham Lam (`GreedSkillUnlocked`)**.
+* **Tuyệt Kỹ 39 — Hư Vô Phóng Thích (`AzathothVoidDischargeAbility`)**: Rút toàn bộ Không Gian Ảo (giữ Veldora) tạo **Cột Sáng Đen 3D** phá địa hình theo đợt `450 block/tick` (Zero Lag, không rơi block rác).
+
+---
+
 ## 5. Quy Tắc Bảng Kỹ Năng Bản Thể (Player Innate Skills - Phím `Z`)
 
 Toàn bộ các kỹ năng cổ xưa, kỹ năng tiến hóa từ sách cũ đã được gom chung vào một danh sách duy nhất luân chuyển bằng phím **`Z`**:

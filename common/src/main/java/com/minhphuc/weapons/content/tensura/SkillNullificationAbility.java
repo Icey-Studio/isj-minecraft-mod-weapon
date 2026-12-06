@@ -58,6 +58,12 @@ public class SkillNullificationAbility {
         return rem > 0 ? Math.max(1L, (rem + 19L) / 20L) : 0L;
     }
 
+    public static void clearEntitySeal(LivingEntity entity) {
+        if (entity != null) {
+            SEALED_ENTITIES.remove(entity.getUUID());
+        }
+    }
+
     public static void sealEntitySkills(LivingEntity entity, int durationTicks) {
         if (entity == null || !entity.isAlive()) return;
         SEALED_ENTITIES.put(entity.getUUID(), entity.level().getGameTime() + durationTicks);

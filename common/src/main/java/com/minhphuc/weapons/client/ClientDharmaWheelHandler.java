@@ -16,7 +16,10 @@ public class ClientDharmaWheelHandler {
 
     public static class ClientWheelState {
         public boolean active = false;
+        public boolean infiniteUnlocked = false;
         public int totalRotations = 0;
+        public int entityCount = 0;
+        public int skillCount = 0;
         public long spinStartTimeMs = 0L;
         public float spinFromDeg = 0.0F;
         public float spinTargetDeg = 0.0F;
@@ -27,14 +30,18 @@ public class ClientDharmaWheelHandler {
     private static final Map<UUID, ClientWheelState> CLIENT_STATES = new ConcurrentHashMap<>();
     private static final long SPIN_ANIM_DURATION_MS = 420L;
 
-    public static void updateState(UUID uuid, boolean active, int totalRotations,
+    public static void updateState(UUID uuid, boolean active, boolean infiniteUnlocked, int totalRotations,
+                                   int entityCount, int skillCount,
                                    List<DamageCategory> categories, List<Integer> stages) {
         ClientWheelState state = CLIENT_STATES.computeIfAbsent(uuid, k -> new ClientWheelState());
         boolean newlySpun = active && totalRotations > state.totalRotations;
         float currentDeg = getCurrentRotationDeg(state);
 
         state.active = active;
+        state.infiniteUnlocked = infiniteUnlocked;
         state.totalRotations = totalRotations;
+        state.entityCount = entityCount;
+        state.skillCount = skillCount;
         state.categories.clear();
         state.categories.addAll(categories);
         state.stages.clear();

@@ -51,7 +51,7 @@ public class DemonLordSeedItem extends Item {
                     return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
                 } else {
                     player.displayClientMessage(
-                        Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §fThông báo. cá thể đã sỡ hữu Hạt Giống Ma Vương\n§7Tiến độ Linh Hồn hiện tại: §6" + souls + "/64."),
+                        Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §fThông báo: Cá thể đã sở hữu Hạt Giống Ma Vương.\n§7Tiến độ Linh Hồn hiện tại: §6" + souls + "/64."),
                         false
                     );
                     level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -75,7 +75,7 @@ public class DemonLordSeedItem extends Item {
             }
 
             player.displayClientMessage(
-                Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §aBáo cáo đã đủ điều ban đầu để thức tỉnh thành ma vương cần bổ sung 64 linh hồn để hoàn tất điều kiện thức tỉnh"),
+                Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §aBáo cáo: Đã đủ điều kiện ban đầu để thức tỉnh thành Ma Vương. Cần bổ sung 64 Linh Hồn để hoàn tất quá trình thức tỉnh!"),
                 false
             );
         }

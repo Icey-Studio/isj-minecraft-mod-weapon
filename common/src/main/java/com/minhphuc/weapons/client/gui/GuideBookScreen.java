@@ -1040,7 +1040,10 @@ public class GuideBookScreen extends Screen {
         y = drawWrapped(g, "   §f• §bCố vấn Raphael [Y]/[N]: §fThanh tẩy nước sạch, tái cấu trúc Zombie, sơ tán & định cư Dân Làng Tempest, ban phước chín rộ ruộng đồng hoa màu, tiến hóa Dân Làng thành Hộ Vệ, thôn phệ Lãnh Địa & Ma Pháp Trận, hợp nhất Ác Ma ban Thể Xác (không xương) & trao Khế Ước, hóa giải Cuồng Nộ Ma Vương, sửa Golem & xoa dịu Ong.", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §f• §dChuỗi Thức Ăn (Food Chain): §fTự động cấp hào quang Kháng Sát Thương & Hồi Phục cho toàn bộ thuộc hạ, ác ma & cư dân quanh 36m; thu hoạch Ma Tố xuyên không gian khi đệ tử hạ gục mục tiêu.", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §f• §b[Shift + Nhìn Thẳng]: §fPhóng §bThủy Khí Trảm (Water Blade)§f 36m (140 DMG); §3[Shift + Nhìn Xuống]: §fXả §3Thủy Triều 360°§f dập lửa & hóa đá dung nham.", left + 16, y, fullW, maxY);
-        drawWrapped(g, " §d4. Dạ Dày Vô Hạn Azathoth ([B]): §f120 ô chứa, §eClick Túi Đồ cất trực tiếp§f, §dAuto-Loot Hư Không§f & Tích lũy Ma Tố/EP (+80,000 MP khi lọc nước)!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, " §d4. Dạ Dày Vô Hạn Azathoth ([B]) & Ma Tố Vô Hạn:", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• 120 ô chứa, §eClick Túi Đồ cất trực tiếp§f, §dAuto-Loot Hư Không§f & nút §d⚡ Chuyển Toàn Bộ§f biến mọi vật phẩm/mob thành §bMa Tố Tối Đa Vô Hạn§f (100% EP, x3 cho Boss/Mariabell).", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §dNuốt Mariabell bằng Bạo Thực Vương: §fVào [B] -> Chuyển Hóa để giác ngộ ngay Kỹ Năng Độc Nhất §d[Kẻ Tham Lam]§f!", left + 16, y, fullW, maxY);
+        drawWrapped(g, "   §f• §5Tuyệt kỹ 39 [Hư Vô Phóng Thích]: §fRút toàn bộ Không Gian Ảo (giữ lại Veldora) bắn ra §8Cột Sáng Đen 3D§f hủy diệt địa hình Zero Lag!", left + 16, y, fullW, maxY);
     }
 
     private void renderPageTempestAndLabyrinth(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW, int mouseX, int mouseY) {
@@ -1088,19 +1091,29 @@ public class GuideBookScreen extends Screen {
         drawIconRow(g, left + 16, iconY, mouseX, mouseY,
                 new ItemStack(ModItems.MAHORAGA_DHARMA_WHEEL.get()),
                 new ItemStack(ModItems.DEMON_LORD_AWAKENING_ORB.get()));
-        drawWrapped(g, "§6[Pháp Khí Thích Nghi Vạn Pháp · Dành Riêng Cho Chân Ma Vương]", left + 70, iconY + 5, bookW - 84, maxY);
+        drawWrapped(g, "§6[Pháp Khí Thích Nghi Vạn Pháp · Hỗ Trợ Vòng Vô Hạn]", left + 70, iconY + 5, bookW - 84, maxY);
 
         int y = top + 54;
         y = drawWrapped(g, " §61. Cách Sở Hữu & Kích Hoạt:", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §f• Tìm thấy trong các §erương cấu trúc cực hiếm §7(Ancient City, End City, Bastion, Stronghold — tỉ lệ 10%) hoặc lấy từ Creative.", left + 16, y, fullW, maxY);
-        y = drawWrapped(g, "   §f• §cĐiều kiện: §dChỉ Chân Ma Vương (True Demon Lord) §fmới kích hoạt được (hoặc Creative). Bấm §e[Chuột Phải] §fvào vòng để bật/tắt trên đỉnh đầu.", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §aMọi người chơi §fnhặt được đều có thể bấm §e[Chuột Phải] §fvào vòng để bật/tắt trên đỉnh đầu.", left + 16, y, fullW, maxY);
         y += 3;
         y = drawWrapped(g, " §e2. Cơ Chế Thích Nghi Đa Tầng (Xoay 45° / nấc):", left + 16, y, fullW, maxY);
-        y = drawWrapped(g, "   §f• Ghi nhớ tối đa §b4 nhóm sát thương §7cùng lúc (tự đẩy nhóm cũ nhất khi vượt quá 4).", left + 16, y, fullW, maxY);
-        y = drawWrapped(g, "   §f• Mỗi đòn trúng (cooldown 2.5s) vòng xoay 45°: §e25% → 50% → 75% → §a100% Miễn nhiễm + Tự hồi HP & Ma tố!", left + 16, y, fullW, maxY);
-        y = drawWrapped(g, "   §f• Bao phủ cả §fVanilla §7(Cận chiến, Đạn, Lửa, Nổ, Sét, Warden/Void, Độc, Môi trường) lẫn §dMod §7(Hư Vô, Long Năng, Thánh Quang, Nguyền Chú).", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §eNgười thường: §7Giới hạn tối đa §b2 ô nhớ §7và thích nghi tới §e75% giảm sát thương (Nấc 3).", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §dChân Ma Vương: §7Mở khóa §d§lVòng Vô Hạn §7— Thích nghi vô hạn cả §b3 Tầng (Nhóm + Sinh vật + Kỹ năng/Vũ khí)§7; đạt §a100% Miễn nhiễm§7 ở Nấc 4 rồi tiếp tục xoay vô hạn!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §6Tầng Nâng Cao: §fNé Đòn Tuyệt Đối (tới 75%), Hấp Thụ Hồi Phục Toàn Diện (HP + MP + Khiên Vàng), Hào Quang làm chậm/đẩy mob, Chống Xuyên Giáp, Chém Xuyên Quy Luật (Lv.3+ xuyên cả Uriel!), Phá giải Phong Sát sau 3s & Xoay Khẩn Cấp hóa giải đòn kết liễu!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §eQuy Luật Tự Nhiên: §fBơi dung nham, thở nước, chống đóng băng, đáp đất tạo xung kích, phản đạn, tự thoát Void, đòn đánh kèm Lửa/Sét/Wither!", left + 16, y, fullW, maxY);
         y += 3;
-        drawWrapped(g, " §b3. Lưu ý: §7Giữ Pháp Luân trong túi và duy trì 15 Ma tố/giây. Hỗ trợ cuộn chuột lên/xuống trên mọi trang sách!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, " §b3. Thao Tác Chủ Động & 50 Tình Huống Thích Nghi:", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §e[Shift + Chuột Phải] §bXung Kích Bát Chánh: §7Hất tung, xóa buff & giải giáp 12m.", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §e[Shift + Chuột Trái] §dHấp Tinh Ma Tố: §7Hút HP & MP từ địch quanh 16m.", left + 16, y, fullW, maxY);
+        for (String branchName : com.minhphuc.weapons.content.divine.DharmaAdaptationCodex.BRANCH_NAMES) {
+            y = drawWrapped(g, "   " + branchName, left + 16, y, fullW, maxY);
+        }
+        for (var node : com.minhphuc.weapons.content.divine.DharmaAdaptationCodex.NODES) {
+            y = drawWrapped(g, "   §7" + node.id() + ". §f" + node.name() + "§7: " + node.summary(), left + 16, y, fullW, maxY);
+        }
+        drawWrapped(g, " §7(Giữ Pháp Luân trong túi, tiêu 15 Ma tố/s; Chân Ma Vương giữ tiến độ vòng xoay vĩnh viễn!)", left + 16, y, fullW, maxY);
     }
 
     private void renderPageAuthor(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW) {

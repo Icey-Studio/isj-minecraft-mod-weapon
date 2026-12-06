@@ -115,17 +115,27 @@ public final class MagiculesManager {
         data.putLong(KEY_MP, next);
     }
 
+    private static long saturatedAdd(long a, long b) {
+        if (b <= 0L) return a;
+        return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;
+    }
+
     public static void addAzathothConversion(ServerPlayer player, long sourceEp) {
+        addAzathothConversion(player, sourceEp, false);
+    }
+
+    public static void addAzathothConversion(ServerPlayer player, long sourceEp, boolean isBossOrSpecial) {
         if (player == null) return;
         CompoundTag data = EntityDataHelper.getCustomData(player);
-        long addBonusMax = Math.max(2_500L, sourceEp / 80L);
-        long addBonusEp = Math.max(5_000L, sourceEp / 40L);
-        data.putLong(KEY_BONUS_MAX_MP, data.getLong(KEY_BONUS_MAX_MP) + addBonusMax);
-        data.putLong(KEY_BONUS_EP, data.getLong(KEY_BONUS_EP) + addBonusEp);
+        long baseGain = Math.max(10_000L, sourceEp);
+        long addBonusMax = isBossOrSpecial ? (baseGain > Long.MAX_VALUE / 3L ? Long.MAX_VALUE : baseGain * 3L) : baseGain;
+        long addBonusEp = isBossOrSpecial ? (baseGain > Long.MAX_VALUE / 4L ? Long.MAX_VALUE : baseGain * 4L) : (baseGain > Long.MAX_VALUE / 2L ? Long.MAX_VALUE : baseGain * 2L);
+
+        data.putLong(KEY_BONUS_MAX_MP, saturatedAdd(Math.max(0L, data.getLong(KEY_BONUS_MAX_MP)), addBonusMax));
+        data.putLong(KEY_BONUS_EP, saturatedAdd(Math.max(0L, data.getLong(KEY_BONUS_EP)), addBonusEp));
 
         long maxMp = getMaxMagicules(player);
-        long restore = Math.max(20_000L, sourceEp / 3L);
-        long next = Math.min(maxMp, getCurrentMagicules(player) + restore);
+        long next = Math.min(maxMp, saturatedAdd(getCurrentMagicules(player), addBonusMax));
         data.putLong(KEY_MP, next);
     }
 

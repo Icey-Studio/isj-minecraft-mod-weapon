@@ -13,15 +13,22 @@ import java.util.function.Supplier;
 public class ClientboundSyncDharmaWheelPacket {
     private final UUID playerUuid;
     private final boolean active;
+    private final boolean infiniteUnlocked;
     private final int totalRotations;
+    private final int entityCount;
+    private final int skillCount;
     private final List<DamageCategory> categories;
     private final List<Integer> stages;
 
-    public ClientboundSyncDharmaWheelPacket(UUID playerUuid, boolean active, int totalRotations,
+    public ClientboundSyncDharmaWheelPacket(UUID playerUuid, boolean active, boolean infiniteUnlocked, int totalRotations,
+                                            int entityCount, int skillCount,
                                             List<DamageCategory> categories, List<Integer> stages) {
         this.playerUuid = playerUuid;
         this.active = active;
+        this.infiniteUnlocked = infiniteUnlocked;
         this.totalRotations = totalRotations;
+        this.entityCount = entityCount;
+        this.skillCount = skillCount;
         this.categories = categories;
         this.stages = stages;
     }
@@ -29,7 +36,10 @@ public class ClientboundSyncDharmaWheelPacket {
     public ClientboundSyncDharmaWheelPacket(FriendlyByteBuf buf) {
         this.playerUuid = buf.readUUID();
         this.active = buf.readBoolean();
+        this.infiniteUnlocked = buf.readBoolean();
         this.totalRotations = buf.readVarInt();
+        this.entityCount = buf.readVarInt();
+        this.skillCount = buf.readVarInt();
         int count = buf.readVarInt();
         this.categories = new ArrayList<>(count);
         this.stages = new ArrayList<>(count);
@@ -45,7 +55,10 @@ public class ClientboundSyncDharmaWheelPacket {
     public void encode(FriendlyByteBuf buf) {
         buf.writeUUID(this.playerUuid);
         buf.writeBoolean(this.active);
+        buf.writeBoolean(this.infiniteUnlocked);
         buf.writeVarInt(this.totalRotations);
+        buf.writeVarInt(this.entityCount);
+        buf.writeVarInt(this.skillCount);
         int count = Math.min(this.categories.size(), this.stages.size());
         buf.writeVarInt(count);
         for (int i = 0; i < count; i++) {
@@ -57,7 +70,8 @@ public class ClientboundSyncDharmaWheelPacket {
     public void handle(Supplier<NetworkManager.PacketContext> contextSupplier) {
         NetworkManager.PacketContext context = contextSupplier.get();
         context.queue(() -> ClientDharmaWheelHandler.updateState(
-                this.playerUuid, this.active, this.totalRotations, this.categories, this.stages
+                this.playerUuid, this.active, this.infiniteUnlocked, this.totalRotations,
+                this.entityCount, this.skillCount, this.categories, this.stages
         ));
     }
 }
