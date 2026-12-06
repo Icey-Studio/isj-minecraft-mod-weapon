@@ -196,6 +196,16 @@ public class ClientInputEvents {
         InteractionEvent.CLIENT_LEFT_CLICK_AIR.register((player, hand) -> {
             if (player == null || hand != InteractionHand.MAIN_HAND) return;
 
+            if (player.isShiftKeyDown() && player.getMainHandItem().is(com.minhphuc.weapons.init.ModItems.MAHORAGA_DHARMA_WHEEL.get())) {
+                long now = System.currentTimeMillis();
+                if (now - lastTaisuiFireTime >= 250) {
+                    lastTaisuiFireTime = now;
+                    ModMessages.sendToServer(new com.minhphuc.weapons.network.ServerboundDharmaActionPacket(
+                            com.minhphuc.weapons.network.ServerboundDharmaActionPacket.ACTION_SIPHON));
+                }
+                return;
+            }
+
             if (ClientIaiHandler.isAstralActive()) {
                 ClientIaiHandler.triggerClickFromInput();
                 return;
