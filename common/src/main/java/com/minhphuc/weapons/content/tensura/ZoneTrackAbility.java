@@ -49,16 +49,17 @@ public class ZoneTrackAbility {
 
         Vec3 eyePos = player.getEyePosition(1.0F);
         Vec3 dir = player.getLookAngle().normalize();
+        Vec3 muzzlePos = eyePos.add(dir.scale(2.8D));
         double maxRange = SkillVisualConfig.isCinematicEnabled(SkillVisualConfig.SKILL_ZONE_TRACK) ? 50.0D : 26.0D;
 
         if (SkillVisualConfig.isCinematicEnabled(SkillVisualConfig.SKILL_ZONE_TRACK)) {
             ModMessages.sendToPlayers(level.players(), new ClientboundCinematicSkillPacket(
-                    SkillVisualConfig.SKILL_ZONE_TRACK, player.getUUID(), eyePos, dir, 20, ClientboundCinematicSkillPacket.ACTION_START, 1.0f
+                    SkillVisualConfig.SKILL_ZONE_TRACK, player.getUUID(), muzzlePos, dir, 20, ClientboundCinematicSkillPacket.ACTION_START, 1.0f
             ));
         } else {
             // 1. Khởi tạo chùm sáng 3D đa tầng màu trắng tuyết bạch kim cực kỳ tráng lệ
             HorizontalHolyBeamAbility.spawn3DBeamDisplay(
-                    level, eyePos, dir, maxRange,
+                    level, muzzlePos, dir, maxRange,
                     2.0F, 0xFFFFFF,
                     3.4F, 0xF0F8FF,
                     12

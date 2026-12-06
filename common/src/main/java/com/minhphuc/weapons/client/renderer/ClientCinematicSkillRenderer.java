@@ -379,50 +379,42 @@ public final class ClientCinematicSkillRenderer {
         float rMax = 18.0f * skill.powerMultiplier(); // Bán kính mở rộng lên 18m
         float hMax = 384.0f; // Cột quang xuyên thẳng tầng bình lưu
 
-        // Hồi 1 & 2 (0 -> 48t): Địa trận Thánh Vực và CÁC VÒNG TRÒN MA THUẬT XẾP CHỒNG NHAU (STACKED RUNIC CIRCLES)
+        // Hồi 1 & 2 (0 -> 48t): 3 Tầng Vòng Tròn Ma Thuật Tròn Mượt (Thay thế đa giác thô)
         if (age < 48.0f) {
-            float progress = Math.min(1.0f, age / 30.0f);
+            float progress = Math.min(1.0f, age / 26.0f);
             float curR = rMax * progress;
 
-            // 5 Tầng Vòng Tròn Ma Thuật Xếp Chồng Nhau theo trục thẳng đứng (Y+0.08m -> Y+7.8m)
-            float[] ringHeights = {0.08f, 1.8f, 3.8f, 5.8f, 7.8f};
-            float[] ringRadii = {curR, curR * 0.88f, curR * 0.74f, curR * 0.60f, curR * 0.46f};
+            float[] ringHeights = {0.08f, 3.6f, 7.2f};
+            float[] ringRadii = {curR, curR * 0.78f, curR * 0.56f};
             for (int c = 0; c < ringHeights.length; c++) {
                 float y = ringHeights[c];
                 float r = ringRadii[c];
-                float rot = (c % 2 == 0 ? 1 : -1) * (age * (0.035f + c * 0.008f));
+                float rot = (c % 2 == 0 ? 1 : -1) * (age * (0.04f + c * 0.01f));
                 int color = (c % 2 == 0) ? 0xFFEA00 : 0xFFD700;
-                renderHexagonRing(v, m, y, r, 0.35f, color, 0.85f * progress, rot);
+                // Vành tròn đồng tâm mượt mà
+                ring(v, m, y, r, 0.32f, color, 0.90f * progress);
+                ring(v, m, y, r * 0.86f, 0.16f, 0xFFFFFF, 0.75f * progress);
 
-                // Họa tiết cổ ngữ sao lục giác & thập nhị giác đan xen bên trong mỗi tầng vòng ma thuật
-                if (c % 2 == 0) {
-                    for (int st = 0; st < 6; st++) {
-                        double a1 = st * Math.PI / 3.0 + rot;
-                        double a2 = a1 + Math.PI * 2.0 / 3.0;
-                        Vec3 sp1 = new Vec3(Math.cos(a1) * r, y, Math.sin(a1) * r);
-                        Vec3 sp2 = new Vec3(Math.cos(a2) * r, y, Math.sin(a2) * r);
-                        stroke(v, m, sp1, sp2, 0.12f, 0.75f * progress, 0xFFFFFF);
-                    }
+                // Cổ ngữ hình sao 6 cánh & 8 cánh mảnh xoay đều bên trong vòng tròn
+                int pts = (c == 1) ? 8 : 6;
+                int step = (c == 1) ? 3 : 2;
+                for (int st = 0; st < pts; st++) {
+                    double a1 = st * (Math.PI * 2.0 / pts) + rot;
+                    double a2 = (st + step) * (Math.PI * 2.0 / pts) + rot;
+                    Vec3 sp1 = new Vec3(Math.cos(a1) * r * 0.85, y, Math.sin(a1) * r * 0.85);
+                    Vec3 sp2 = new Vec3(Math.cos(a2) * r * 0.85, y, Math.sin(a2) * r * 0.85);
+                    stroke(v, m, sp1, sp2, 0.10f, 0.75f * progress, 0xFFF59D);
                 }
             }
 
-            // Các sợi tơ laser thánh quang thẳng đứng liên kết 5 tầng vòng tròn ma thuật thành lồng giam thánh vực
-            for (int k = 0; k < 12; k++) {
-                double a = k * Math.PI * 2.0 / 12.0;
-                Vec3 bot = new Vec3(Math.cos(a) * curR, 0.08, Math.sin(a) * curR);
-                Vec3 top = new Vec3(Math.cos(a) * ringRadii[4], ringHeights[4], Math.sin(a) * ringRadii[4]);
-                stroke(v, m, bot, top, 0.16f, 0.80f * progress, 0xFFFFFF);
-            }
-
-            // 7 Màng kết giới lục lăng 3D mọc lên từ sàn đất giam cầm mục tiêu
-            if (age >= 15.0f) {
-                float cageProg = Math.min(1.0f, (age - 15.0f) / 25.0f);
-                float cageH = 45.0f * cageProg;
-                for (int i = 0; i < 7; i++) {
-                    double angle = i * Math.PI * 2.0 / 7.0;
-                    float pillarX = (float) (Math.cos(angle) * rMax * 0.95);
-                    float pillarZ = (float) (Math.sin(angle) * rMax * 0.95);
-                    cylinderOffset(v, m, pillarX, pillarZ, 0.35f, cageH, 0.85f * cageProg, 0xFFEA00);
+            // 8 Sợi tia sáng thánh vực mảnh nối 3 tầng vòng tròn
+            if (age >= 12.0f) {
+                float cageProg = Math.min(1.0f, (age - 12.0f) / 20.0f);
+                for (int k = 0; k < 8; k++) {
+                    double a = k * Math.PI * 2.0 / 8.0;
+                    Vec3 bot = new Vec3(Math.cos(a) * curR, 0.08, Math.sin(a) * curR);
+                    Vec3 top = new Vec3(Math.cos(a) * ringRadii[2], ringHeights[2] + 32.0f * cageProg, Math.sin(a) * ringRadii[2]);
+                    stroke(v, m, bot, top, 0.14f, 0.65f * cageProg, 0xFFEA00);
                 }
             }
         }
@@ -474,37 +466,36 @@ public final class ClientCinematicSkillRenderer {
     // 2. TÀ KHỨ VŨ THÊ TỬ (JACOB'S LADDER - SPIRAL STAIRWAY & 12 ANGEL WINGS)
     // =========================================================================
     private static void renderJacobsLadder(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
-        float r = 24.0f * skill.powerMultiplier();
         float h = 256.0f;
-        float fade = (age < skill.totalTicks() - 15) ? 1.0f : (float) Math.max(0.0, (skill.totalTicks() - age) / 15.0f);
+        float fade = (age < skill.totalTicks() - 12) ? 1.0f : (float) Math.max(0.0, (skill.totalTicks() - age) / 12.0f);
 
-        // 1. Cột quang trụ thánh thiên ở tâm
-        cylinder(v, m, 4.5f, h, 0.95f * fade, 0xFFFFFF, age);
-        cylinder(v, m, 8.5f, h, 0.65f * fade, 0x00E5FF, age + 4);
-        cylinder(v, m, 16.0f, h, 0.35f * fade, 0x76FF03, age + 8);
-
-        // 2. Cầu thang ánh sáng xoắn ốc 3D vươn lên mây
-        int steps = 40;
-        for (int i = 0; i < steps; i++) {
-            double angle = (i * 0.35) + age * 0.03;
-            double stepY = i * (h / steps);
-            Vec3 p1 = new Vec3(Math.cos(angle) * 3.5, stepY, Math.sin(angle) * 3.5);
-            Vec3 p2 = new Vec3(Math.cos(angle) * 11.5, stepY, Math.sin(angle) * 11.5);
-            stroke(v, m, p1, p2, 0.45f, 0.9f * fade, 0xFFD700);
+        // 1. Tụ đại ma trận thánh trên bầu trời (Y = 42m)
+        float skyY = 42.0f;
+        float chargeProg = Math.min(1.0f, age / 12.0f);
+        ring(v, m, skyY, 14.0f * chargeProg, 0.45f, 0xFFD700, 0.90f * fade);
+        ring(v, m, skyY, 9.5f * chargeProg, 0.35f, 0x00E5FF, 0.85f * fade);
+        for (int s = 0; s < 6; s++) {
+            double a1 = s * (Math.PI / 3.0) + age * 0.05;
+            double a2 = a1 + (Math.PI * 2.0 / 3.0);
+            stroke(v, m,
+                    new Vec3(Math.cos(a1) * 13.5 * chargeProg, skyY, Math.sin(a1) * 13.5 * chargeProg),
+                    new Vec3(Math.cos(a2) * 13.5 * chargeProg, skyY, Math.sin(a2) * 13.5 * chargeProg),
+                    0.25f, 0.85f * fade, 0xFFFFFF);
         }
 
-        // 3. 12 Cánh Thiên Thần ảo ảnh 3D đập cánh dọc thân thang
-        for (int w = 0; w < 6; w++) {
-            double wingY = 18.0 + w * 28.0;
-            float wingFlap = (float) Math.sin(age * 0.25f + w * 1.2f) * 0.35f;
-            // Cánh trái
-            Vec3 wL1 = new Vec3(-4.0, wingY, 0);
-            Vec3 wL2 = new Vec3(-18.0, wingY + 8.0 + wingFlap * 4.0, -4.0);
-            stroke(v, m, wL1, wL2, 0.8f, 0.75f * fade, 0x00E5FF);
-            // Cánh phải
-            Vec3 wR1 = new Vec3(4.0, wingY, 0);
-            Vec3 wR2 = new Vec3(18.0, wingY + 8.0 + wingFlap * 4.0, -4.0);
-            stroke(v, m, wR1, wR2, 0.8f, 0.75f * fade, 0x00E5FF);
+        // 2. Giáng 1 đại quang trụ thánh thiên bắn thẳng từ trên trời xuống (từ Tick 10 trở đi)
+        if (age >= 10.0f) {
+            float beamProg = Math.min(1.0f, (age - 10.0f) / 6.0f);
+            cylinder(v, m, 3.8f * beamProg, h, 0.95f * fade, 0xFFFFFF, age);
+            cylinder(v, m, 7.2f * beamProg, h, 0.65f * fade, 0xFFEA00, age + 4);
+            cylinder(v, m, 11.5f * beamProg, h, 0.32f * fade, 0x00E5FF, age + 8);
+
+            // 3 Vòng sóng xung kích lan tỏa trên mặt đất khi cột sáng chạm đất
+            for (int k = 0; k < 3; k++) {
+                float waveR = ((age - 10.0f) * 1.4f + k * 7.5f) % 22.0f;
+                float waveAlpha = (1.0f - waveR / 22.0f) * fade * 0.85f;
+                ring(v, m, 0.15f + k * 0.08f, waveR, 0.45f, 0xFFD700, waveAlpha);
+            }
         }
     }
 
@@ -1772,37 +1763,23 @@ public final class ClientCinematicSkillRenderer {
             return;
         }
 
-        // Giai đoạn 1 & 2: Khối lập phương không gian phóng to và bao trùm bởi ngọn lửa đen thật
+        // Giai đoạn 1 & 2: Lồng cầu Hắc Viêm Ngục phóng to gấp đôi (Bán kính 7.0m), bỏ khối hộp tím nhạt
         float boxAge = age - 10.0f;
         float expandProg = Math.min(1.0f, boxAge / 15.0f);
-        float halfSize = 1.0f + expandProg * 2.5f; // Bán kính khối lập phương nở từ 1.0m lên 3.5m (kích thước 7x7x7)
+        float radius = 2.0f + expandProg * 5.0f; // Nở to lên 7.0m (đường kính 14m)
 
-        Vec3 boxCenter = new Vec3(0, 2.5, 0);
+        Vec3 boxCenter = new Vec3(0, 3.5, 0);
 
-        // 1. Khối lập phương giam cầm (Opaque Black Containment Cube - Bên ngoài hoàn toàn không nhìn vào trong được)
-        if (boxAge >= 15.0f) {
-            renderCubeMesh(v, m, boxCenter, halfSize, 0x05000A, 0.98f * fade);
-        } else {
-            renderCubeMesh(v, m, boxCenter, halfSize, 0x212121, 0.55f * fade);
+        // 1. Lồng cầu kết giới hắc viêm thuần túy (đen & tím đậm, không dùng khối hộp tím nhạt)
+        renderGeodesicDome(v, m, boxCenter, radius, 0x1A0026, fade * 0.75f, age * 0.03f);
+        renderGeodesicDome(v, m, boxCenter, radius * 0.78f, 0x4A0072, fade * 0.45f, -age * 0.05f);
+
+        // 2. Các dải lửa đen-đỏ xoáy quanh tâm ngục hắc viêm
+        for (int k = 0; k < 3; k++) {
+            float ry = 1.2f + k * 2.2f;
+            ring(v, m, ry, radius * (0.95f - k * 0.12f), 0.35f, k == 1 ? 0xFF1744 : 0x7B1FA2, fade * 0.88f);
         }
-
-        // 2. Vỏ lửa đen cuồn cuộn bao bọc 6 mặt khối vuông (Black Hellfire Shell)
-        for (int side = 0; side < 6; side++) {
-            float fireOffset = halfSize + 0.25f;
-            Vec3 fPos = switch (side) {
-                case 0 -> boxCenter.add(0, 0, fireOffset);
-                case 1 -> boxCenter.add(0, 0, -fireOffset);
-                case 2 -> boxCenter.add(fireOffset, 0, 0);
-                case 3 -> boxCenter.add(-fireOffset, 0, 0);
-                case 4 -> boxCenter.add(0, fireOffset, 0);
-                default -> boxCenter.add(0, -fireOffset, 0);
-            };
-            billboardDisc(v, m, fPos, halfSize * 1.35f, 0x4A148C, fade * 0.75f);
-            billboardDisc(v, m, fPos, halfSize * 0.85f, 0x000000, fade * 0.95f);
-        }
-
-        // 3. Vành đai hắc viêm xoay quanh khối hộp
-        renderHexagonRing(v, m, 2.5f, halfSize * 1.6f, 0.35f, 0x7B1FA2, fade * 0.85f, age * 0.08f);
+        ring(v, m, 0.15f, radius * 1.15f, 0.42f, 0x4A148C, fade * 0.85f);
     }
 
     // =========================================================================
@@ -1817,71 +1794,45 @@ public final class ClientCinematicSkillRenderer {
         if (dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
         Vec3 d = dir.normalize();
 
-        // 0: Rouge (Guy Crimson - Xích Sắc) hoặc 1: Noir (Diablo - Hắc Sắc), 2: Blanc (Testarossa - Bạch Sắc),
-        // 3: Jaune (Carrera - Hoàng Sắc), 4: Violet (Ultima - Tử Sắc), 5: Bleu (Rein - Lam Sắc), 6: Vert (Misery - Lục Sắc)
+        Vec3 muzzle = new Vec3(0, 1.4, 0).add(d.scale(3.2));
+
+        // 0: Rouge, 1: Noir, 2: Blanc, 3: Jaune, 4: Violet, 5: Bleu, 6: Vert
+        // Đẩy toàn bộ tia sáng ra muzzle (+3.2m trước mắt) & giữ vòng tròn dưới chân để không bao giờ che trắng màn hình
         switch (demonType) {
-            case 0 -> { // ROUGE: Hỏa Ngục Xích Sắc & Long Hỏa Diệt Thế
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 3.2f, 0xFF1744, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 1.2f, 0xFFFFFF, fade * 0.98f, age + 2);
-                ring(v, m, 1.2f, 8.5f, 0.45f, 0xFF6D00, fade * 0.90f);
-                for (int f = 0; f < 8; f++) {
-                    double fa = f * Math.PI / 4.0 + age * 0.05;
-                    stroke(v, m, new Vec3(0, 1.0, 0), new Vec3(Math.cos(fa) * 14.0, 4.0, Math.sin(fa) * 14.0), 0.35f, fade * 0.85f, 0xFF1744);
-                }
+            case 0 -> { // ROUGE: Hỏa Ngục Xích Sắc
+                beamCylinder(v, m, muzzle, d, 50.0f, 1.5f, 0xFF1744, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 50.0f, 0.65f, 0xFFCCBC, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.35f, 0xFF6D00, fade * 0.85f);
             }
-            case 1 -> { // NOIR: Vực Thẳm Ý Thức & Hư Vô Singularity
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 3.0f, 0x7B1FA2, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xEDE7F6, fade * 0.98f, age + 2);
-                billboardDisc(v, m, new Vec3(0, 2.0, 0), 4.5f, 0x120024, fade * 0.95f);
-                renderHexagonRing(v, m, 0.1f, 7.5f, 0.35f, 0x7B1FA2, fade * 0.85f, age * 0.06f);
-                for (int claw = 0; claw < 4; claw++) {
-                    double ca = claw * Math.PI / 2.0 + age * 0.04;
-                    Vec3 cp1 = new Vec3(Math.cos(ca) * 6.5, 2.0, Math.sin(ca) * 6.5);
-                    Vec3 cp2 = cp1.add(d.scale(8.0)).add(0, Math.sin(claw * 2.0) * 1.5, 0);
-                    stroke(v, m, cp1, cp2, 0.30f, fade * 0.90f, 0xBA68C8);
-                }
+            case 1 -> { // NOIR: Vực Thẳm Ý Thức
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0x7B1FA2, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xCE93D8, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.35f, 0x7B1FA2, fade * 0.85f);
             }
-            case 2 -> { // BLANC: Bạch Viêm & Băng Hồ Điệp Cực Hạn
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 2.8f, 0xE0F7FA, fade * 0.90f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 55.0f, 1.2f, 0xFFFFFF, fade * 0.98f, age + 2);
-                for (int b = 0; b < 12; b++) {
-                    double ba = b * Math.PI / 6.0 + age * 0.08;
-                    Vec3 bPos = new Vec3(Math.cos(ba) * 5.5, 1.5 + Math.sin(b * 1.5 + age * 0.2) * 1.2, Math.sin(ba) * 5.5);
-                    billboardDisc(v, m, bPos, 0.75f, 0x80DEEA, fade * 0.90f);
-                }
+            case 2 -> { // BLANC: Bạch Viêm & Băng Hồ Điệp
+                beamCylinder(v, m, muzzle, d, 50.0f, 1.35f, 0x80DEEA, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 50.0f, 0.55f, 0xE0F7FA, fade * 0.90f, age + 2);
+                ring(v, m, 0.12f, 6.0f, 0.30f, 0x80DEEA, fade * 0.85f);
             }
-            case 3 -> { // JAUNE: Cự Pháo Hạt Nhân Abaddon & Trọng Lực Sụp Đổ
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 60.0f, 4.2f, 0xFFD600, fade * 0.80f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 60.0f, 1.5f, 0xFFFFFF, fade * 0.98f, age + 2);
-                renderHexagonRing(v, m, 1.5f, 6.5f, 0.40f, 0xFFAB00, fade * 0.85f, age * 0.15f);
-                billboardDisc(v, m, new Vec3(0, 1.5, 0).add(d.scale(2.0)), 4.0f, 0xFFFFFF, fade * 0.98f);
+            case 3 -> { // JAUNE: Cự Pháo Hạt Nhân Abaddon
+                beamCylinder(v, m, muzzle, d, 54.0f, 1.8f, 0xFFD600, fade * 0.82f, age);
+                beamCylinder(v, m, muzzle, d, 54.0f, 0.7f, 0xFFF9C4, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.35f, 0xFFAB00, fade * 0.85f);
             }
-            case 4 -> { // VIOLET: Tử Độc Nở Rộ & Miasma Hoa Sen
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 2.8f, 0xAA00FF, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xFFFFFF, fade * 0.98f, age + 2);
-                for (int pet = 0; pet < 6; pet++) {
-                    double pa = pet * Math.PI / 3.0 + age * 0.03;
-                    Vec3 pTip = new Vec3(Math.cos(pa) * 6.5, 1.8 + Math.sin(pa * 3.0) * 0.8, Math.sin(pa) * 6.5);
-                    stroke(v, m, new Vec3(0, 0.5, 0), pTip, 0.45f, fade * 0.85f, 0xAA00FF);
-                }
-                ring(v, m, 0.2f, 7.5f, 0.35f, 0x7B1FA2, fade * 0.75f);
+            case 4 -> { // VIOLET: Tử Độc Nở Rộ
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0xAA00FF, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xE1BEE7, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.32f, 0xAA00FF, fade * 0.80f);
             }
-            case 5 -> { // BLEU: Băng Tuyệt Đối 0 Độ K & Gương Băng Cực Địa
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 3.0f, 0x00E5FF, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xE0F7FA, fade * 0.98f, age + 2);
-                cylinder(v, m, 6.5f, 25.0f, fade * 0.65f, 0x00E5FF, age);
-                renderGeodesicDome(v, m, new Vec3(0, 0.1, 0), 8.0f, 0x80D8FF, fade * 0.60f, age * 0.02f);
+            case 5 -> { // BLEU: Băng Tuyệt Đối 0 Độ K
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0x00E5FF, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xB2EBF2, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 6.5f, 0.32f, 0x00E5FF, fade * 0.80f);
             }
-            case 6 -> { // VERT: Cuồng Phong Lục Sắc & Lưỡi Hái Bão Tố
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 3.0f, 0x00E676, fade * 0.85f, age);
-                beamCylinder(v, m, new Vec3(0, 1.5, 0), d, 50.0f, 1.2f, 0xE8F5E9, fade * 0.98f, age + 2);
-                renderHexagonRing(v, m, 1.5f, 9.5f, 0.55f, 0x00E676, fade * 0.90f, age * 0.18f);
-                for (int w = 0; w < 4; w++) {
-                    double wa = w * Math.PI / 2.0 + age * 0.12;
-                    Vec3 wp1 = new Vec3(Math.cos(wa) * 4.0, 1.5, Math.sin(wa) * 4.0);
-                    Vec3 wp2 = new Vec3(Math.cos(wa + 0.8) * 11.0, 2.5, Math.sin(wa + 0.8) * 11.0);
-                    stroke(v, m, wp1, wp2, 0.35f, fade * 0.95f, 0x76FF03);
-                }
+            case 6 -> { // VERT: Cuồng Phong Lục Sắc
+                beamCylinder(v, m, muzzle, d, 48.0f, 1.4f, 0x00E676, fade * 0.85f, age);
+                beamCylinder(v, m, muzzle, d, 48.0f, 0.6f, 0xC8E6C9, fade * 0.92f, age + 2);
+                ring(v, m, 0.12f, 7.0f, 0.35f, 0x00E676, fade * 0.85f);
             }
         }
     }
@@ -2438,15 +2389,16 @@ public final class ClientCinematicSkillRenderer {
     }
 
     private static void renderGeodesicDome(VertexConsumer v, Matrix4f m, Vec3 center, float radius, int color, float alpha, float rot) {
-        int rings = 6;
+        int rings = 8;
         int sectors = 12;
         int opacity = Math.clamp(Math.round(alpha * 255.0f), 0, 255);
         int quadOpacity = (int) (opacity * 0.45f);
         float cx = (float) center.x, cy = (float) center.y, cz = (float) center.z;
 
+        // Vẽ quả cầu kín 360 độ (-PI/2 đến +PI/2) để chắn cả trên lẫn dưới khi ở trên không
         for (int r = 0; r < rings; r++) {
-            double phi1 = (r * Math.PI * 0.5) / rings;
-            double phi2 = ((r + 1) * Math.PI * 0.5) / rings;
+            double phi1 = -Math.PI * 0.5 + (r * Math.PI) / rings;
+            double phi2 = -Math.PI * 0.5 + ((r + 1) * Math.PI) / rings;
 
             float y1 = cy + (float) (Math.sin(phi1) * radius);
             float y2 = cy + (float) (Math.sin(phi2) * radius);

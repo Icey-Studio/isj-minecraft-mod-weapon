@@ -168,12 +168,9 @@ public class HorizontalHolyBeamAbility {
                 true
         );
 
-        // Hiệu ứng giật lùi nhẹ và tia sáng tụ ở nòng bắn
-        Vec3 recoil = look.scale(-0.4D);
-        player.setDeltaMovement(player.getDeltaMovement().add(recoil.x, 0.1D, recoil.z));
-        player.hurtMarked = true;
-
-        fireGraniteBlast(level, player, eyePos, look, 56.0D, 1200.0F);
+        // Đẩy điểm xuất phát tia ra phía trước mắt 3.0m để không gây trắng màn hình & bỏ giật lùi
+        Vec3 muzzlePos = eyePos.add(look.scale(3.0D));
+        fireGraniteBlast(level, player, muzzlePos, look, 56.0D, 1200.0F);
         return true;
     }
 
@@ -206,11 +203,12 @@ public class HorizontalHolyBeamAbility {
         for (double d = 0; d < range; d += step) {
             cur = cur.add(dir.scale(step));
 
-            // Hiệu ứng hạt mật độ cao dọc thân cột pháo
-            level.sendParticles(ParticleTypes.FLASH, cur.x, cur.y, cur.z, 1, 0.3, 0.3, 0.3, 0);
-            level.sendParticles(ParticleTypes.FLAME, cur.x, cur.y, cur.z, 4, 1.2, 1.2, 1.2, 0.08);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, cur.x, cur.y, cur.z, 3, 0.8, 0.8, 0.8, 0.15);
-            level.sendParticles(ParticleTypes.END_ROD, cur.x, cur.y, cur.z, 2, 0.6, 0.6, 0.6, 0.05);
+            // Giảm mật độ hạt ở gần camera để không chói mắt và giảm lag
+            if (d >= 3.0D && ((int) d) % 2 == 0) {
+                level.sendParticles(ParticleTypes.FLAME, cur.x, cur.y, cur.z, 2, 0.9, 0.9, 0.9, 0.05);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, cur.x, cur.y, cur.z, 2, 0.6, 0.6, 0.6, 0.12);
+                level.sendParticles(ParticleTypes.END_ROD, cur.x, cur.y, cur.z, 1, 0.4, 0.4, 0.4, 0.03);
+            }
 
             // Sóng xung kích cách mỗi 6m
             if (Math.round(d) % 6 == 0) {

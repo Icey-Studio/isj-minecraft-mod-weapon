@@ -153,20 +153,18 @@ public final class SageHudManager {
         }
         alpha = Mth.clamp(alpha, 0.05F, 1.0F);
 
-        // 3. KÍCH THƯỚC VÀ BỐ CỤC BANNER (PHÍA DƯỚI GIỮA MÀN HÌNH - ANIME SUBTITLE)
+        // 3. KÍCH THƯỚC VÀ BỐ CỤC BANNER (GÓC TRÊN BÊN PHẢI - KHÔNG ĐÈ LÊN CHAT / ACTIONBAR)
         boolean hasAction = active.hasAction();
-        int maxBannerW = Math.min(430, screenW - 28);
+        int maxBannerW = Math.min(310, Math.max(220, screenW / 2 - 14));
         int avatarAreaW = 34;
-        int actionAreaW = hasAction ? 76 : 0;
-        int textAreaW = maxBannerW - avatarAreaW - actionAreaW - 18;
+        int actionAreaW = hasAction ? 74 : 0;
+        int textAreaW = Math.max(80, maxBannerW - avatarAreaW - actionAreaW - 18);
 
         List<FormattedCharSequence> lines = font.split(Component.literal(visibleText + cursor), textAreaW);
         int bannerH = Math.max(42, 22 + lines.size() * 10);
 
-        boolean isChatOpen = (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen);
-        int bx = (screenW - maxBannerW) / 2;
-        // Khi người chơi mở khung chat hoặc gõ lệnh (/), nâng banner lên trên cao (y = 28) để không bị ô chat hay menu gợi ý lệnh che khuất
-        int by = isChatOpen ? 28 : (screenH - bannerH - 52);
+        int bx = screenW - maxBannerW - 10;
+        int by = 10;
 
         // 4. VẼ NỀN THỦY TINH ĐEN MA PHÁP & VIỀN HÀO QUANG
         int bgAlpha = (int) (210 * alpha);

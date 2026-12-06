@@ -24,7 +24,8 @@ import java.util.List;
 public class GuideBookScreen extends Screen {
 
     private int currentPage = 0;
-    private static final int TOTAL_PAGES = 31;
+    private int scrollOffset = 0;
+    private static final int TOTAL_PAGES = 32;
     private static final int PAGE_TOC = 1;
     private static final int PAGE_ARMOR = 4;
     private static final int PAGE_AUTHOR = TOTAL_PAGES - 1;
@@ -258,6 +259,18 @@ public class GuideBookScreen extends Screen {
         if (copyGithubBtn != null) copyGithubBtn.visible = isAuthorPage;
     }
 
+    private void setPage(int page) {
+        this.currentPage = Math.clamp(page, 0, TOTAL_PAGES - 1);
+        this.scrollOffset = 0;
+        updateButtonState();
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        this.scrollOffset = Math.clamp(this.scrollOffset - (int) (scrollY * 14.0D), 0, 260);
+        return true;
+    }
+
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         int bookW = getBookWidth();
@@ -281,39 +294,50 @@ public class GuideBookScreen extends Screen {
         // Vẽ nút widget sau nền (tránh đè nền che chữ nút)
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
+        // Clipping nội dung trong khung sách để không bao giờ tràn ra ngoài viền + hỗ trợ cuộn chuột
+        int contentMaxY = maxY + scrollOffset + 220;
+        guiGraphics.enableScissor(left + 6, top + 27, left + bookW - 6, top + bookH - 26);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0.0F, -scrollOffset, 0.0F);
+        int adjMouseY = mouseY + scrollOffset;
+
         switch (currentPage) {
-            case 0 -> renderPageOverview(guiGraphics, left, top, bookW, maxY, fullW);
-            case 1 -> renderPageToc(guiGraphics, left, top, bookW, maxY, fullW);
-            case 2 -> renderPageMoonlightSword(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 3 -> renderPageDemonLord(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 4 -> renderPageDivineArmor(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 5 -> renderPageDragonNova(guiGraphics, left, top, bookW, maxY, fullW);
-            case 6 -> renderPageSupremeDemonLordSkills(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 7 -> renderPageEvolutionAndBarriers(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 8 -> renderPageMaterialCreationAndNaming(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 9 -> renderPageSpatialMagic(guiGraphics, left, top, bookW, maxY, fullW);
-            case 10 -> renderPageDimensionalSanctuary(guiGraphics, left, top, bookW, maxY, fullW);
-            case 11 -> renderPageTaisui(guiGraphics, left, top, bookW, maxY, fullW);
-            case 12 -> renderPageSeerFlesh(guiGraphics, left, top, bookW, maxY, fullW);
-            case 13 -> renderPageSeerArmCombo(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 14 -> renderPageGoldenGun(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 15 -> renderPagePrimordialsOverview(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 16 -> renderPageCapsuleAndClaws(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 17 -> renderPagePossessionAndGovernance(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 18 -> renderPagePrimordialsPowerAndDomain(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 19 -> renderPageTrueDragons(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 20 -> renderPageKuboVariants(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 21 -> renderPageSoulsAndPhone(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 22 -> renderPageStellarRemote(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 23 -> renderPageCuuTheCombat(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 24 -> renderPageCuuTheSealingAndCurse(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 25 -> renderPageTaKinhAndMarbas(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 26 -> renderPageUnderworldAndDemons(guiGraphics, left, top, bookW, maxY, fullW);
-            case 27 -> renderPageVeldoraSageAzathoth(guiGraphics, left, top, bookW, maxY, fullW);
-            case 28 -> renderPageTempestAndLabyrinth(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 29 -> renderPageGreedAndTacticalCoPilot(guiGraphics, left, top, bookW, maxY, fullW, mouseX, mouseY);
-            case 30 -> renderPageAuthor(guiGraphics, left, top, bookW, maxY, fullW);
+            case 0 -> renderPageOverview(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 1 -> renderPageToc(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 2 -> renderPageMoonlightSword(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 3 -> renderPageDemonLord(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 4 -> renderPageDivineArmor(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 5 -> renderPageDragonNova(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 6 -> renderPageSupremeDemonLordSkills(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 7 -> renderPageEvolutionAndBarriers(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 8 -> renderPageMaterialCreationAndNaming(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 9 -> renderPageSpatialMagic(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 10 -> renderPageDimensionalSanctuary(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 11 -> renderPageTaisui(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 12 -> renderPageSeerFlesh(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 13 -> renderPageSeerArmCombo(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 14 -> renderPageGoldenGun(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 15 -> renderPagePrimordialsOverview(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 16 -> renderPageCapsuleAndClaws(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 17 -> renderPagePossessionAndGovernance(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 18 -> renderPagePrimordialsPowerAndDomain(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 19 -> renderPageTrueDragons(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 20 -> renderPageKuboVariants(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 21 -> renderPageSoulsAndPhone(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 22 -> renderPageStellarRemote(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 23 -> renderPageCuuTheCombat(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 24 -> renderPageCuuTheSealingAndCurse(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 25 -> renderPageTaKinhAndMarbas(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 26 -> renderPageUnderworldAndDemons(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 27 -> renderPageVeldoraSageAzathoth(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 28 -> renderPageTempestAndLabyrinth(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 29 -> renderPageGreedAndTacticalCoPilot(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 30 -> renderPageMahoragaWheel(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 31 -> renderPageAuthor(guiGraphics, left, top, bookW, contentMaxY, fullW);
         }
+
+        guiGraphics.pose().popPose();
+        guiGraphics.disableScissor();
 
         if (hoveredTooltipStack != null && !hoveredTooltipStack.isEmpty()) {
             guiGraphics.renderTooltip(font, hoveredTooltipStack, mouseX, mouseY);
@@ -1055,6 +1079,28 @@ public class GuideBookScreen extends Screen {
         y = drawWrapped(g, " §b2. Cố Vấn Tác Chiến 1-Chạm Đại Hiền Giả ([Y] / [N]):", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §f• Raphael tự cảnh báo (máu thấp, void, lava, quái đông, bị Cửu Thế moi Tim/Não...).", left + 16, y, fullW, maxY);
         drawWrapped(g, "   §f• Bấm §a[Y] (Đồng ý)§f kích hoạt tức thì (Dùng Nhãn Cầu Thị Thực hồi 100% Tim/Não, Cấp cứu, Né void, Hóa đá lava...). Bấm §c[N]§f để từ chối.", left + 16, y, fullW, maxY);
+    }
+
+    private void renderPageMahoragaWheel(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW, int mouseX, int mouseY) {
+        drawHeaderTitle(g, left, top, bookW, "§6§l✦ PHÁP LUÂN BÁT CHÁNH — MAHORAGA", 0xFFFFD700);
+
+        int iconY = top + 28;
+        drawIconRow(g, left + 16, iconY, mouseX, mouseY,
+                new ItemStack(ModItems.MAHORAGA_DHARMA_WHEEL.get()),
+                new ItemStack(ModItems.DEMON_LORD_AWAKENING_ORB.get()));
+        drawWrapped(g, "§6[Pháp Khí Thích Nghi Vạn Pháp · Dành Riêng Cho Chân Ma Vương]", left + 70, iconY + 5, bookW - 84, maxY);
+
+        int y = top + 54;
+        y = drawWrapped(g, " §61. Cách Sở Hữu & Kích Hoạt:", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• Tìm thấy trong các §erương cấu trúc cực hiếm §7(Ancient City, End City, Bastion, Stronghold — tỉ lệ 10%) hoặc lấy từ Creative.", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §cĐiều kiện: §dChỉ Chân Ma Vương (True Demon Lord) §fmới kích hoạt được (hoặc Creative). Bấm §e[Chuột Phải] §fvào vòng để bật/tắt trên đỉnh đầu.", left + 16, y, fullW, maxY);
+        y += 3;
+        y = drawWrapped(g, " §e2. Cơ Chế Thích Nghi Đa Tầng (Xoay 45° / nấc):", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• Ghi nhớ tối đa §b4 nhóm sát thương §7cùng lúc (tự đẩy nhóm cũ nhất khi vượt quá 4).", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• Mỗi đòn trúng (cooldown 2.5s) vòng xoay 45°: §e25% → 50% → 75% → §a100% Miễn nhiễm + Tự hồi HP & Ma tố!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• Bao phủ cả §fVanilla §7(Cận chiến, Đạn, Lửa, Nổ, Sét, Warden/Void, Độc, Môi trường) lẫn §dMod §7(Hư Vô, Long Năng, Thánh Quang, Nguyền Chú).", left + 16, y, fullW, maxY);
+        y += 3;
+        drawWrapped(g, " §b3. Lưu ý: §7Giữ Pháp Luân trong túi và duy trì 15 Ma tố/giây. Hỗ trợ cuộn chuột lên/xuống trên mọi trang sách!", left + 16, y, fullW, maxY);
     }
 
     private void renderPageAuthor(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW) {

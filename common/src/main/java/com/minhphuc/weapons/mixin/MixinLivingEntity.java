@@ -1,7 +1,10 @@
 package com.minhphuc.weapons.mixin;
 
+import com.minhphuc.weapons.content.divine.DharmaWheelManager;
 import com.minhphuc.weapons.content.tensura.MultilayerBarrierAbility;
 import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -9,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -85,6 +89,13 @@ public abstract class MixinLivingEntity {
     @Inject(method = "baseTick", at = @At("HEAD"))
     private void weapons$namedOrDemonLordTick(CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
+        if (self instanceof ServerPlayer sp) {
+            if (!sp.isAlive()) {
+                DharmaWheelManager.clearOnDeathOrLogout(sp.getUUID());
+            } else {
+                DharmaWheelManager.tickPlayer(sp);
+            }
+        }
         boolean isNamed = self.getTags().contains("TensuraNamedMob");
         boolean isDemonLord = self.getTags().contains("TensuraDemonLordMob");
 
@@ -96,6 +107,23 @@ public abstract class MixinLivingEntity {
             if (isNamed && isDemonLord && self.isOnFire()) {
                 self.clearFire();
             }
+        }
+    }
+
+    @ModifyVariable(method = "hurt", at = @At("HEAD"), argsOnly = true)
+    private float weapons$applyDharmaWheelAdaptation(float amount, DamageSource source) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self instanceof ServerPlayer sp && !sp.level().isClientSide()) {
+            return DharmaWheelManager.onModifyIncomingDamage(sp, source, amount);
+        }
+        return amount;
+    }
+
+    @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isSleeping()Z"), cancellable = true)
+    private void weapons$cancelZeroedDharmaDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self instanceof ServerPlayer sp && !sp.level().isClientSide() && amount <= 0.0F && DharmaWheelManager.isWheelActive(sp)) {
+            cir.setReturnValue(false);
         }
     }
 }

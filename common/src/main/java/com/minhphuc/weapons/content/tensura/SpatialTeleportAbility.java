@@ -995,7 +995,7 @@ public class SpatialTeleportAbility {
                 SkillVisualConfig.SKILL_SPATIAL_TELEPORT,
                 send.casterUuid,
                 dest,
-                new Vec3(MODE_ARRIVAL_CINEMATIC, -1.0, 2.0), // dir.y = -1.0 (KHÔNG khóa camera player); dir.z = 2.0 (skipGroundCircle)
+                new Vec3(MODE_ARRIVAL_CINEMATIC, -1.0, 0.0), // Hiển thị vòng xoáy không gian & cột dịch chuyển mảnh khi quân đoàn đến đích
                 50,
                 ClientboundCinematicSkillPacket.ACTION_START,
                 arrivalRadius

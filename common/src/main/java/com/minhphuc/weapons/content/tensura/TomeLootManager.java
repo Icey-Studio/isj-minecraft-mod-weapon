@@ -100,6 +100,16 @@ public class TomeLootManager {
             }
         }
 
+        // 4b. Chèn Pháp Luân Bát Chánh của Mahoraga (CHỈ rơi ở các rương cấu trúc cực hiếm với tỉ lệ 10%)
+        if (isRareStructure && random.nextFloat() <= 0.10F) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                if (container.getItem(i).isEmpty()) {
+                    container.setItem(i, new ItemStack(ModItems.MAHORAGA_DHARMA_WHEEL.get()));
+                    break;
+                }
+            }
+        }
+
         // 5. CHỈ RIÊNG RƯƠNG HẦM MỎ (MINESHAFT): Chèn Thiên Ma Kiếm (Thiên Ma Katana) với tỉ lệ 25%
         if (isMineshaft) {
             boolean hasKatana = false;

@@ -451,31 +451,6 @@ public final class SageManager {
             }
         }
 
-        // Tác chiến Raphael 1-Chạm: Ban Phước Ruộng Đồng Thôn Làng (Phì Nhiêu Hư Không)
-        if (now - data.getLong("SageFertilizeCropsTick") >= 400L) {
-            BlockPos pCenter = sp.blockPosition();
-            int unripenedCrops = 0;
-            for (int dx = -10; dx <= 10 && unripenedCrops < 4; dx += 2) {
-                for (int dz = -10; dz <= 10 && unripenedCrops < 4; dz += 2) {
-                    for (int dy = -2; dy <= 2 && unripenedCrops < 4; dy++) {
-                        BlockPos bp = pCenter.offset(dx, dy, dz);
-                        BlockState bs = sl.getBlockState(bp);
-                        if (bs.getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && !crop.isMaxAge(bs)) {
-                            unripenedCrops++;
-                        } else if (bs.getBlock() instanceof net.minecraft.world.level.block.BonemealableBlock bmb && bmb.isValidBonemealTarget(sl, bp, bs)) {
-                            unripenedCrops++;
-                        }
-                    }
-                }
-            }
-            if (unripenedCrops >= 3) {
-                data.putLong("SageFertilizeCropsTick", now);
-                sendCornerAlert(sp,
-                        "« Báo cáo »: Phát hiện cánh đồng hoa màu của thôn làng chưa chín. Ngài có muốn giải phóng Dưỡng Chất Ma Tố trong Dạ Dày làm chín rộ toàn bộ ruộng đồng không? [Y] Ban Phước Ruộng Đồng / [N] Bỏ Qua",
-                        0xFF84CC16, 8500, false, ServerboundSageActionPacket.ACTION_FERTILIZE_CROPS);
-            }
-        }
-
         // Tác chiến Raphael 1-Chạm: Tiến Hóa Dân Làng thành Hộ Vệ Tinh Nhuệ Tempest
         if (now - data.getLong("SageEvolveGuardsTick") >= 500L) {
             List<Villager> ordinaryVillagers = sl.getEntitiesOfClass(Villager.class, sp.getBoundingBox().inflate(14.0D),

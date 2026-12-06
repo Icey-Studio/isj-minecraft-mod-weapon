@@ -40,6 +40,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Tuyệt kĩ: Tà Khứ Vũ Thê Tử (Jacob's Ladder - 邪去侮の梯子) - Chuẩn nguyên tác Jujutsu Kaisen
@@ -88,7 +89,7 @@ public class JacobsLadderAbility {
         }
     }
 
-    private static final List<ActiveLadder> ACTIVE_LADDERS = new ArrayList<>();
+    private static final List<ActiveLadder> ACTIVE_LADDERS = new CopyOnWriteArrayList<>();
 
     public static boolean isNearActiveLadder(ServerLevel level, Vec3 pos, double radius) {
         double rSq = radius * radius;
@@ -228,9 +229,7 @@ public class JacobsLadderAbility {
     public static void tickLadders(ServerLevel serverLevel) {
         if (ACTIVE_LADDERS.isEmpty()) return;
 
-        Iterator<ActiveLadder> it = ACTIVE_LADDERS.iterator();
-        while (it.hasNext()) {
-            ActiveLadder l = it.next();
+        for (ActiveLadder l : ACTIVE_LADDERS) {
             if (l.level != serverLevel) continue;
 
             l.ticksRemaining--;
@@ -467,7 +466,7 @@ public class JacobsLadderAbility {
                         SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2.0F, 1.6F);
 
                 l.cleanupDisplays();
-                it.remove();
+                ACTIVE_LADDERS.remove(l);
             }
         }
     }

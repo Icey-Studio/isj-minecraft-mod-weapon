@@ -218,6 +218,30 @@ public class GuiMixin {
         guiGraphics.fill(barX, barY, barX + fillW, barY + 4, barColor);
         guiGraphics.drawString(font, subTags, mpX + 6, mpY + 18, 0xFF94A3B8, false);
 
+        // HUD Pháp Luân Bát Chánh của Mahoraga (hiển thị các nhóm sát thương đang thích nghi)
+        var dharmaState = com.minhphuc.weapons.client.ClientDharmaWheelHandler.getLocalPlayerState();
+        if (dharmaState != null && dharmaState.active) {
+            int dx = 8;
+            int dy = nextHudY;
+            int rows = Math.max(1, dharmaState.categories.size());
+            int boxH = 16 + rows * 10;
+            int boxW = 168;
+            guiGraphics.fill(dx, dy, dx + boxW, dy + boxH, 0xAA120D04);
+            guiGraphics.fill(dx, dy, dx + 2, dy + boxH, 0xFFFFD43B);
+            guiGraphics.drawString(font, "§6§l[BÁT CHÁNH] §7Bộ nhớ: §e" + dharmaState.categories.size() + "/4", dx + 6, dy + 4, 0xFFFFFFFF, true);
+            if (dharmaState.categories.isEmpty()) {
+                guiGraphics.drawString(font, "§7Đang chờ phân tích sát thương...", dx + 6, dy + 15, 0xFFCBD5E1, false);
+            } else {
+                for (int i = 0; i < dharmaState.categories.size(); i++) {
+                    var cat = dharmaState.categories.get(i);
+                    int st = dharmaState.stages.get(i);
+                    String pct = st >= 4 ? "§a§l100% MIỄN NHIỄM" : "§e" + (st * 25) + "% (" + st + "/4)";
+                    guiGraphics.drawString(font, cat.icon + " §f" + cat.displayName + "§7: " + pct, dx + 6, dy + 15 + i * 10, 0xFFFFFFFF, false);
+                }
+            }
+            nextHudY += boxH + 4;
+        }
+
         // Hiệu ứng HUD & Đổi Quyền Điều Khiển khi Thông Tuệ Vương Raphael tiếp quản cơ thể
         boolean raphaelAuto = ClientSkillStateHandler.isRaphaelAutoBattle();
         float flash = ClientSkillStateHandler.getRaphaelTakeoverFlashProgress();
