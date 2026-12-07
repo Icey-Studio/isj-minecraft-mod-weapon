@@ -215,6 +215,15 @@ public class ModEntities {
                             .build("chaos_dragon")
             );
 
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.zeno.ZenoEntity>> ZENO =
+            ENTITY_TYPES.register("zeno", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.zeno.ZenoEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.25F)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("zeno")
+            );
+
     public static boolean checkBossSpawnRules(EntityType<? extends Mob> type, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
         if (!Mob.checkMobSpawnRules(type, level, spawnType, pos, random)) return false;
@@ -251,6 +260,7 @@ public class ModEntities {
         EntityAttributeRegistry.register(CURSED_IDOL, com.minhphuc.weapons.entity.darkgathering.CursedIdolEntity::createAttributes);
         EntityAttributeRegistry.register(MARIABELL, com.minhphuc.weapons.entity.tensura.MariabellEntity::createAttributes);
         EntityAttributeRegistry.register(CHAOS_DRAGON, com.minhphuc.weapons.entity.tensura.ChaosDragonEntity::createAttributes);
+        EntityAttributeRegistry.register(ZENO, com.minhphuc.weapons.entity.zeno.ZenoEntity::createAttributes);
 
         // Đăng ký quy tắc Spawn Placement cho các thực thể thù địch xuất hiện tự nhiên (Kèm bộ lọc chống trùng cụm)
         SpawnPlacementsRegistry.register(CHRONOA, SpawnPlacementTypes.ON_GROUND,
@@ -293,6 +303,8 @@ public class ModEntities {
 
         SpawnPlacementsRegistry.register(VELZARD, SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ModEntities::checkBossSpawnRules);
+        SpawnPlacementsRegistry.register(ZENO, SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, com.minhphuc.weapons.entity.zeno.ZenoEntity::checkWildSpawnRules);
 
         // Bổ sung vào Biome Overworld với trọng số hiếm (1-2), tuyệt đối KHÔNG dùng setSpawnCost để tránh nghẽn CPU/TPS
         BiomeModifications.addProperties((context, mutable) -> {
@@ -312,6 +324,7 @@ public class ModEntities {
                 spawns.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(CHRONOA.get(), 1, 1, 1));
                 spawns.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(HINATA.get(), 1, 1, 1));
                 spawns.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(CURSED_IDOL.get(), 1, 1, 1));
+                spawns.addSpawn(MobCategory.CREATURE, new MobSpawnSettings.SpawnerData(ZENO.get(), 1, 1, 1));
             }
             if (context.hasTag(BiomeTags.IS_NETHER)) {
                 mutable.getSpawnProperties().addSpawn(

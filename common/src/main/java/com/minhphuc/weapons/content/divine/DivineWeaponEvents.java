@@ -47,6 +47,7 @@ public class DivineWeaponEvents {
             com.minhphuc.weapons.content.darkgathering.WardingEarplugsItem.tickProtection(level);
             com.minhphuc.weapons.content.darkgathering.DigitalLedDisplayHelper.tickLeds(level);
             com.minhphuc.weapons.content.darkgathering.SamuraiSpiritDisplayHelper.tickSpirits(level);
+            com.minhphuc.weapons.content.zeno.ZenoEraseManager.tick(level);
         });
 
         // Dọn dẹp tàn ảnh khi thế giới dỡ bỏ để chống rò rỉ bộ nhớ
@@ -58,6 +59,7 @@ public class DivineWeaponEvents {
             com.minhphuc.weapons.content.darkgathering.ThienMaCurseManager.cleanup(level);
             com.minhphuc.weapons.content.darkgathering.RykuzinSinkaAbility.cleanup(level);
             com.minhphuc.weapons.content.darkgathering.CuuTheCurseManager.cleanup(level);
+            com.minhphuc.weapons.content.zeno.ZenoEraseManager.cleanup(level);
             com.minhphuc.weapons.content.tensura.NihilityCollapseAbility.cleanupLevel(level);
             com.minhphuc.weapons.content.tensura.SupernovaAbility.cleanupLevel(level);
             com.minhphuc.weapons.content.space.OrbitalStrikeManager.cleanupLevel(level);
