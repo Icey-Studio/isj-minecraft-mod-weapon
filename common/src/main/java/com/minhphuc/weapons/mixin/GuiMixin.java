@@ -217,6 +217,7 @@ public class GuiMixin {
         int barColor = mpRatio > 0.75F ? 0xFF38BDF8 : (mpRatio > 0.30F ? 0xFFA855F7 : 0xFFEC4899);
         guiGraphics.fill(barX, barY, barX + fillW, barY + 4, barColor);
         guiGraphics.drawString(font, subTags, mpX + 6, mpY + 18, 0xFF94A3B8, false);
+        nextHudY += 29;
 
         // HUD Pháp Luân Bát Chánh của Mahoraga (hiển thị các nhóm sát thương đang thích nghi)
         var dharmaState = com.minhphuc.weapons.client.ClientDharmaWheelHandler.getLocalPlayerState();
