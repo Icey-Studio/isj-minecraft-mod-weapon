@@ -211,9 +211,14 @@ public final class MagiculesManager {
         if (veldoraInside) {
             boolean useVeldoraDirectly = player.getRandom().nextFloat() < 0.65F;
             if (useVeldoraDirectly) {
-                player.displayClientMessage(Component.literal("§b§l[VELDORA] §f\"Kuahaha! Để Bạo Phong Long ta cho mượn Ma Tố " + actionLabel + " — cứ yên tâm dùng đi!\""), false);
-                SageManager.sendCornerAlert(player, "Đang dùng Ma Tố của Veldora trong Không Gian Ảo cho " + actionLabel + " (0 tiêu hao MP bản thân)!", 0xFF38BDF8, 4500, false);
-                player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.4F);
+                long now = player.level().getGameTime();
+                long lastVeldoraMsg = data.getLong("TensuraLastVeldoraAssistTick");
+                if (now - lastVeldoraMsg >= 600L) {
+                    data.putLong("TensuraLastVeldoraAssistTick", now);
+                    player.displayClientMessage(Component.literal("§b§l[VELDORA] §f\"Kuahaha! Để Bạo Phong Long ta cho mượn Ma Tố " + actionLabel + " — cứ yên tâm dùng đi!\""), false);
+                    SageManager.sendCornerAlert(player, "Đang dùng Ma Tố của Veldora trong Không Gian Ảo cho " + actionLabel + " (0 tiêu hao MP bản thân)!", 0xFF38BDF8, 4500, false);
+                    player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.4F);
+                }
                 return false;
             }
             if (cur > cost) {

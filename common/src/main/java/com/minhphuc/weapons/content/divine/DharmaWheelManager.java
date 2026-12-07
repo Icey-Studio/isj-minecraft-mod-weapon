@@ -436,14 +436,7 @@ public class DharmaWheelManager {
 
         if (now - state.lastUpkeepTick >= 20L) {
             state.lastUpkeepTick = now;
-            if (!player.isCreative()) {
-                long currentMp = MagiculesManager.getCurrentMagicules(player);
-                if (currentMp < UPKEEP_MAGICULE_COST) {
-                    deactivateWheel(player, "§6§l[Pháp Luân Bát Chánh] §cMa tố cạn kiệt — Pháp luân ngừng hoạt động!");
-                    return;
-                }
-                MagiculesManager.consumeMagiculesWithExhaustion(player, UPKEEP_MAGICULE_COST, true, "Pháp Luân Bát Chánh");
-            }
+            // Pháp Luân Bát Chánh duy trì miễn phí (0 MP/giây) để không bị ngắt hoặc spam thông báo Veldora
 
             // Tình huống 1, 4, 14: Bất Đói Vĩnh Cửu & Thần Nhãn Hang Sâu (ánh sáng < 4 hoặc bị Mù)
             if (player.getFoodData().getFoodLevel() < 14) {
