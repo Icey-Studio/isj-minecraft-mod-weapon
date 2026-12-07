@@ -265,7 +265,11 @@ public class ZenoEntity extends PathfinderMob {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty()) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        // Cho phép Chuột Phải tay không HOẶC giữ Shift + Chuột Phải dù tay đang cầm bất kỳ vật phẩm/skill nào
+        if (!player.getMainHandItem().isEmpty() && !player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
         if (this.level().isClientSide()) {

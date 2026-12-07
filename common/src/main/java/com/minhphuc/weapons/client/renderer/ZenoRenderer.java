@@ -3,9 +3,15 @@ package com.minhphuc.weapons.client.renderer;
 import com.minhphuc.weapons.WeaponsMod;
 import com.minhphuc.weapons.client.model.ZenoModel;
 import com.minhphuc.weapons.entity.zeno.ZenoEntity;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -14,6 +20,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Renderer 3D cho Toàn Vương Zeno kèm hiệu ứng Xuất hiện (cầu sáng + tia sáng),
@@ -89,19 +96,81 @@ public class ZenoRenderer extends MobRenderer<ZenoEntity, ZenoModel> {
     }
 
     private void renderDeparturePillar(PoseStack poseStack, MultiBufferSource buffer, float tick) {
+        // Cột sáng Plasma 3D nhiều lớp (lõi trắng rực + vỏ plasma vàng-xanh + vòng xoáy năng lượng)
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.0D, 0.0D);
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
-        float width = 0.55F + Mth.sin(tick * 0.4F) * 0.12F;
-        float height = 18.0F + tick * 0.8F;
-        for (int i = 0; i < 4; i++) {
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(i * 45.0F + tick * 8.0F));
-            drawBeamQuad(poseStack, vc, width, height, 255, 235, 130, 220);
-            drawBeamQuad(poseStack, vc, width * 0.55F, height, 140, 240, 255, 240);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+
+            float height = 38.0F + tick * 1.4F;
+            float pulse = 1.0F + 0.14F * Mth.sin(tick * 0.45F);
+            int segs = 14;
+
+            // Lõi trắng rực (Inner Core)
+            drawPlasmaCylinder(mesh, mat, 0.28F * pulse, 0.22F * pulse, height, segs, 255, 255, 255, 235);
+            // Vỏ Plasma vàng kim (Middle Golden Plasma)
+            drawPlasmaCylinder(mesh, mat, 0.62F * pulse, 0.48F * pulse, height, segs, 255, 225, 110, 175);
+            // Vỏ Plasma xanh ngọc (Outer Cyan Halo)
+            drawPlasmaCylinder(mesh, mat, 1.05F * pulse, 0.85F * pulse, height, segs, 95, 235, 255, 110);
+
+            // Các vòng năng lượng xoáy bay dọc theo cột plasma
+            for (int ring = 0; ring < 4; ring++) {
+                float ry = ((tick * 0.45F + ring * 2.2F) % 10.0F);
+                float rr = 0.9F + ring * 0.25F;
+                drawPlasmaRing(mesh, mat, ry, rr, 0.28F, segs, 255, 240, 150, 190);
+            }
+
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
             poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
         }
-        poseStack.popPose();
+    }
+
+    private static void drawPlasmaCylinder(com.mojang.blaze3d.vertex.BufferBuilder mesh, Matrix4f mat,
+                                           float rBottom, float rTop, float height, int segs,
+                                           int cr, int cg, int cb, int ca) {
+        for (int i = 0; i < segs; i++) {
+            double a1 = (2.0 * Math.PI * i) / segs;
+            double a2 = (2.0 * Math.PI * (i + 1)) / segs;
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+
+            mesh.addVertex(mat, rBottom * c1, -0.2F, rBottom * s1).setColor(cr, cg, cb, ca);
+            mesh.addVertex(mat, rBottom * c2, -0.2F, rBottom * s2).setColor(cr, cg, cb, ca);
+            mesh.addVertex(mat, rTop * c2, height, rTop * s2).setColor(cr, cg, cb, 0);
+            mesh.addVertex(mat, rTop * c1, height, rTop * s1).setColor(cr, cg, cb, 0);
+        }
+    }
+
+    private static void drawPlasmaRing(com.mojang.blaze3d.vertex.BufferBuilder mesh, Matrix4f mat,
+                                       float y, float r, float bandH, int segs,
+                                       int cr, int cg, int cb, int ca) {
+        for (int i = 0; i < segs; i++) {
+            double a1 = (2.0 * Math.PI * i) / segs;
+            double a2 = (2.0 * Math.PI * (i + 1)) / segs;
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+
+            mesh.addVertex(mat, r * c1, y, r * s1).setColor(cr, cg, cb, ca);
+            mesh.addVertex(mat, r * c2, y, r * s2).setColor(cr, cg, cb, ca);
+            mesh.addVertex(mat, r * c2, y + bandH, r * s2).setColor(cr, cg, cb, 0);
+            mesh.addVertex(mat, r * c1, y + bandH, r * s1).setColor(cr, cg, cb, 0);
+        }
     }
 
     private static void drawBeamQuad(PoseStack poseStack, VertexConsumer vc, float halfW, float height, int r, int g, int b, int a) {
