@@ -36,6 +36,7 @@ public class ServerboundSageActionPacket {
     public static final int ACTION_RELOCATE_VILLAGERS = 25;
     public static final int ACTION_FERTILIZE_CROPS = 26;
     public static final int ACTION_EVOLVE_VILLAGER_GUARDS = 27;
+    public static final int ACTION_OPEN_ZENO_WISH = 28;
 
     private final int action;
 

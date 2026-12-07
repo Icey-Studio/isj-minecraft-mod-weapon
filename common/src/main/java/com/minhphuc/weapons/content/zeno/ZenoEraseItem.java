@@ -45,11 +45,11 @@ public class ZenoEraseItem extends Item {
             return InteractionResultHolder.consume(stack);
         }
 
-        double range = 36.0D;
+        double range = 40.0D;
         Vec3 eye = sp.getEyePosition(1.0F);
         Vec3 look = sp.getViewVector(1.0F);
         Vec3 end = eye.add(look.scale(range));
-        AABB searchBox = sp.getBoundingBox().expandTowards(look.scale(range)).inflate(1.5D);
+        AABB searchBox = sp.getBoundingBox().expandTowards(look.scale(range)).inflate(2.2D);
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(
                 sp, eye, end, searchBox,
                 e -> e instanceof LivingEntity && e != sp && !(e instanceof ZenoEntity) && e.isAlive(),
@@ -57,11 +57,8 @@ public class ZenoEraseItem extends Item {
         );
 
         if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
-            ZenoEraseManager.triggerPlayerUniverseErase(sl, sp);
-            if (!sp.isCreative()) {
-                stack.shrink(1);
-            }
-            return InteractionResultHolder.consume(stack);
+            sp.displayClientMessage(Component.literal("§b[Xóa Sổ] §eNhắm vào sinh vật để xóa sổ, hoặc giữ Shift + Chuột Phải để Xóa Sổ Vũ Trụ!"), true);
+            return InteractionResultHolder.fail(stack);
         }
 
         ZenoEraseManager.scheduleEntityErase(sl, target);

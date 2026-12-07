@@ -83,7 +83,7 @@ public final class ZenoEraseManager {
         target.setDeltaMovement(Vec3.ZERO);
         target.setInvulnerable(true);
 
-        PENDING_ERASES.put(target.getUUID(), new PendingErase(level, target.getUUID(), false, 10));
+        PENDING_ERASES.put(target.getUUID(), new PendingErase(level, target.getUUID(), false, 14));
         broadcastEffect(level, target.position(), 64.0D,
                 new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_ENTITY_ERASE, target.getId(), target.position()));
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
@@ -103,6 +103,8 @@ public final class ZenoEraseManager {
 
     public static void triggerPlayerUniverseErase(ServerLevel level, ServerPlayer caster) {
         if (level == null || caster == null) return;
+        caster.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LEVITATION, 42, 1, true, false));
+        caster.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 140, 0, true, false));
         PENDING_UNIVERSES.add(new PendingUniverseErase(level, caster.getUUID(), caster.position(), false));
         broadcastEffect(level, caster.position(), 96.0D,
                 new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_UNIVERSE_ERASE, caster.getId(), caster.position()));

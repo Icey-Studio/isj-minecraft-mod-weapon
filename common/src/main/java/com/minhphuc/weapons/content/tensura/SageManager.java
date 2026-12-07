@@ -598,6 +598,18 @@ public final class SageManager {
                 com.minhphuc.weapons.content.evolution.InfiniteDragonPrisonAbility.syncPrisonsToPlayer(sp);
                 sendCornerAlert(sp, "« Xác nhận »: Đã Dịch Chuyển Không Gian tới Hang Động Phong Ấn Bạo Phong Long Veldora!", 0xFF38BDF8, 5000, false);
             }
+            case ServerboundSageActionPacket.ACTION_OPEN_ZENO_WISH -> {
+                var zenos = sl.getEntitiesOfClass(com.minhphuc.weapons.entity.zeno.ZenoEntity.class,
+                        sp.getBoundingBox().inflate(24.0D),
+                        z -> z.isAlive() && z.isSummoned() && z.getWishesLeft() > 0
+                                && (z.getOwnerUuid().isEmpty() || z.getOwnerUuid().get().equals(sp.getUUID())));
+                if (!zenos.isEmpty()) {
+                    var zeno = zenos.get(0);
+                    ModMessages.sendToPlayer(new com.minhphuc.weapons.network.ClientboundOpenZenoGuiPacket(zeno.getId(), zeno.getWishesLeft()), sp);
+                } else {
+                    sendCornerAlert(sp, "Không tìm thấy Toàn Vương Zeno ở gần để mở bảng điều ước!", 0xFFFF5555, 3500, false);
+                }
+            }
             case ServerboundSageActionPacket.ACTION_TOGGLE_AUTO_BATTLE -> {
                 if (PrimordialArmorItem.isWearingAnyNoirArmor(sp)) {
                     PrimordialArmorItem.toggleNoirClaws(sp);

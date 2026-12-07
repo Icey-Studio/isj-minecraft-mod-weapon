@@ -1,10 +1,13 @@
 package com.minhphuc.weapons.entity.zeno;
 
+import com.minhphuc.weapons.content.tensura.SageManager;
 import com.minhphuc.weapons.content.zeno.ZenoButtonItem;
 import com.minhphuc.weapons.content.zeno.ZenoEraseManager;
 import com.minhphuc.weapons.content.zeno.ZenoWishCatalog;
 import com.minhphuc.weapons.network.ClientboundOpenZenoGuiPacket;
+import com.minhphuc.weapons.network.ClientboundZenoEffectPacket;
 import com.minhphuc.weapons.network.ModMessages;
+import com.minhphuc.weapons.network.ServerboundSageActionPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -95,6 +98,7 @@ public class ZenoEntity extends PathfinderMob {
 
     private int idleChatCooldown = 160;
     private int wildLifeTicks = 0;
+    private int raphaelPromptCooldown = 15;
 
     public ZenoEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -182,9 +186,15 @@ public class ZenoEntity extends PathfinderMob {
         this.entityData.set(DATA_ANIM_STATE, ANIM_DEPARTURE);
         this.entityData.set(DATA_ANIM_TICK, 0);
         this.setNoGravity(true);
-        if (!this.level().isClientSide()) {
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1.8F, 1.8F);
+        if (this.level() instanceof ServerLevel sl) {
+            sl.playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 2.0F, 1.8F);
+            var pkt = new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_DEPARTURE, this.getId(), this.position());
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 64.0D * 64.0D) {
+                    ModMessages.sendToPlayer(pkt, viewer);
+                }
+            }
         }
     }
 
@@ -244,6 +254,23 @@ public class ZenoEntity extends PathfinderMob {
                 for (ServerPlayer viewer : sl.players()) {
                     if (viewer.distanceToSqr(this) <= 20.0D * 20.0D) {
                         sayTo(viewer, line);
+                    }
+                }
+            }
+
+            // Tự động hỏi [Y]/[N] qua Raphael mỗi 20 giây khi Zeno triệu hồi ở gần và còn điều ước
+            if (this.isSummoned() && this.getWishesLeft() > 0 && this.getOwnerUuid().isPresent()) {
+                this.raphaelPromptCooldown--;
+                if (this.raphaelPromptCooldown <= 0) {
+                    this.raphaelPromptCooldown = 400; // 20 giây
+                    var owner = sl.getServer().getPlayerList().getPlayer(this.getOwnerUuid().get());
+                    if (owner != null && owner.level() == sl && owner.distanceToSqr(this) <= 14.0D * 14.0D
+                            && owner.containerMenu == owner.inventoryMenu) {
+                        SageManager.sendCornerAlert(
+                                owner,
+                                "Toàn Vương Zeno đang chờ ban điều ước (" + this.getWishesLeft() + "/3). Mở bảng điều ước?",
+                                0xFFD946EF, 7000, true, ServerboundSageActionPacket.ACTION_OPEN_ZENO_WISH
+                        );
                     }
                 }
             }
