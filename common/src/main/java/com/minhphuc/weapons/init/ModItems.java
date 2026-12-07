@@ -360,6 +360,21 @@ public class ModItems {
             () -> new com.minhphuc.weapons.content.soul.FakeSoulItem(new Item.Properties()));
 
     // ==========================================
+    // MODULE: DRAGON BALL SUPER — TOÀN VƯƠNG ZENO
+    // ==========================================
+    public static final RegistrySupplier<Item> ZENO_BUTTON = ITEMS.register("zeno_button",
+            () -> new com.minhphuc.weapons.content.zeno.ZenoButtonItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
+
+    public static final RegistrySupplier<Item> ZENO_ERASE_SKILL = ITEMS.register("zeno_erase",
+            () -> new com.minhphuc.weapons.content.zeno.ZenoEraseItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
+
+    public static final RegistrySupplier<Item> ZENO_DESTRUCTION_SKILL = ITEMS.register("zeno_destruction",
+            () -> new com.minhphuc.weapons.content.zeno.ZenoDestructionItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
+
+    public static final RegistrySupplier<Item> ZENO_SPAWN_EGG = ITEMS.register("zeno_spawn_egg",
+            () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.ZENO, 0xBC0C80, 0x38D7FA, new Item.Properties()));
+
+    // ==========================================
     // MODULE: CARRERA'S GOLDEN GUN & MA ĐẠN (TENSURA LN)
     // ==========================================
     public static final RegistrySupplier<Item> GOLDEN_GUN = ITEMS.register("golden_gun",
@@ -736,6 +751,12 @@ public class ModItems {
                         output.accept(WITHER_SOUL.get());
                         output.accept(MOB_SOUL.get());
                         output.accept(FAKE_SOUL.get());
+
+                        // Toàn Vương Zeno (Dragon Ball Super)
+                        output.accept(ZENO_BUTTON.get());
+                        output.accept(ZENO_ERASE_SKILL.get());
+                        output.accept(ZENO_DESTRUCTION_SKILL.get());
+                        output.accept(ZENO_SPAWN_EGG.get());
                     })
             ));
 

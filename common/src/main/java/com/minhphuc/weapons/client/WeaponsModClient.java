@@ -198,6 +198,16 @@ public class WeaponsModClient {
                 com.minhphuc.weapons.entity.tensura.ChronoaRenderer::new
         );
 
+        // Toàn Vương Zeno (Dragon Ball Super)
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.ZenoModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.ZenoModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.ZENO,
+                com.minhphuc.weapons.client.renderer.ZenoRenderer::new
+        );
+
         dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
                 com.minhphuc.weapons.entity.tensura.HinataModel.LAYER_LOCATION,
                 com.minhphuc.weapons.entity.tensura.HinataModel::createBodyLayer

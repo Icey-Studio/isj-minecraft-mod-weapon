@@ -5,6 +5,7 @@ import com.minhphuc.weapons.client.ClientCinematicSkillHandler;
 import com.minhphuc.weapons.client.ClientHellflareCinematicHandler;
 import com.minhphuc.weapons.client.ClientNihilityCinematicHandler;
 import com.minhphuc.weapons.client.ClientOrbitalCinematicHandler;
+import com.minhphuc.weapons.client.ClientZenoHandler;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -36,6 +37,14 @@ public abstract class CameraMixin {
             this.detached = true;
             this.setRotation(cinematicSkillPose.yaw(), cinematicSkillPose.pitch());
             this.setPosition(cinematicSkillPose.position().x, cinematicSkillPose.position().y, cinematicSkillPose.position().z);
+            return;
+        }
+
+        ClientZenoHandler.Pose zenoPose = ClientZenoHandler.getCameraPose();
+        if (zenoPose != null) {
+            this.detached = true;
+            this.setRotation(zenoPose.yaw(), zenoPose.pitch());
+            this.setPosition(zenoPose.position().x, zenoPose.position().y, zenoPose.position().z);
             return;
         }
 

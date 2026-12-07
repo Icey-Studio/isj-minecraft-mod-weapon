@@ -78,6 +78,17 @@ public class TomeLootManager {
             }
         }
 
+        // 3. Chèn Nút Triệu Hồi Toàn Vương Zeno cực hiếm (4% ở cấu trúc hiếm, 1% ở rương thường)
+        float zenoChance = isRareStructure ? 0.04F : 0.01F;
+        if (random.nextFloat() <= zenoChance) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                if (container.getItem(i).isEmpty()) {
+                    container.setItem(i, new ItemStack(ModItems.ZENO_BUTTON.get()));
+                    break;
+                }
+            }
+        }
+
         // 3. Chèn Lõi Băng Long (Frost Dragon Core) triệu hồi Bạch Băng Long Velzard (Rương hiếm 18%, rương thường 7%)
         float coreChance = isRareStructure ? 0.18F : 0.07F;
         if (random.nextFloat() <= coreChance) {

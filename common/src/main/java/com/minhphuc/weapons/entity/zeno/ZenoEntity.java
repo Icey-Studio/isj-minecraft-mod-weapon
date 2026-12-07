@@ -1,0 +1,405 @@
+package com.minhphuc.weapons.entity.zeno;
+
+import com.minhphuc.weapons.content.zeno.ZenoButtonItem;
+import com.minhphuc.weapons.content.zeno.ZenoEraseManager;
+import com.minhphuc.weapons.content.zeno.ZenoWishCatalog;
+import com.minhphuc.weapons.network.ClientboundOpenZenoGuiPacket;
+import com.minhphuc.weapons.network.ModMessages;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Toàn Vương Zeno (Omni-King) từ Dragon Ball Super.
+ * - Bất tử tuyệt đối trước mọi đòn đánh, kỹ năng mod và lệnh /kill.
+ * - Zeno triệu hồi qua nút bấm: thực hiện tối đa 3 điều ước (trong >50 lựa chọn) rồi hóa cột sáng bay lên trời.
+ * - Zeno hoang dã (~5% hiếm gặp): đi dạo tự nhiên, click vào sẽ chào thân thiện; nếu bị đánh sẽ xóa sổ kẻ tấn công.
+ */
+public class ZenoEntity extends PathfinderMob {
+
+    public static final int ANIM_NONE = 0;
+    public static final int ANIM_ARRIVAL = 1;
+    public static final int ANIM_UNIVERSE_ERASE = 2;
+    public static final int ANIM_DEPARTURE = 3;
+
+    private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_TICK =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_SUMMONED =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER_UUID =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Integer> DATA_WISHES_LEFT =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.INT);
+
+    private static final List<String> IDLE_LINES = List.of(
+            "Ừm~ Thế giới vuông vức này trông thú vị ghê ha!",
+            "Chán quá đi mất... Có trò gì vui hơn không ta?",
+            "Ta là Zeno đó! Nhớ đừng làm ta giận nha~",
+            "Jos dạo này không biết đang ở đâu nhỉ...",
+            "Nếu ở đây mà có 12 vũ trụ xếp hàng thì vui biết mấy!",
+            "Ồ~ Cái cây kia vuông vuông ngộ ghê!",
+            "Hì hì, nhìn mọi người chạy tới chạy lui vui ghê luôn~",
+            "Ta thích những thứ lấp lánh và thật hoành tráng!",
+            "Nếu có ai dám phá rối cuộc dạo chơi của ta thì... XÓA SỔ!",
+            "Thần Hủy Diệt ở thế giới này đâu rồi ta? Ngủ quên nữa hả?",
+            "Ừm... Bầu trời hôm nay đẹp thật đó!",
+            "Bạn muốn làm bạn với ta không? Ta rất thích kết bạn mới nha~",
+            "Ta có thể xóa cả một vũ trụ chỉ bằng một cái phất tay thôi đó!",
+            "Chỗ này hơi yên tĩnh quá nhỉ... Hay là cho nổ vài cái cho vui?"
+    );
+
+    private static final List<String> WILD_GREETINGS = List.of(
+            "Ồ~ Xin chào nhé! Ta chỉ đang đi dạo xem các vũ trụ dạo này có yên bình không thôi~",
+            "Hì hì, đừng căng thẳng thế! Hôm nay ta chỉ đi dạo hóng gió, không định xóa sổ ai đâu~",
+            "Chào người bạn nhỏ! Thế giới của bạn dễ thương ghê, ta đi dạo một lát rồi về cung điện đây!",
+            "Ừm~ Bạn nhìn thấy ta hả? Hiếm lắm mới có người gặp Toàn Vương đi dạo ngoài đường đó nha!",
+            "Xin chào~ Hôm nay Đại Thiên Sứ cho ta nghỉ ngơi nên ta ghé qua đây dạo chơi chút xíu!"
+    );
+
+    private int idleChatCooldown = 160;
+    private int wildLifeTicks = 0;
+
+    public ZenoEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        this.setPersistenceRequired();
+        this.setInvulnerable(true);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 1000.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.24D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new WaterAvoidingRandomStrollGoal(this, 0.85D));
+        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ANIM_STATE, ANIM_NONE);
+        builder.define(DATA_ANIM_TICK, 0);
+        builder.define(DATA_SUMMONED, false);
+        builder.define(DATA_OWNER_UUID, Optional.empty());
+        builder.define(DATA_WISHES_LEFT, 3);
+    }
+
+    public int getAnimState() {
+        return this.entityData.get(DATA_ANIM_STATE);
+    }
+
+    public int getAnimTick() {
+        return this.entityData.get(DATA_ANIM_TICK);
+    }
+
+    public boolean isSummoned() {
+        return this.entityData.get(DATA_SUMMONED);
+    }
+
+    public void setSummoned(boolean summoned) {
+        this.entityData.set(DATA_SUMMONED, summoned);
+    }
+
+    public Optional<UUID> getOwnerUuid() {
+        return this.entityData.get(DATA_OWNER_UUID);
+    }
+
+    public void setOwnerUuid(@Nullable UUID uuid) {
+        this.entityData.set(DATA_OWNER_UUID, Optional.ofNullable(uuid));
+    }
+
+    public int getWishesLeft() {
+        return this.entityData.get(DATA_WISHES_LEFT);
+    }
+
+    public void setWishesLeft(int wishes) {
+        this.entityData.set(DATA_WISHES_LEFT, Math.max(0, wishes));
+    }
+
+    public void triggerArrival() {
+        this.entityData.set(DATA_ANIM_STATE, ANIM_ARRIVAL);
+        this.entityData.set(DATA_ANIM_TICK, 0);
+        if (!this.level().isClientSide()) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 1.6F, 1.6F);
+        }
+    }
+
+    public void startUniverseErase(boolean killPlayersToo) {
+        this.entityData.set(DATA_ANIM_STATE, ANIM_UNIVERSE_ERASE);
+        this.entityData.set(DATA_ANIM_TICK, 0);
+        this.setNoGravity(true);
+        if (this.level() instanceof ServerLevel sl) {
+            ZenoEraseManager.triggerUniverseErase(sl, this, killPlayersToo);
+        }
+    }
+
+    public void startDeparture() {
+        if (this.getAnimState() == ANIM_DEPARTURE) return;
+        this.entityData.set(DATA_ANIM_STATE, ANIM_DEPARTURE);
+        this.entityData.set(DATA_ANIM_TICK, 0);
+        this.setNoGravity(true);
+        if (!this.level().isClientSide()) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1.8F, 1.8F);
+        }
+    }
+
+    public void sayTo(Player player, String msg) {
+        if (player != null) {
+            player.sendSystemMessage(Component.literal("§d§l[Toàn Vương Zeno] §f" + msg));
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.getHealth() < this.getMaxHealth()) {
+            this.setHealth(this.getMaxHealth());
+        }
+
+        int state = this.getAnimState();
+        int tick = this.getAnimTick();
+        if (state != ANIM_NONE) {
+            this.entityData.set(DATA_ANIM_TICK, tick + 1);
+            if (state == ANIM_UNIVERSE_ERASE) {
+                if (tick < 60 && !this.level().isClientSide()) {
+                    this.setDeltaMovement(0.0D, 0.045D, 0.0D);
+                } else {
+                    this.setDeltaMovement(Vec3.ZERO);
+                }
+                if (!this.level().isClientSide() && tick >= 115) {
+                    this.setNoGravity(false);
+                    this.entityData.set(DATA_ANIM_STATE, ANIM_NONE);
+                    this.entityData.set(DATA_ANIM_TICK, 0);
+                    if (this.isSummoned() && this.getWishesLeft() <= 0) {
+                        startDeparture();
+                    }
+                }
+                return;
+            }
+            if (!this.level().isClientSide()) {
+                if (state == ANIM_ARRIVAL && tick >= 30) {
+                    this.entityData.set(DATA_ANIM_STATE, ANIM_NONE);
+                    this.entityData.set(DATA_ANIM_TICK, 0);
+                } else if (state == ANIM_DEPARTURE) {
+                    this.setDeltaMovement(0.0D, 0.25D, 0.0D);
+                    if (tick >= 45) {
+                        this.discard();
+                    }
+                }
+            }
+            return;
+        }
+
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
+            // Thoại ngẫu nhiên khi đi dạo
+            this.idleChatCooldown--;
+            if (this.idleChatCooldown <= 0) {
+                this.idleChatCooldown = 260 + this.random.nextInt(240);
+                String line = IDLE_LINES.get(this.random.nextInt(IDLE_LINES.size()));
+                for (ServerPlayer viewer : sl.players()) {
+                    if (viewer.distanceToSqr(this) <= 20.0D * 20.0D) {
+                        sayTo(viewer, line);
+                    }
+                }
+            }
+
+            // Zeno hoang dã tự bay đi sau ~3 phút đi dạo
+            if (!this.isSummoned()) {
+                this.wildLifeTicks++;
+                if (this.wildLifeTicks >= 3600) {
+                    for (ServerPlayer viewer : sl.players()) {
+                        if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                            sayTo(viewer, "Chơi thế đủ rồi ha~ Ta về cung điện đây, tạm biệt!");
+                        }
+                    }
+                    startDeparture();
+                }
+            }
+        }
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (this.level().isClientSide()) {
+            return InteractionResult.SUCCESS;
+        }
+
+        if (this.getAnimState() == ANIM_UNIVERSE_ERASE || this.getAnimState() == ANIM_DEPARTURE) {
+            return InteractionResult.CONSUME;
+        }
+
+        if (!this.isSummoned()) {
+            String greet = WILD_GREETINGS.get(this.random.nextInt(WILD_GREETINGS.size()));
+            sayTo(player, greet);
+            return InteractionResult.CONSUME;
+        }
+
+        if (this.getOwnerUuid().isPresent() && !this.getOwnerUuid().get().equals(player.getUUID())) {
+            sayTo(player, "Ủa? Bạn không phải người bấm nút gọi ta mà~");
+            return InteractionResult.CONSUME;
+        }
+
+        if (this.getWishesLeft() <= 0) {
+            sayTo(player, "Ta làm xong cả 3 việc rồi nhé! Hẹn gặp lại~");
+            startDeparture();
+            return InteractionResult.CONSUME;
+        }
+
+        if (player instanceof ServerPlayer sp) {
+            ModMessages.sendToPlayer(new ClientboundOpenZenoGuiPacket(this.getId(), this.getWishesLeft()), sp);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    public void handleWishRequest(ServerPlayer player, String wishId) {
+        if (!this.isSummoned() || this.getWishesLeft() <= 0) return;
+        if (this.getOwnerUuid().isPresent() && !this.getOwnerUuid().get().equals(player.getUUID())) return;
+
+        boolean ok = ZenoWishCatalog.executeWish(player, this, wishId);
+        if (!ok) return;
+
+        int remaining = Math.max(0, this.getWishesLeft() - 1);
+        this.setWishesLeft(remaining);
+        ZenoButtonItem.syncButtonWishes(player, this.getUUID(), remaining);
+
+        if (remaining <= 0) {
+            ZenoButtonItem.consumeLinkedButton(player, this.getUUID());
+            if (this.getAnimState() != ANIM_UNIVERSE_ERASE) {
+                sayTo(player, "Xong cả 3 điều rồi nhé! Chơi vui lắm luôn~ Tạm biệt nha!");
+                startDeparture();
+            }
+        } else {
+            sayTo(player, "Còn §e" + remaining + "§f điều ước nữa đó, chọn tiếp đi nào~!");
+        }
+    }
+
+    // =========================================================
+    // BẤT TỬ TUYỆT ĐỐI & PHẢN CÔNG XÓA SỔ
+    // =========================================================
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return true;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
+            if (source.getEntity() instanceof ServerPlayer attacker) {
+                if (this.random.nextBoolean()) {
+                    sayTo(attacker, "Á! Sao bạn dám đánh Toàn Vương?! XÓA SỔ!");
+                    ZenoEraseManager.schedulePlayerErase(sl, attacker);
+                } else {
+                    sayTo(attacker, "Hư quá đi mất! Thế thì... XÓA SỔ TẤT CẢ LUÔN!");
+                    startUniverseErase(true);
+                }
+            } else if (source.getEntity() instanceof LivingEntity mobAttacker && !(mobAttacker instanceof ZenoEntity)) {
+                ZenoEraseManager.scheduleEntityErase(sl, mobAttacker);
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void kill() {
+        // Không thể bị giết bởi lệnh /kill hay kỹ năng tức tử
+    }
+
+    @Override
+    public void die(DamageSource damageSource) {
+        this.setHealth(this.getMaxHealth());
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
+        return false;
+    }
+
+    @Override
+    @Nullable
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, @Nullable SpawnGroupData spawnData) {
+        if (spawnType == MobSpawnType.NATURAL) {
+            this.setSummoned(false);
+        }
+        return super.finalizeSpawn(level, difficulty, spawnType, spawnData);
+    }
+
+    public static boolean checkWildSpawnRules(EntityType<ZenoEntity> type, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
+        if (random.nextFloat() >= 0.05F) return false; // Chỉ ~5% tỉ lệ roll thành công
+        if (!Mob.checkMobSpawnRules(type, level, spawnType, pos, random)) return false;
+        if (level instanceof ServerLevel sl) {
+            AABB area = new AABB(pos).inflate(128.0D);
+            return sl.getEntitiesOfClass(ZenoEntity.class, area).isEmpty();
+        }
+        return true;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Summoned", this.isSummoned());
+        tag.putInt("WishesLeft", this.getWishesLeft());
+        tag.putInt("WildLifeTicks", this.wildLifeTicks);
+        this.getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.setSummoned(tag.getBoolean("Summoned"));
+        if (tag.contains("WishesLeft")) {
+            this.setWishesLeft(tag.getInt("WishesLeft"));
+        }
+        this.wildLifeTicks = tag.getInt("WildLifeTicks");
+        if (tag.hasUUID("OwnerUuid")) {
+            this.setOwnerUuid(tag.getUUID("OwnerUuid"));
+        }
+    }
+}
