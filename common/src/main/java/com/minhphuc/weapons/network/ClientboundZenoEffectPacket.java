@@ -12,6 +12,7 @@ public class ClientboundZenoEffectPacket {
     public static final int MODE_ENTITY_ERASE = 0;
     public static final int MODE_PLAYER_ERASE = 1;
     public static final int MODE_UNIVERSE_ERASE = 2;
+    public static final int MODE_DEPARTURE = 3;
 
     private final int mode;
     private final int entityId;
@@ -48,7 +49,8 @@ public class ClientboundZenoEffectPacket {
             switch (this.mode) {
                 case MODE_ENTITY_ERASE -> ClientZenoHandler.startEntityErase(this.entityId);
                 case MODE_PLAYER_ERASE -> ClientZenoHandler.startPlayerErase();
-                case MODE_UNIVERSE_ERASE -> ClientZenoHandler.startUniverseCinematic(new Vec3(this.x, this.y, this.z));
+                case MODE_UNIVERSE_ERASE -> ClientZenoHandler.startUniverseCinematic(this.entityId, new Vec3(this.x, this.y, this.z));
+                case MODE_DEPARTURE -> ClientZenoHandler.startDepartureCinematic(new Vec3(this.x, this.y, this.z));
                 default -> {
                 }
             }

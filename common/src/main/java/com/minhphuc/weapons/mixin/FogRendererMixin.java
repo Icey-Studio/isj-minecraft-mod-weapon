@@ -1,6 +1,7 @@
 package com.minhphuc.weapons.mixin;
 
 import com.minhphuc.weapons.client.ClientOrbitalCinematicHandler;
+import com.minhphuc.weapons.client.ClientZenoHandler;
 import com.minhphuc.weapons.client.renderer.UnderworldSkyRenderer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
@@ -17,6 +18,11 @@ public abstract class FogRendererMixin {
 
     @Inject(method = "setupColor", at = @At("HEAD"), cancellable = true)
     private static void weapons$onSetupFogColor(Camera camera, float partialTicks, ClientLevel level, int renderDistanceChunks, float bossColorModifier, CallbackInfo ci) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
+            RenderSystem.clearColor(0.003F, 0.002F, 0.008F, 0.0F);
+            ci.cancel();
+            return;
+        }
         if (ClientOrbitalCinematicHandler.isActive()) {
             float age = ClientOrbitalCinematicHandler.getAge(partialTicks);
             if (age >= 0 && age < 28.0f) {
@@ -35,6 +41,12 @@ public abstract class FogRendererMixin {
 
     @Inject(method = "setupFog", at = @At("HEAD"), cancellable = true)
     private static void weapons$onSetupFogDistance(Camera camera, FogRenderer.FogMode fogMode, float viewDistance, boolean thickFog, float partialTicks, CallbackInfo ci) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
+            RenderSystem.setShaderFogStart(999999.0F);
+            RenderSystem.setShaderFogEnd(1000000.0F);
+            ci.cancel();
+            return;
+        }
         if (ClientOrbitalCinematicHandler.isActive()) {
             float age = ClientOrbitalCinematicHandler.getAge(partialTicks);
             if (age >= 0 && age < 28.0f) {

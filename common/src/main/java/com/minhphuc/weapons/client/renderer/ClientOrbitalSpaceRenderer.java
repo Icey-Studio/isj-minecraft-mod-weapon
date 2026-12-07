@@ -138,6 +138,70 @@ public final class ClientOrbitalSpaceRenderer {
     }
 
     /**
+     * Render cảnh Trái Đất 3D siêu thực khi Zeno hóa thành cột sáng Plasma 3D khổng lồ phóng xuyên bầu khí quyển vào vũ trụ.
+     */
+    public static void renderZenoDepartureSpace(PoseStack matrices, Camera camera, float partialTick, Vec3 targetPos, float progress) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+
+        Vec3 camPos = camera.getPosition();
+        float age = 12.0f + progress * 10.0f;
+
+        AtomicRenderer.ensureEnergyTexture();
+        renderCosmicVoidAndMilkyWay(matrices, camPos, 1.0f, age);
+        renderStarsAndSun(matrices, camPos, 1.0f, age);
+        renderHyperRealisticEarth(matrices, camPos, targetPos, 1.0f, age);
+
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        matrices.pushPose();
+        matrices.translate(targetPos.x - camPos.x, (targetPos.y + 110.0) - camPos.y, targetPos.z - camPos.z);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = matrices.last().pose();
+
+            float beamHeight = 35.0f + progress * 320.0f;
+            int segs = 16;
+            for (int i = 0; i < segs; i++) {
+                double a1 = (2.0 * Math.PI * i) / segs;
+                double a2 = (2.0 * Math.PI * (i + 1)) / segs;
+                float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+
+                // Lõi trắng plasma
+                float rIn = 3.5f;
+                mesh.addVertex(mat, rIn * c1, -10.0f, rIn * s1).setColor(255, 255, 255, 240);
+                mesh.addVertex(mat, rIn * c2, -10.0f, rIn * s2).setColor(255, 255, 255, 240);
+                mesh.addVertex(mat, rIn * c2, beamHeight, rIn * s2).setColor(255, 255, 255, 20);
+                mesh.addVertex(mat, rIn * c1, beamHeight, rIn * s1).setColor(255, 255, 255, 20);
+
+                // Vỏ vàng-xanh plasma khổng lồ
+                float rOut = 9.0f;
+                mesh.addVertex(mat, rOut * c1, -10.0f, rOut * s1).setColor(255, 225, 110, 150);
+                mesh.addVertex(mat, rOut * c2, -10.0f, rOut * s2).setColor(255, 225, 110, 150);
+                mesh.addVertex(mat, rOut * c2, beamHeight, rOut * s2).setColor(100, 235, 255, 0);
+                mesh.addVertex(mat, rOut * c1, beamHeight, rOut * s1).setColor(100, 235, 255, 0);
+            }
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            matrices.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    /**
      * DỰNG MÀN ĐÊM VŨ TRỤ ĐEN TUYỆT ĐỐI & DẢI NGÂN HÀ (Cosmic Void & Milky Way Galaxy)
      */
     private static void renderCosmicVoidAndMilkyWay(PoseStack matrices, Vec3 camPos, float fade, float age) {
@@ -162,8 +226,8 @@ public final class ClientOrbitalSpaceRenderer {
             int blackAlpha = Math.clamp(Math.round(fade * 255.0f), 0, 255);
 
             for (int r = 0; r < domeRings; r++) {
-                double t1 = (double) r / domeRings * Math.PI * 0.55;
-                double t2 = (double) (r + 1) / domeRings * Math.PI * 0.55;
+                double t1 = (double) r / domeRings * Math.PI;
+                double t2 = (double) (r + 1) / domeRings * Math.PI;
 
                 double sinT1 = Math.sin(t1), cosT1 = Math.cos(t1);
                 double sinT2 = Math.sin(t2), cosT2 = Math.cos(t2);

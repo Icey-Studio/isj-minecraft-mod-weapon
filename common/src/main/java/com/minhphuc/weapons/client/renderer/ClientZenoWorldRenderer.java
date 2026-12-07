@@ -23,9 +23,8 @@ import org.lwjgl.opengl.GL11;
 import java.util.Map;
 
 /**
- * Render hiệu ứng sọc dọc/gạch sẹt xóa sổ siêu nhanh trên thực thể,
- * cầu sáng lan rộng ở Cảnh 1-2, Trái Đất 3D siêu thực ở Cảnh 3,
- * và lớp lóe trắng + chữ "XÓA SỔ" trên màn hình HUD.
+ * Render hiệu ứng sọc dọc/gạch sẹt xóa sổ trên thực thể, 2 cầu sáng trên tay ở Cảnh 1-2,
+ * Trái Đất 3D siêu thực ở Cảnh 3, Cột Plasma Zeno rời đi xuyên vũ trụ, và lóe sáng + chữ XÓA SỔ.
  */
 public final class ClientZenoWorldRenderer {
 
@@ -38,7 +37,7 @@ public final class ClientZenoWorldRenderer {
 
         Vec3 camPos = camera.getPosition();
 
-        // 1. Sọc dọc & gạch sẹt trắng-xanh xóa sổ thực thể siêu nhanh (~0.5s)
+        // 1. Sọc dọc & gạch sẹt trắng-xanh xóa sổ thực thể (~0.7s)
         if (!ClientZenoHandler.getErasingEntities().isEmpty()) {
             MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
             VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
@@ -55,36 +54,42 @@ public final class ClientZenoWorldRenderer {
                 double ez = Mth.lerp(partialTicks, entity.zo, entity.getZ()) - camPos.z;
                 poseStack.translate(ex, ey, ez);
 
-                float h = entity.getBbHeight() * (1.35F + progress * 3.2F);
-                float w = Math.max(0.35F, entity.getBbWidth() * 0.72F);
-                int alpha = (int) (255 * (1.0F - Math.max(0.0F, (progress - 0.6F) / 0.4F)));
+                float h = entity.getBbHeight() * (1.4F + progress * 3.5F);
+                float w = Math.max(0.40F, entity.getBbWidth() * 0.78F);
+                int alpha = (int) (255 * (1.0F - Math.max(0.0F, (progress - 0.62F) / 0.38F)));
 
-                // 24 sọc dọc dày đặc xoáy tan biến
-                for (int i = 0; i < 24; i++) {
-                    double ang = (2.0 * Math.PI * i) / 24.0 + progress * 6.0;
-                    float ox = (float) (Math.cos(ang) * w * (1.0F - progress * 0.55F));
-                    float oz = (float) (Math.sin(ang) * w * (1.0F - progress * 0.55F));
-                    drawStreak(poseStack, vc, ox, 0.0F, oz, 0.038F, h, 200, 248, 255, alpha);
+                // 28 sọc dọc dày nét xoáy tan biến
+                for (int i = 0; i < 28; i++) {
+                    double ang = (2.0 * Math.PI * i) / 28.0 + progress * 6.0;
+                    float ox = (float) (Math.cos(ang) * w * (1.0F - progress * 0.50F));
+                    float oz = (float) (Math.sin(ang) * w * (1.0F - progress * 0.50F));
+                    drawStreak(poseStack, vc, ox, 0.0F, oz, 0.055F, h, 200, 248, 255, alpha);
                 }
 
-                // Các vệt gạch ngang sẹt sáng cắt ngang thân thể
-                for (int j = 0; j < 6; j++) {
-                    float sy = (entity.getBbHeight() * ((j + 0.5F) / 6.0F)) + Mth.sin(progress * 18.0F + j) * 0.12F;
-                    float sw = w * (1.3F + progress * 1.1F);
-                    drawHorizontalSlice(poseStack, vc, sy, sw, 0.04F, 230, 252, 255, alpha);
+                // 8 vệt gạch ngang sẹt sáng cắt ngang thân thể
+                for (int j = 0; j < 8; j++) {
+                    float sy = (entity.getBbHeight() * ((j + 0.4F) / 8.0F)) + Mth.sin(progress * 20.0F + j) * 0.14F;
+                    float sw = w * (1.35F + progress * 1.2F);
+                    drawHorizontalSlice(poseStack, vc, sy, sw, 0.052F, 235, 252, 255, alpha);
                 }
                 poseStack.popPose();
             }
             buffer.endBatch(RenderType.lightning());
         }
 
-        // 2. Cảnh 1 & 2 của Hủy Diệt Vũ Trụ: Cầu sáng tròn trắng-xanh phình to từ người thi triển
+        // 2. Cảnh 1 & 2: Hai cầu sáng trên tay người thi triển -> hợp nhất thành cầu sáng khổng lồ
         if (ClientZenoHandler.isUniverseCinematicActive() && !ClientZenoHandler.isOrbitalPhase()) {
             float sec = ClientZenoHandler.getUniverseElapsedSec();
-            if (sec >= 1.2F && sec < 3.5F) {
-                float t = Mth.clamp((sec - 1.2F) / 2.3F, 0.0F, 1.0F);
-                Vec3 origin = ClientZenoHandler.getUniverseOrigin();
-                renderExpandingSphere(poseStack, camPos, origin.add(0.0, 1.2 + t * 2.5, 0.0), 0.6F + t * t * 38.0F, Math.min(240, (int) (130 + 110 * t)));
+            Vec3 center = ClientZenoHandler.getLiveCasterCenter(partialTicks);
+            if (sec < 2.2F) {
+                float handGrow = Mth.clamp(sec / 2.2F, 0.0F, 1.0F);
+                float handRadius = 0.25F + handGrow * 0.65F;
+                int handAlpha = (int) (170 + 80 * handGrow);
+                renderGlowingSphere(poseStack, camPos, center.add(-0.95D, 0.45D, 0.0D), handRadius, handAlpha);
+                renderGlowingSphere(poseStack, camPos, center.add(0.95D, 0.45D, 0.0D), handRadius, handAlpha);
+            } else if (sec < 3.5F) {
+                float t = Mth.clamp((sec - 2.2F) / 1.3F, 0.0F, 1.0F);
+                renderGlowingSphere(poseStack, camPos, center, 0.8F + t * t * 40.0F, Math.min(245, (int) (160 + 85 * t)));
             }
         }
 
@@ -96,6 +101,15 @@ public final class ClientZenoWorldRenderer {
                     ClientZenoHandler.getOrbitalProgress()
             );
         }
+
+        // 4. Cảnh Zeno rời đi xuyên Trái Đất vào vũ trụ bằng cột Plasma 3D khổng lồ
+        if (ClientZenoHandler.isDepartureSpacePhase()) {
+            ClientOrbitalSpaceRenderer.renderZenoDepartureSpace(
+                    poseStack, camera, partialTicks,
+                    ClientZenoHandler.getDepartureOrigin(),
+                    ClientZenoHandler.getDepartureProgress()
+            );
+        }
     }
 
     public static void renderHudOverlay(GuiGraphics graphics) {
@@ -104,19 +118,16 @@ public final class ClientZenoWorldRenderer {
 
         if (ClientZenoHandler.isUniverseCinematicActive()) {
             float sec = ClientZenoHandler.getUniverseElapsedSec();
-            if (sec >= 2.8F && sec < 3.5F) {
-                // Chuyển cảnh sáng lóa từ Cảnh 2 -> Cảnh 3 quỹ đạo
-                flash = Math.max(flash, Mth.clamp((sec - 2.8F) / 0.7F, 0.0F, 1.0F));
-            } else if (sec >= 3.5F && sec < 4.1F) {
-                // Hạ sáng nhanh để lộ Trái Đất 3D ngoài vũ trụ
-                flash = Math.max(flash, Mth.clamp(1.0F - (sec - 3.5F) / 0.6F, 0.0F, 1.0F));
-            } else if (sec >= 5.1F) {
-                // Bùng nổ ánh sáng trắng-xanh nuốt chửng toàn màn hình từ tâm Trái Đất
+            if (sec >= 2.85F && sec < 3.5F) {
+                flash = Math.max(flash, Mth.clamp((sec - 2.85F) / 0.65F, 0.0F, 1.0F));
+            } else if (sec >= 3.5F && sec < 4.05F) {
+                flash = Math.max(flash, Mth.clamp(1.0F - (sec - 3.5F) / 0.55F, 0.0F, 1.0F));
+            } else if (sec >= 5.15F) {
                 float f = sec <= 5.9F
-                        ? Mth.clamp((sec - 5.1F) / 0.8F, 0.0F, 1.0F)
+                        ? Mth.clamp((sec - 5.15F) / 0.75F, 0.0F, 1.0F)
                         : Mth.clamp(1.0F - (sec - 5.9F) / 0.6F, 0.0F, 1.0F);
                 flash = Math.max(flash, f);
-                showEraseTitle = sec >= 4.2F && sec <= 6.2F;
+                showEraseTitle = sec >= 4.4F && sec <= 6.2F;
             }
         }
 
@@ -133,13 +144,13 @@ public final class ClientZenoWorldRenderer {
             var font = Minecraft.getInstance().font;
             graphics.pose().pushPose();
             graphics.pose().translate(w / 2.0F, h / 2.0F - 12.0F, 0.0F);
-            graphics.pose().scale(2.5F, 2.5F, 1.0F);
+            graphics.pose().scale(2.6F, 2.6F, 1.0F);
             graphics.drawCenteredString(font, "§b§lXÓA SỔ", 0, 0, 0xFF0B2545);
             graphics.pose().popPose();
         }
     }
 
-    private static void renderExpandingSphere(PoseStack poseStack, Vec3 camPos, Vec3 center, float radius, int alpha) {
+    private static void renderGlowingSphere(PoseStack poseStack, Vec3 camPos, Vec3 center, float radius, int alpha) {
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
         RenderSystem.enableDepthTest();
@@ -152,18 +163,18 @@ public final class ClientZenoWorldRenderer {
         try {
             var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Matrix4f mat = poseStack.last().pose();
-            int rings = 14;
-            int segs = 24;
+            int rings = 12;
+            int segs = 20;
             for (int r = 0; r < rings; r++) {
                 double t1 = Math.PI * r / rings;
                 double t2 = Math.PI * (r + 1) / rings;
                 for (int s = 0; s < segs; s++) {
                     double p1 = Math.PI * 2.0 * s / segs;
                     double p2 = Math.PI * 2.0 * (s + 1) / segs;
-                    mesh.addVertex(mat, (float) (radius * Math.sin(t1) * Math.cos(p1)), (float) (radius * Math.cos(t1)), (float) (radius * Math.sin(t1) * Math.sin(p1))).setColor(180, 242, 255, alpha);
-                    mesh.addVertex(mat, (float) (radius * Math.sin(t1) * Math.cos(p2)), (float) (radius * Math.cos(t1)), (float) (radius * Math.sin(t1) * Math.sin(p2))).setColor(180, 242, 255, alpha);
-                    mesh.addVertex(mat, (float) (radius * Math.sin(t2) * Math.cos(p2)), (float) (radius * Math.cos(t2)), (float) (radius * Math.sin(t2) * Math.sin(p2))).setColor(180, 242, 255, alpha);
-                    mesh.addVertex(mat, (float) (radius * Math.sin(t2) * Math.cos(p1)), (float) (radius * Math.cos(t2)), (float) (radius * Math.sin(t2) * Math.sin(p1))).setColor(180, 242, 255, alpha);
+                    mesh.addVertex(mat, (float) (radius * Math.sin(t1) * Math.cos(p1)), (float) (radius * Math.cos(t1)), (float) (radius * Math.sin(t1) * Math.sin(p1))).setColor(190, 246, 255, alpha);
+                    mesh.addVertex(mat, (float) (radius * Math.sin(t1) * Math.cos(p2)), (float) (radius * Math.cos(t1)), (float) (radius * Math.sin(t1) * Math.sin(p2))).setColor(190, 246, 255, alpha);
+                    mesh.addVertex(mat, (float) (radius * Math.sin(t2) * Math.cos(p2)), (float) (radius * Math.cos(t2)), (float) (radius * Math.sin(t2) * Math.sin(p2))).setColor(190, 246, 255, alpha);
+                    mesh.addVertex(mat, (float) (radius * Math.sin(t2) * Math.cos(p1)), (float) (radius * Math.cos(t2)), (float) (radius * Math.sin(t2) * Math.sin(p1))).setColor(190, 246, 255, alpha);
                 }
             }
             var built = mesh.build();

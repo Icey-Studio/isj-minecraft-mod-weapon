@@ -20,7 +20,7 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
     private void weapons$onRenderSky(Matrix4f frustumMatrix, Matrix4f projectionMatrix, float partialTick, Camera camera, boolean isFoggy, Runnable skyFogSetup, CallbackInfo ci) {
-        if (ClientZenoHandler.isOrbitalPhase()) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
             ci.cancel();
             return;
         }
@@ -41,7 +41,7 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void weapons$onRenderClouds(PoseStack poseStack, Matrix4f frustumMatrix, Matrix4f projectionMatrix, float partialTick, double camX, double camY, double camZ, CallbackInfo ci) {
-        if (ClientZenoHandler.isOrbitalPhase()) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
             ci.cancel();
             return;
         }

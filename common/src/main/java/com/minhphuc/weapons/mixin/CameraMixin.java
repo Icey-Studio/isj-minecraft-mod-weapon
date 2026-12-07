@@ -40,7 +40,7 @@ public abstract class CameraMixin {
             return;
         }
 
-        ClientZenoHandler.Pose zenoPose = ClientZenoHandler.getCameraPose();
+        ClientZenoHandler.Pose zenoPose = ClientZenoHandler.getCameraPose(partialTicks);
         if (zenoPose != null) {
             this.detached = true;
             this.setRotation(zenoPose.yaw(), zenoPose.pitch());
