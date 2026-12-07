@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Render Pháp Luân Bát Chánh lơ lửng trên đỉnh đầu người chơi.
@@ -34,31 +35,44 @@ public class DharmaWheelPlayerRenderer {
                                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         if (player.isSpectator() || player.isInvisible()) return;
 
-        ClientWheelState state = ClientDharmaWheelHandler.getState(player.getUUID());
-        if (state == null || !state.active) return;
-
         // Không render che tầm nhìn ở góc nhìn thứ nhất của chính mình
         Minecraft mc = Minecraft.getInstance();
         if (player == mc.player && mc.options.getCameraType().isFirstPerson()) {
             return;
         }
+        renderWheelInternal(player, partialTicks, poseStack, buffer, packedLight, 1.0F);
+    }
+
+    public static void renderOnLivingEntity(LivingEntity entity, float partialTicks,
+                                            PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (entity == null || entity instanceof AbstractClientPlayer || entity.isSpectator() || entity.isInvisible()) {
+            return;
+        }
+        float scale = Mth.clamp(entity.getBbWidth() / 0.6F, 0.85F, 2.5F);
+        renderWheelInternal(entity, partialTicks, poseStack, buffer, packedLight, scale);
+    }
+
+    private static void renderWheelInternal(LivingEntity entity, float partialTicks,
+                                            PoseStack poseStack, MultiBufferSource buffer,
+                                            int packedLight, float baseScale) {
+        ClientWheelState state = ClientDharmaWheelHandler.getState(entity.getUUID());
+        if (state == null || !state.active) return;
 
         MahoragaWheelModel wheelModel = getModel();
-        float time = player.tickCount + partialTicks;
+        float time = entity.tickCount + partialTicks;
         float bob = Mth.sin(time * 0.08F) * 0.025F;
         boolean spinning = ClientDharmaWheelHandler.isSpinning(state);
         float spinDeg = ClientDharmaWheelHandler.getCurrentRotationDeg(state);
-        float bodyYaw = Mth.lerp(partialTicks, player.yBodyRotO, player.yBodyRot);
+        float bodyYaw = Mth.lerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
 
         poseStack.pushPose();
-        // Đặt ngay phía trên đỉnh đầu người chơi (+0.28 block), độc lập với hướng nhìn đầu
-        poseStack.translate(0.0D, player.getBbHeight() + 0.28D + bob, 0.0D);
+        // Đặt ngay phía trên đỉnh đầu thực thể (+0.28 block), độc lập với hướng nhìn đầu
+        poseStack.translate(0.0D, entity.getBbHeight() + 0.28D + bob, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw + spinDeg));
 
-        if (spinning) {
-            // Nhịp nảy nhẹ khi vừa xoay 45 độ
-            float pulse = 1.06F;
-            poseStack.scale(pulse, pulse, pulse);
+        float totalScale = baseScale * (spinning ? 1.06F : 1.0F);
+        if (totalScale != 1.0F) {
+            poseStack.scale(totalScale, totalScale, totalScale);
         }
 
         VertexConsumer baseConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(MahoragaWheelModel.TEXTURE));
