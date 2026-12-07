@@ -81,9 +81,16 @@ public final class MobDharmaWheelHelper {
 
     public static void tickMob(LivingEntity mob) {
         if (mob == null || mob instanceof Player || mob.level().isClientSide() || !mob.isAlive()) return;
-        WheelState state = DharmaWheelManager.getOrLoadState(mob);
-
-        boolean hasItem = hasMobWheelItem(mob);
+        WheelState state = DharmaWheelManager.STATES.get(mob.getUUID());
+        boolean hasItem = (state != null || mob.tickCount % 20 == 0) && hasMobWheelItem(mob);
+        if (state == null && !hasItem) {
+            // Tránh cấp phát WheelState/CompoundTag mỗi tick cho hàng trăm mob bình thường không có Pháp Luân
+            if (mob.tickCount > 2) return;
+            if (!com.minhphuc.weapons.data.EntityDataHelper.getCustomData(mob).contains("DharmaWheelData")) {
+                return;
+            }
+        }
+        state = DharmaWheelManager.getOrLoadState(mob);
         if (hasItem && !state.active) {
             state.active = true;
             DharmaWheelManager.saveStateToEntity(mob, state);
