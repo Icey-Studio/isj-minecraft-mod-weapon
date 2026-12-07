@@ -9,7 +9,13 @@ import com.minhphuc.weapons.network.ClientboundSyncDharmaWheelPacket;
 import com.minhphuc.weapons.network.ModMessages;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -30,8 +36,10 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -47,6 +55,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DharmaWheelManager {
 
     private static final String KEY_SAVED_ROTATIONS = "DharmaSavedRotations";
+    private static final String KEY_WHEEL_NBT = "DharmaWheelData";
     public static final int NORMAL_MAX_MEMORY_SLOTS = 2;
     public static final int NORMAL_MAX_STAGE = 3;
     public static final int IMMUNITY_STAGE = 4;
@@ -85,7 +94,12 @@ public class DharmaWheelManager {
         public long lastEmergencyReviveTick = -400L;
         public long lastLightningProcTick = -100L;
         public long lastAuraTick = -100L;
+        public long lastSkillCastTick = -200L;
         public int sealAdaptTicks = 0;
+        public int urielProgress = 0;
+        public boolean urielBypassed = false;
+        public boolean awakenedInnate = false;
+        public boolean awakeningRolled = false;
         public double lastSafeX = 0.0D;
         public double lastSafeY = 80.0D;
         public double lastSafeZ = 0.0D;
@@ -93,6 +107,7 @@ public class DharmaWheelManager {
         public final LinkedHashMap<DamageCategory, Integer> adaptations = new LinkedHashMap<>(8, 0.75f, true);
         public final LinkedHashMap<EntityType<?>, Integer> entityAdaptations = new LinkedHashMap<>(16, 0.75f, true);
         public final LinkedHashMap<String, Integer> skillAdaptations = new LinkedHashMap<>(16, 0.75f, true);
+        public final Set<DamageCategory> learnedSkills = new LinkedHashSet<>();
     }
 
     public static boolean hasAdaptedAgainstBypass(Player player, DamageSource source) {
@@ -109,15 +124,148 @@ public class DharmaWheelManager {
         return false;
     }
 
-    private static final Map<UUID, WheelState> STATES = new ConcurrentHashMap<>();
+    static final Map<UUID, WheelState> STATES = new ConcurrentHashMap<>();
 
     public static WheelState getOrCreateState(UUID uuid) {
         return STATES.computeIfAbsent(uuid, k -> new WheelState());
     }
 
-    public static boolean isWheelActive(Player player) {
-        if (player == null) return false;
-        WheelState state = STATES.get(player.getUUID());
+    /**
+     * Lấy trạng thái từ RAM hoặc khôi phục từ NBT của thực thể nếu chưa nạp.
+     */
+    public static WheelState getOrLoadState(LivingEntity entity) {
+        if (entity == null) return new WheelState();
+        WheelState existing = STATES.get(entity.getUUID());
+        if (existing != null) return existing;
+        WheelState loaded = new WheelState();
+        loadStateFromEntity(entity, loaded);
+        STATES.put(entity.getUUID(), loaded);
+        return loaded;
+    }
+
+    public static void saveStateToEntity(LivingEntity entity, WheelState state) {
+        if (entity == null || state == null) return;
+        CompoundTag custom = EntityDataHelper.getCustomData(entity);
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("Active", state.active);
+        tag.putInt("TotalRotations", state.totalRotations);
+        tag.putInt("UrielProgress", state.urielProgress);
+        tag.putBoolean("UrielBypassed", state.urielBypassed);
+        tag.putBoolean("AwakenedInnate", state.awakenedInnate);
+        tag.putBoolean("AwakeningRolled", state.awakeningRolled);
+
+        ListTag catList = new ListTag();
+        for (Map.Entry<DamageCategory, Integer> e : state.adaptations.entrySet()) {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("Key", e.getKey().name());
+            entry.putInt("Stage", e.getValue());
+            catList.add(entry);
+        }
+        tag.put("Categories", catList);
+
+        ListTag entList = new ListTag();
+        for (Map.Entry<EntityType<?>, Integer> e : state.entityAdaptations.entrySet()) {
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getKey());
+            CompoundTag entry = new CompoundTag();
+            entry.putString("Key", id.toString());
+            entry.putInt("Stage", e.getValue());
+            entList.add(entry);
+        }
+        tag.put("Entities", entList);
+
+        ListTag skillList = new ListTag();
+        for (Map.Entry<String, Integer> e : state.skillAdaptations.entrySet()) {
+            CompoundTag entry = new CompoundTag();
+            entry.putString("Key", e.getKey());
+            entry.putInt("Stage", e.getValue());
+            skillList.add(entry);
+        }
+        tag.put("Skills", skillList);
+
+        ListTag learnedList = new ListTag();
+        for (DamageCategory cat : state.learnedSkills) {
+            learnedList.add(StringTag.valueOf(cat.name()));
+        }
+        tag.put("LearnedSkills", learnedList);
+
+        custom.put(KEY_WHEEL_NBT, tag);
+        if (entity instanceof Player) {
+            custom.putInt(KEY_SAVED_ROTATIONS, state.totalRotations);
+        }
+    }
+
+    private static void loadStateFromEntity(LivingEntity entity, WheelState state) {
+        CompoundTag custom = EntityDataHelper.getCustomData(entity);
+        if (!custom.contains(KEY_WHEEL_NBT, Tag.TAG_COMPOUND)) {
+            int legacyRot = custom.getInt(KEY_SAVED_ROTATIONS);
+            if (legacyRot > 0) {
+                state.totalRotations = legacyRot;
+            }
+            return;
+        }
+        CompoundTag tag = custom.getCompound(KEY_WHEEL_NBT);
+        state.active = tag.getBoolean("Active");
+        state.totalRotations = tag.getInt("TotalRotations");
+        state.urielProgress = tag.getInt("UrielProgress");
+        state.urielBypassed = tag.getBoolean("UrielBypassed");
+        state.awakenedInnate = tag.getBoolean("AwakenedInnate");
+        state.awakeningRolled = tag.getBoolean("AwakeningRolled");
+
+        state.adaptations.clear();
+        ListTag catList = tag.getList("Categories", Tag.TAG_COMPOUND);
+        for (int i = 0; i < catList.size(); i++) {
+            CompoundTag entry = catList.getCompound(i);
+            try {
+                DamageCategory cat = DamageCategory.valueOf(entry.getString("Key"));
+                int st = entry.getInt("Stage");
+                if (st > 0) state.adaptations.put(cat, st);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        state.entityAdaptations.clear();
+        ListTag entList = tag.getList("Entities", Tag.TAG_COMPOUND);
+        for (int i = 0; i < entList.size(); i++) {
+            CompoundTag entry = entList.getCompound(i);
+            ResourceLocation id = ResourceLocation.tryParse(entry.getString("Key"));
+            int st = entry.getInt("Stage");
+            if (id != null && st > 0) {
+                BuiltInRegistries.ENTITY_TYPE.getOptional(id).ifPresent(type -> state.entityAdaptations.put(type, st));
+            }
+        }
+
+        state.skillAdaptations.clear();
+        ListTag skillList = tag.getList("Skills", Tag.TAG_COMPOUND);
+        for (int i = 0; i < skillList.size(); i++) {
+            CompoundTag entry = skillList.getCompound(i);
+            String key = entry.getString("Key");
+            int st = entry.getInt("Stage");
+            if (!key.isEmpty() && st > 0) {
+                state.skillAdaptations.put(key, st);
+            }
+        }
+
+        state.learnedSkills.clear();
+        ListTag learnedList = tag.getList("LearnedSkills", Tag.TAG_STRING);
+        for (int i = 0; i < learnedList.size(); i++) {
+            try {
+                state.learnedSkills.add(DamageCategory.valueOf(learnedList.getString(i)));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+    }
+
+    public static void clearWheelData(LivingEntity entity) {
+        if (entity == null) return;
+        STATES.remove(entity.getUUID());
+        CompoundTag custom = EntityDataHelper.getCustomData(entity);
+        custom.remove(KEY_WHEEL_NBT);
+        custom.putInt(KEY_SAVED_ROTATIONS, 0);
+    }
+
+    public static boolean isWheelActive(LivingEntity entity) {
+        if (entity == null) return false;
+        WheelState state = STATES.get(entity.getUUID());
         return state != null && state.active;
     }
 
@@ -142,18 +290,14 @@ public class DharmaWheelManager {
     }
 
     public static void toggleWheel(ServerPlayer player) {
-        WheelState state = getOrCreateState(player.getUUID());
+        WheelState state = getOrLoadState(player);
         if (!state.active) {
             state.active = true;
             state.lastUpkeepTick = player.level().getGameTime();
-            int savedRot = EntityDataHelper.getCustomData(player).getInt(KEY_SAVED_ROTATIONS);
-            if (savedRot > state.totalRotations) {
-                state.totalRotations = savedRot;
-            }
             boolean infinite = isInfiniteWheelUnlocked(player);
             player.displayClientMessage(Component.literal(infinite
-                    ? "§6§l[Pháp Luân Bát Chánh — Vô Hạn] §aĐã kích hoạt — Mở khóa thích nghi vô hạn mọi quy luật!"
-                    : "§6§l[Pháp Luân Bát Chánh] §aĐã kích hoạt — Bắt đầu phân tích quy luật sát thương (Giới hạn Thường: 2 ô / 75%)."), true);
+                    ? "§6§l[Pháp Luân Bát Chánh — Vô Hạn] §aĐã kích hoạt — Giữ nguyên mọi thích nghi đã tích lũy!"
+                    : "§6§l[Pháp Luân Bát Chánh] §aĐã kích hoạt — Tiếp tục phân tích quy luật sát thương (Giới hạn Thường: 2 ô / 75%)."), true);
             if (player.level() instanceof ServerLevel sl) {
                 sl.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.4F, 0.75F);
@@ -162,19 +306,17 @@ public class DharmaWheelManager {
                 spawnSpinRing(sl, player, true);
             }
         } else {
-            deactivateWheel(player, "§6§l[Pháp Luân Bát Chánh] §7Đã thu hồi pháp luân.");
+            deactivateWheel(player, "§6§l[Pháp Luân Bát Chánh] §7Đã tạm thu hồi pháp luân (giữ nguyên điểm thích nghi).");
         }
+        saveStateToEntity(player, state);
         syncState(player);
     }
 
     public static void deactivateWheel(ServerPlayer player, String reason) {
         WheelState state = STATES.get(player.getUUID());
         if (state == null || !state.active) return;
-        EntityDataHelper.getCustomData(player).putInt(KEY_SAVED_ROTATIONS, state.totalRotations);
         state.active = false;
-        state.adaptations.clear();
-        state.entityAdaptations.clear();
-        state.skillAdaptations.clear();
+        saveStateToEntity(player, state);
         if (reason != null) {
             player.displayClientMessage(Component.literal(reason), true);
         }
@@ -183,16 +325,46 @@ public class DharmaWheelManager {
         syncState(player);
     }
 
+    public static void onPlayerLoginOrSync(ServerPlayer player) {
+        if (player == null) return;
+        WheelState state = getOrLoadState(player);
+        if (state.active) {
+            state.lastUpkeepTick = player.level().getGameTime();
+        }
+        syncState(player);
+    }
+
+    public static void onPlayerClone(ServerPlayer oldPlayer, ServerPlayer newPlayer, boolean wonGame) {
+        if (newPlayer == null) return;
+        if (!wonGame) {
+            clearWheelData(newPlayer);
+            syncState(newPlayer);
+            return;
+        }
+        if (oldPlayer != null) {
+            WheelState oldState = getOrLoadState(oldPlayer);
+            saveStateToEntity(newPlayer, oldState);
+            STATES.put(newPlayer.getUUID(), oldState);
+        }
+        syncState(newPlayer);
+    }
+
+    public static void onPlayerQuit(ServerPlayer player) {
+        if (player == null) return;
+        WheelState state = STATES.remove(player.getUUID());
+        if (state != null) {
+            saveStateToEntity(player, state);
+        }
+    }
+
     public static void clearOnDeathOrLogout(UUID uuid) {
         STATES.remove(uuid);
     }
 
     public static void onPlayerDeath(ServerPlayer player) {
         if (player == null) return;
-        STATES.remove(player.getUUID());
-        if (!isInfiniteWheelUnlocked(player)) {
-            EntityDataHelper.getCustomData(player).putInt(KEY_SAVED_ROTATIONS, 0);
-        }
+        clearWheelData(player);
+        syncState(player);
     }
 
     public static void tickPlayer(ServerPlayer player) {
@@ -621,7 +793,7 @@ public class DharmaWheelManager {
         player.displayClientMessage(Component.literal("§d§l[Hấp Tinh Ma Tố] §fĐã hấp thụ sinh lực & Ma tố từ §e" + count + " §fkẻ địch quanh 16m!"), true);
     }
 
-    private static String normalizeSkillKey(DamageSource source) {
+    static String normalizeSkillKey(DamageSource source) {
         if (source == null) return null;
         String id = source.getMsgId() != null ? source.getMsgId().trim().toLowerCase() : "";
         if (source.getEntity() instanceof LivingEntity living) {
@@ -671,7 +843,7 @@ public class DharmaWheelManager {
 
         state.totalRotations++;
         state.lastSpinTick = now;
-        EntityDataHelper.getCustomData(player).putInt(KEY_SAVED_ROTATIONS, state.totalRotations);
+        saveStateToEntity(player, state);
 
         // Tự Sửa Chữa Thần Khí khi vòng xoay
         for (ItemStack armor : player.getArmorSlots()) {
@@ -708,41 +880,41 @@ public class DharmaWheelManager {
         syncState(player);
     }
 
-    private static void applyImmunityCleansing(ServerPlayer player, DamageCategory category, boolean infiniteCleansing) {
+    static void applyImmunityCleansing(LivingEntity entity, DamageCategory category, boolean infiniteCleansing) {
         switch (category) {
-            case FIRE_HEAT -> player.clearFire();
+            case FIRE_HEAT -> entity.clearFire();
             case MAGIC_DOT -> {
-                player.removeEffect(MobEffects.POISON);
-                player.removeEffect(MobEffects.WITHER);
+                entity.removeEffect(MobEffects.POISON);
+                entity.removeEffect(MobEffects.WITHER);
             }
-            case SONIC_VOID -> player.removeEffect(MobEffects.DARKNESS);
+            case SONIC_VOID -> entity.removeEffect(MobEffects.DARKNESS);
             case DARK_CURSE -> {
-                player.removeEffect(MobEffects.WITHER);
-                player.removeEffect(MobEffects.WEAKNESS);
-                player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                entity.removeEffect(MobEffects.WITHER);
+                entity.removeEffect(MobEffects.WEAKNESS);
+                entity.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
             }
             default -> {
             }
         }
         if (infiniteCleansing) {
-            player.removeEffect(MobEffects.LEVITATION);
-            player.setDeltaMovement(player.getDeltaMovement().multiply(0.2D, 1.0D, 0.2D));
+            entity.removeEffect(MobEffects.LEVITATION);
+            entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.2D, 1.0D, 0.2D));
         }
     }
 
-    private static void spawnSpinRing(ServerLevel sl, ServerPlayer player, boolean goldenBurst) {
-        double y = player.getY() + player.getBbHeight() + 0.42D;
+    static void spawnSpinRing(ServerLevel sl, LivingEntity entity, boolean goldenBurst) {
+        double y = entity.getY() + entity.getBbHeight() + 0.42D;
         DustParticleOptions goldDust = new DustParticleOptions(new Vector3f(1.0F, 0.84F, 0.22F), goldenBurst ? 1.6F : 1.1F);
         int points = goldenBurst ? 24 : 16;
         double radius = goldenBurst ? 0.85D : 0.65D;
         for (int i = 0; i < points; i++) {
             double ang = (2.0 * Math.PI * i) / points;
-            double px = player.getX() + Math.cos(ang) * radius;
-            double pz = player.getZ() + Math.sin(ang) * radius;
+            double px = entity.getX() + Math.cos(ang) * radius;
+            double pz = entity.getZ() + Math.sin(ang) * radius;
             sl.sendParticles(goldDust, px, y, pz, 1, 0.0, 0.0, 0.0, 0.0);
         }
         if (goldenBurst) {
-            sl.sendParticles(ParticleTypes.END_ROD, player.getX(), y, player.getZ(), 10, 0.35, 0.15, 0.35, 0.04);
+            sl.sendParticles(ParticleTypes.END_ROD, entity.getX(), y, entity.getZ(), 10, 0.35, 0.15, 0.35, 0.04);
         }
     }
 
@@ -817,25 +989,31 @@ public class DharmaWheelManager {
     }
 
     public static void syncState(ServerPlayer player) {
-        WheelState state = getOrCreateState(player.getUUID());
+        WheelState state = getOrLoadState(player);
+        syncStateToNearby(player, state);
+    }
+
+    public static void syncStateToNearby(LivingEntity entity, WheelState state) {
+        if (entity == null || state == null) return;
         List<DamageCategory> cats = new ArrayList<>();
         List<Integer> stages = new ArrayList<>();
         for (Map.Entry<DamageCategory, Integer> entry : state.adaptations.entrySet()) {
             cats.add(entry.getKey());
             stages.add(entry.getValue());
         }
+        boolean infinite = (entity instanceof Player p) && isInfiniteWheelUnlocked(p);
         ClientboundSyncDharmaWheelPacket packet = new ClientboundSyncDharmaWheelPacket(
-                player.getUUID(), state.active, isInfiniteWheelUnlocked(player), state.totalRotations,
+                entity.getUUID(), state.active, infinite, state.totalRotations,
                 state.entityAdaptations.size(), state.skillAdaptations.size(), cats, stages
         );
-        if (player.level() instanceof ServerLevel sl) {
+        if (entity.level() instanceof ServerLevel sl) {
             for (ServerPlayer viewer : sl.players()) {
-                if (viewer == player || viewer.distanceToSqr(player) <= 64.0 * 64.0) {
+                if (viewer == entity || viewer.distanceToSqr(entity) <= 64.0 * 64.0) {
                     ModMessages.sendToPlayer(packet, viewer);
                 }
             }
-        } else {
-            ModMessages.sendToPlayer(packet, player);
+        } else if (entity instanceof ServerPlayer sp) {
+            ModMessages.sendToPlayer(packet, sp);
         }
     }
 }

@@ -87,11 +87,20 @@ public class TensuraEvents {
             return EventResult.pass();
         });
         InteractionEvent.INTERACT_ENTITY.register(TensuraEvents::onInteractEntity);
-        dev.architectury.event.events.common.PlayerEvent.PLAYER_JOIN.register(TensuraEvents::onPlayerJoin);
+        dev.architectury.event.events.common.PlayerEvent.PLAYER_JOIN.register(player -> {
+            TensuraEvents.onPlayerJoin(player);
+            com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerLoginOrSync(player);
+        });
         dev.architectury.event.events.common.PlayerEvent.PLAYER_CLONE.register((oldPlayer, newPlayer, wonGame) -> {
             MagiculesManager.onPlayerRespawn(oldPlayer, newPlayer);
+            com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerClone(oldPlayer, newPlayer, wonGame);
         });
-        dev.architectury.event.events.common.PlayerEvent.PLAYER_QUIT.register(player -> DEMON_GREETING_TIMESTAMPS.remove(player.getUUID()));
+        dev.architectury.event.events.common.PlayerEvent.CHANGE_DIMENSION.register((player, oldLevel, newLevel) ->
+                com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerLoginOrSync(player));
+        dev.architectury.event.events.common.PlayerEvent.PLAYER_QUIT.register(player -> {
+            DEMON_GREETING_TIMESTAMPS.remove(player.getUUID());
+            com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerQuit(player);
+        });
         dev.architectury.event.events.common.TickEvent.PLAYER_POST.register(TensuraEvents::onPlayerTick);
         dev.architectury.event.events.common.TickEvent.SERVER_LEVEL_POST.register(level -> {
             JaunePlayerSkillManager.tick(level);
