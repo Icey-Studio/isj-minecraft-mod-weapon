@@ -9,6 +9,7 @@ import com.minhphuc.weapons.client.renderer.ClientHellflareRenderer;
 import com.minhphuc.weapons.client.ClientNihilityCinematicHandler;
 import com.minhphuc.weapons.client.ClientOrbitalCinematicHandler;
 import com.minhphuc.weapons.client.ClientPossessionHandler;
+import com.minhphuc.weapons.client.ClientZenoHandler;
 import com.minhphuc.weapons.client.CustomImpactFrameOverlay;
 import com.minhphuc.weapons.client.renderer.AtomicPostFx;
 import com.minhphuc.weapons.client.renderer.AtomicRenderer;
@@ -16,6 +17,7 @@ import com.minhphuc.weapons.client.renderer.ClientAzathothDragonRenderer;
 import com.minhphuc.weapons.client.renderer.ClientOrbitalSpaceRenderer;
 import com.minhphuc.weapons.client.renderer.ClientOrbitalStrikeRenderer;
 import com.minhphuc.weapons.client.renderer.ClientSupernovaPlasmaRenderer;
+import com.minhphuc.weapons.client.renderer.ClientZenoWorldRenderer;
 import com.minhphuc.weapons.client.renderer.SupernovaAccretionRenderer;
 import com.minhphuc.weapons.init.ModBlocks;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -78,6 +80,7 @@ public class WeaponsModFabricClient implements ClientModInitializer {
             ClientSupernovaPlasmaRenderer.render(matrices, camera, tickDelta);
             ClientHellflareRenderer.render(matrices, camera, tickDelta);
             ClientCinematicSkillRenderer.render(matrices, camera, tickDelta);
+            ClientZenoWorldRenderer.render(matrices, camera, tickDelta);
 
             // Render Không gian vũ trụ, Địa Cầu uốn cong & Vệ tinh cho Tuyệt Kỹ Stellar Remote
             if (ClientOrbitalCinematicHandler.isActive()) {
@@ -107,11 +110,13 @@ public class WeaponsModFabricClient implements ClientModInitializer {
             ClientOrbitalCinematicHandler.renderOverlay(graphics, partialTick);
             ClientHellflareCinematicHandler.renderCinematicOverlay(graphics, partialTick);
             ClientCinematicSkillHandler.renderCinematicOverlay(graphics, partialTick);
+            ClientZenoWorldRenderer.renderHudOverlay(graphics);
         });
 
         // 6. Tự động dọn dẹp bộ nhớ đồ họa và trạng thái khi thoát thế giới hoặc tắt game
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientPossessionHandler.clearAll();
+            ClientZenoHandler.clearAll();
             AtomicRenderer.reset();
             AtomicPostFx.reset();
             CustomImpactFrameOverlay.reset();
@@ -145,6 +150,7 @@ public class WeaponsModFabricClient implements ClientModInitializer {
             ClientCinematicSkillHandler.stopCinematic();
             ClientAzathothDragonRenderer.reset();
             ClientPossessionHandler.clearAll();
+            ClientZenoHandler.clearAll();
             ClientAzathothCinematicHandler.stopCinematic();
             ClientSupernovaPlasmaRenderer.reset();
             ClientHellflareRenderer.reset();
