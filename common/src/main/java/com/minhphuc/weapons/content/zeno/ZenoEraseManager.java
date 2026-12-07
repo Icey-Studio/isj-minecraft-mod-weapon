@@ -83,7 +83,7 @@ public final class ZenoEraseManager {
         target.setDeltaMovement(Vec3.ZERO);
         target.setInvulnerable(true);
 
-        PENDING_ERASES.put(target.getUUID(), new PendingErase(level, target.getUUID(), false, 24));
+        PENDING_ERASES.put(target.getUUID(), new PendingErase(level, target.getUUID(), false, 10));
         broadcastEffect(level, target.position(), 64.0D,
                 new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_ENTITY_ERASE, target.getId(), target.position()));
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
@@ -99,6 +99,16 @@ public final class ZenoEraseManager {
                 new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_PLAYER_ERASE, player.getId(), player.position()));
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.4F, 1.9F);
+    }
+
+    public static void triggerPlayerUniverseErase(ServerLevel level, ServerPlayer caster) {
+        if (level == null || caster == null) return;
+        PENDING_UNIVERSES.add(new PendingUniverseErase(level, caster.getUUID(), caster.position(), false));
+        broadcastEffect(level, caster.position(), 96.0D,
+                new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_UNIVERSE_ERASE, caster.getId(), caster.position()));
+        level.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2.0F, 1.5F);
+        caster.displayClientMessage(Component.literal("§b§l[Xóa Sổ Vũ Trụ] §fKích hoạt quyền năng Toàn Vương — XÓA SỔ!"), true);
     }
 
     public static void triggerUniverseErase(ServerLevel level, ZenoEntity zeno, boolean killPlayersToo) {
@@ -185,10 +195,11 @@ public final class ZenoEraseManager {
             PendingUniverseErase ue = uIt.next();
             if (ue.level != level) continue;
             ue.ticksElapsed++;
-            if (!ue.executed && ue.ticksElapsed >= 65) {
+            if (!ue.executed && ue.ticksElapsed >= 100) {
                 ue.executed = true;
                 AABB box = new AABB(ue.origin, ue.origin).inflate(64.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> !(e instanceof ZenoEntity) && e.isAlive())) {
+                    if (target.getUUID().equals(ue.zenoUuid)) continue;
                     if (target instanceof Player && !ue.killPlayersToo) {
                         continue;
                     }
@@ -201,7 +212,7 @@ public final class ZenoEraseManager {
                 level.playSound(null, ue.origin.x, ue.origin.y, ue.origin.z,
                         SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 2.0F, 1.4F);
             }
-            if (ue.ticksElapsed >= 115) {
+            if (ue.ticksElapsed >= 130) {
                 uIt.remove();
             }
         }

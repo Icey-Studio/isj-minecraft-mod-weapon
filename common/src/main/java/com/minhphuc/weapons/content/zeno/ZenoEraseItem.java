@@ -37,6 +37,14 @@ public class ZenoEraseItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
 
+        if (sp.isShiftKeyDown()) {
+            ZenoEraseManager.triggerPlayerUniverseErase(sl, sp);
+            if (!sp.isCreative()) {
+                stack.shrink(1);
+            }
+            return InteractionResultHolder.consume(stack);
+        }
+
         double range = 36.0D;
         Vec3 eye = sp.getEyePosition(1.0F);
         Vec3 look = sp.getViewVector(1.0F);
@@ -49,8 +57,11 @@ public class ZenoEraseItem extends Item {
         );
 
         if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
-            sp.displayClientMessage(Component.literal("§b[Xóa Sổ] §cHãy nhắm thẳng vào một sinh vật để xóa sổ!"), true);
-            return InteractionResultHolder.fail(stack);
+            ZenoEraseManager.triggerPlayerUniverseErase(sl, sp);
+            if (!sp.isCreative()) {
+                stack.shrink(1);
+            }
+            return InteractionResultHolder.consume(stack);
         }
 
         ZenoEraseManager.scheduleEntityErase(sl, target);
@@ -69,7 +80,8 @@ public class ZenoEraseItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("§b✦ Quyền Năng Toàn Vương — Xóa Sổ").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal("§e[Chuột Phải] §fNhắm vào sinh vật/Boss để xóa sổ biến mất vĩnh viễn"));
+        tooltip.add(Component.literal("§e[Chuột Phải vào mục tiêu] §fXóa sổ cá nhân tức thì (~0.5s)"));
+        tooltip.add(Component.literal("§e[Shift + Chuột Phải / Không khí] §bXóa Sổ Vũ Trụ (Cinematic 3D Trái Đất)"));
         tooltip.add(Component.literal("§7(Dùng 1 lần rồi biến mất)"));
     }
 }

@@ -77,6 +77,67 @@ public final class ClientOrbitalSpaceRenderer {
     }
 
     /**
+     * Render cảnh Trái Đất 3D siêu thực & Vũ Trụ bị làn sóng ánh sáng trắng-xanh của Zeno XÓA SỔ từ tâm.
+     */
+    public static void renderZenoUniverseErase(PoseStack matrices, Camera camera, float partialTick, Vec3 targetPos, float orbitalProgress) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+
+        Vec3 camPos = camera.getPosition();
+        float age = 10.0f + orbitalProgress * 18.0f;
+        float spaceFade = 1.0f;
+
+        AtomicRenderer.ensureEnergyTexture();
+        renderCosmicVoidAndMilkyWay(matrices, camPos, spaceFade, age);
+        renderStarsAndSun(matrices, camPos, spaceFade, age);
+        renderHyperRealisticEarth(matrices, camPos, targetPos, spaceFade, age);
+
+        // Vẽ cầu sáng & vòng xung kích Xóa Sổ bùng phát từ tâm Trái Đất (y = targetPos.y + 110)
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        matrices.pushPose();
+        matrices.translate(targetPos.x - camPos.x, (targetPos.y + 110.0) - camPos.y, targetPos.z - camPos.z);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = matrices.last().pose();
+
+            float radius = 6.0f + orbitalProgress * orbitalProgress * 460.0f;
+            int alpha = Math.clamp(Math.round(230.0f * (0.4f + 0.6f * orbitalProgress)), 0, 255);
+            int rings = 18;
+            int segs = 32;
+            for (int r = 0; r < rings; r++) {
+                double t1 = Math.PI * r / rings;
+                double t2 = Math.PI * (r + 1) / rings;
+                for (int s = 0; s < segs; s++) {
+                    double p1 = Math.PI * 2.0 * s / segs;
+                    double p2 = Math.PI * 2.0 * (s + 1) / segs;
+                    Vec3 v1 = new Vec3(radius * Math.sin(t1) * Math.cos(p1), radius * Math.cos(t1), radius * Math.sin(t1) * Math.sin(p1));
+                    Vec3 v2 = new Vec3(radius * Math.sin(t1) * Math.cos(p2), radius * Math.cos(t1), radius * Math.sin(t1) * Math.sin(p2));
+                    Vec3 v3 = new Vec3(radius * Math.sin(t2) * Math.cos(p2), radius * Math.cos(t2), radius * Math.sin(t2) * Math.sin(p2));
+                    Vec3 v4 = new Vec3(radius * Math.sin(t2) * Math.cos(p1), radius * Math.cos(t2), radius * Math.sin(t2) * Math.sin(p1));
+                    addColoredQuad(mesh, mat, v1, v2, v3, v4, 185, 245, 255, alpha);
+                }
+            }
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            matrices.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    /**
      * DỰNG MÀN ĐÊM VŨ TRỤ ĐEN TUYỆT ĐỐI & DẢI NGÂN HÀ (Cosmic Void & Milky Way Galaxy)
      */
     private static void renderCosmicVoidAndMilkyWay(PoseStack matrices, Vec3 camPos, float fade, float age) {

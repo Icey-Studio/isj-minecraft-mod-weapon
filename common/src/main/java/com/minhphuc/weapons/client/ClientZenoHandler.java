@@ -7,16 +7,16 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Quản lý trạng thái hiệu ứng Xóa Sổ (sọc dọc) và Cinematic Đổi Góc Máy Hủy Diệt Vũ Trụ của Zeno ở Client.
+ * Quản lý trạng thái hiệu ứng Xóa Sổ (sọc dọc nhanh ~0.5s) và Cinematic 3D đa cảnh Hủy Diệt Vũ Trụ của Zeno / Người chơi.
  */
 public final class ClientZenoHandler {
 
     public record Pose(Vec3 position, float yaw, float pitch) {
     }
 
-    private static final long ENTITY_ERASE_DURATION_MS = 1250L;
-    private static final long PLAYER_ERASE_DURATION_MS = 1100L;
-    private static final long UNIVERSE_CINEMATIC_DURATION_MS = 5800L;
+    private static final long ENTITY_ERASE_DURATION_MS = 550L;
+    private static final long PLAYER_ERASE_DURATION_MS = 900L;
+    private static final long UNIVERSE_CINEMATIC_DURATION_MS = 6500L;
 
     private static final Map<Integer, Long> ERASING_ENTITIES = new ConcurrentHashMap<>();
     private static long playerEraseStartMs = 0L;
@@ -69,7 +69,7 @@ public final class ClientZenoHandler {
             return 0.0F;
         }
         float t = (float) elapsed / (float) PLAYER_ERASE_DURATION_MS;
-        return Math.min(1.0F, t * 1.4F);
+        return Math.min(1.0F, t * 1.5F);
     }
 
     public static boolean isUniverseCinematicActive() {
@@ -84,8 +84,14 @@ public final class ClientZenoHandler {
 
     public static boolean isOrbitalPhase() {
         if (!isUniverseCinematicActive()) return false;
-        long elapsed = System.currentTimeMillis() - universeCinematicStartMs;
-        return elapsed >= 2100L && elapsed <= 5000L;
+        float sec = getUniverseElapsedSec();
+        return sec >= 3.5F && sec <= 6.2F;
+    }
+
+    public static float getOrbitalProgress() {
+        float sec = getUniverseElapsedSec();
+        if (sec < 3.5F) return 0.0F;
+        return Math.min(1.0F, (sec - 3.5F) / 2.5F);
     }
 
     public static float getUniverseElapsedSec() {
@@ -100,17 +106,20 @@ public final class ClientZenoHandler {
     public static Pose getCameraPose() {
         if (!isUniverseCinematicActive()) return null;
         float sec = getUniverseElapsedSec();
-        if (sec < 2.1F) {
-            // Pha 1: Lùi camera nhìn Zeno giơ 2 tay phát sáng bay lên
-            float t = sec / 2.1F;
-            Vec3 camPos = universeOrigin.add(0.0D, 1.8D + t * 4.5D, 5.5D + t * 6.0D);
-            return new Pose(camPos, 180.0F, 12.0F + t * 10.0F);
+        if (sec < 3.5F) {
+            // Cảnh 1 & 2: Camera lùi & xoay nhẹ nhìn Zeno / Người chơi bay lên, giang hai tay phát sáng rồi cầu sáng lan rộng
+            float t = sec / 3.5F;
+            double angle = t * 0.65D;
+            double dist = 4.8D + t * 8.5D;
+            Vec3 camPos = universeOrigin.add(Math.sin(angle) * dist, 1.5D + t * 5.0D, Math.cos(angle) * dist);
+            float yaw = (float) Math.toDegrees(Math.atan2(universeOrigin.x - camPos.x, -(universeOrigin.z - camPos.z)));
+            return new Pose(camPos, yaw, 8.0F + t * 14.0F);
         }
-        if (sec <= 5.0F) {
-            // Pha 2: Đổi góc máy lên quỹ đạo không gian nhìn Trái Đất & Vũ Trụ bị ánh sáng xóa sổ
-            float t = (sec - 2.1F) / 2.9F;
-            Vec3 orbitCam = universeOrigin.add(0.0D, 95.0D + t * 25.0D, 42.0D + t * 18.0D);
-            return new Pose(orbitCam, 180.0F, 28.0F);
+        if (sec <= 6.2F) {
+            // Cảnh 3: Đổi góc máy lên quỹ đạo không gian nhìn thẳng xuống Trái Đất 3D siêu thực đang bị Xóa Sổ từ tâm
+            float t = (sec - 3.5F) / 2.7F;
+            Vec3 orbitCam = universeOrigin.add(0.0D, 255.0D + t * 30.0D, 155.0D + t * 25.0D);
+            return new Pose(orbitCam, 180.0F, 48.0F);
         }
         return null;
     }
