@@ -446,5 +446,10 @@
   "item.weapons.vert_boots": "Giày Lục Sắc Thủy Tổ (Misery)",
   "item.weapons.mariabell_soul": "Linh Hồn Băng Hoại Của Mariabell Rosso",
   "entity.weapons.mariabell": "Tiểu Thư Mariabell Rosso",
-  "entity.weapons.chaos_dragon": "Hỗn Độn Long"
+  "entity.weapons.chaos_dragon": "Hỗn Độn Long",
+  "entity.weapons.zeno": "Toàn Vương Zeno",
+  "item.weapons.zeno_button": "Nút Triệu Hồi Toàn Vương Zeno",
+  "item.weapons.zeno_erase": "Quyền Năng Zeno: Xóa Sổ",
+  "item.weapons.zeno_destruction": "Quyền Năng Zeno: Phá Hủy (Hakai)",
+  "item.weapons.zeno_spawn_egg": "Trứng Triệu Hồi Toàn Vương Zeno"
 }

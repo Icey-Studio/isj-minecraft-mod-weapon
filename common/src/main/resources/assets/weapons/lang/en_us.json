@@ -447,5 +447,10 @@
   "item.weapons.mariabell_soul": "Corrupted Soul of Mariabell Rosso",
   "item.weapons.mahoraga_dharma_wheel": "Mahoraga's Dharma Wheel",
   "entity.weapons.mariabell": "Mariabell Rosso",
-  "entity.weapons.chaos_dragon": "Chaos Dragon"
+  "entity.weapons.chaos_dragon": "Chaos Dragon",
+  "entity.weapons.zeno": "Omni-King Zeno",
+  "item.weapons.zeno_button": "Zeno's Summon Button",
+  "item.weapons.zeno_erase": "Zeno's Power: Erase",
+  "item.weapons.zeno_destruction": "Zeno's Power: Destruction",
+  "item.weapons.zeno_spawn_egg": "Zeno Spawn Egg"
 }
