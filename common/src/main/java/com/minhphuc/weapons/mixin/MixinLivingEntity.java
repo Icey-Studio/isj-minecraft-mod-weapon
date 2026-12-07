@@ -1,6 +1,7 @@
 package com.minhphuc.weapons.mixin;
 
 import com.minhphuc.weapons.content.divine.DharmaWheelManager;
+import com.minhphuc.weapons.content.divine.MobDharmaWheelHelper;
 import com.minhphuc.weapons.content.tensura.MultilayerBarrierAbility;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,6 +96,12 @@ public abstract class MixinLivingEntity {
             } else {
                 DharmaWheelManager.tickPlayer(sp);
             }
+        } else if (!self.level().isClientSide()) {
+            if (!self.isAlive()) {
+                MobDharmaWheelHelper.onMobDeath(self);
+            } else {
+                MobDharmaWheelHelper.tickMob(self);
+            }
         }
         boolean isNamed = self.getTags().contains("TensuraNamedMob");
         boolean isDemonLord = self.getTags().contains("TensuraDemonLordMob");
@@ -116,6 +123,8 @@ public abstract class MixinLivingEntity {
         if (!self.level().isClientSide()) {
             if (self instanceof ServerPlayer sp) {
                 amount = DharmaWheelManager.onModifyIncomingDamage(sp, source, amount);
+            } else {
+                amount = MobDharmaWheelHelper.onModifyMobIncomingDamage(self, source, amount);
             }
             if (source.getEntity() instanceof ServerPlayer attacker && self != attacker) {
                 amount = DharmaWheelManager.onModifyOutgoingDamage(attacker, self, amount);
@@ -127,7 +136,9 @@ public abstract class MixinLivingEntity {
     @Inject(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isSleeping()Z"), cancellable = true)
     private void weapons$cancelZeroedDharmaDamage(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self instanceof ServerPlayer sp && !sp.level().isClientSide() && amount <= 0.0F && DharmaWheelManager.isWheelActive(sp)) {
+        if (!self.level().isClientSide() && amount <= 0.0F
+                && ((self instanceof ServerPlayer sp && DharmaWheelManager.isWheelActive(sp))
+                || MobDharmaWheelHelper.isMobWheelActive(self))) {
             cir.setReturnValue(false);
         }
     }
