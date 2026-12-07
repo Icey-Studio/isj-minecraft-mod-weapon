@@ -475,15 +475,22 @@ public class DharmaWheelManager {
                 }
             }
 
-            // Nội tại thích nghi quy luật môi trường & tự nhiên (từ Nấc 4+)
-            if (state.adaptations.getOrDefault(DamageCategory.FIRE_HEAT, 0) >= IMMUNITY_STAGE) {
+            // Nội tại thích nghi quy luật môi trường & tự nhiên (từ Nấc 3+ cho người thường, nâng cấp ở Nấc 4+)
+            int fireStage = state.adaptations.getOrDefault(DamageCategory.FIRE_HEAT, 0);
+            if (fireStage >= NORMAL_MAX_STAGE) {
                 player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 45, 0, true, false));
                 player.clearFire();
             }
-            if (state.adaptations.getOrDefault(DamageCategory.ENVIRONMENT, 0) >= IMMUNITY_STAGE) {
+            int envStage = state.adaptations.getOrDefault(DamageCategory.ENVIRONMENT, 0);
+            if (envStage >= NORMAL_MAX_STAGE) {
                 player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 45, 0, true, false));
-                player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 45, 0, true, false));
+                if (player.isInWater() && player.getAirSupply() < player.getMaxAirSupply()) {
+                    player.setAirSupply(player.getMaxAirSupply());
+                }
                 player.setTicksFrozen(0);
+                if (envStage >= IMMUNITY_STAGE) {
+                    player.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, 45, 0, true, false));
+                }
             }
             if (state.adaptations.getOrDefault(DamageCategory.LIGHTNING, 0) >= IMMUNITY_STAGE) {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 45, 1, true, false));
