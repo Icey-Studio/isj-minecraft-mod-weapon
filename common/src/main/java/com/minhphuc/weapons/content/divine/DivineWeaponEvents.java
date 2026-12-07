@@ -237,8 +237,11 @@ public class DivineWeaponEvents {
                         || isChronoaPierce
                         || source.getEntity() instanceof com.minhphuc.weapons.entity.tensura.VelzardEntity
                         || source.getDirectEntity() instanceof com.minhphuc.weapons.entity.tensura.VelzardEntity;
-                boolean isDharmaPierce = source.getEntity() instanceof ServerPlayer spAttacker
-                        && DharmaWheelManager.canBypassAbsoluteDefense(spAttacker, victim);
+                boolean isDharmaPierce = (source.getEntity() instanceof ServerPlayer spAttacker
+                        && DharmaWheelManager.canBypassAbsoluteDefense(spAttacker, victim))
+                        || (source.getEntity() instanceof LivingEntity mobAttacker
+                        && !(mobAttacker instanceof Player)
+                        && MobDharmaWheelHelper.hasMobBypassedUriel(mobAttacker));
 
                 if ((isKuboPenetration || isDisintegration || isVoid || isVelgryndPenetration || isDharmaPierce)
                         && !DharmaWheelManager.hasAdaptedAgainstBypass(player, source)) {
@@ -248,6 +251,11 @@ public class DivineWeaponEvents {
                     );
                     // Để sát thương xuyên qua!
                 } else {
+                    if (source.getEntity() instanceof LivingEntity mobAttacker
+                            && !(mobAttacker instanceof Player)
+                            && MobDharmaWheelHelper.isMobWheelActive(mobAttacker)) {
+                        MobDharmaWheelHelper.onMobHitUrielShield(mobAttacker, player);
+                    }
                     // Miễn nhiễm hoàn toàn 100% mọi sát thương
                     player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                             SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 1.6F);
