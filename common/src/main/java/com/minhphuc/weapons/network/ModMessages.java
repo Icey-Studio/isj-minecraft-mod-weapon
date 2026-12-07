@@ -203,6 +203,21 @@ public class ModMessages {
                 ClientboundSyncDharmaWheelPacket::encode,
                 ClientboundSyncDharmaWheelPacket::new,
                 ClientboundSyncDharmaWheelPacket::handle);
+
+        CHANNEL.register(ClientboundZenoEffectPacket.class,
+                ClientboundZenoEffectPacket::encode,
+                ClientboundZenoEffectPacket::new,
+                ClientboundZenoEffectPacket::handle);
+
+        CHANNEL.register(ClientboundOpenZenoGuiPacket.class,
+                ClientboundOpenZenoGuiPacket::encode,
+                ClientboundOpenZenoGuiPacket::new,
+                ClientboundOpenZenoGuiPacket::handle);
+
+        CHANNEL.register(ServerboundZenoWishPacket.class,
+                ServerboundZenoWishPacket::encode,
+                ServerboundZenoWishPacket::new,
+                ServerboundZenoWishPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {
