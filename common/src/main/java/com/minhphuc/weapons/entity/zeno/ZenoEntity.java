@@ -9,11 +9,13 @@ import com.minhphuc.weapons.network.ClientboundZenoEffectPacket;
 import com.minhphuc.weapons.network.ModMessages;
 import com.minhphuc.weapons.network.ServerboundSageActionPacket;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -23,18 +25,22 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -99,6 +105,9 @@ public class ZenoEntity extends PathfinderMob {
     private int idleChatCooldown = 160;
     private int wildLifeTicks = 0;
     private int raphaelPromptCooldown = 15;
+    private int blessCooldown = 300;
+    private int plasmaHopCooldown = 500;
+    private int aggroPullCooldown = 80;
 
     public ZenoEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -181,6 +190,21 @@ public class ZenoEntity extends PathfinderMob {
         }
     }
 
+    public void plasmaTeleportTo(double x, double y, double z) {
+        this.teleportTo(x, y, z);
+        if (this.level() instanceof ServerLevel sl) {
+            Vec3 landing = new Vec3(x, y, z);
+            var pkt = new ClientboundZenoEffectPacket(ClientboundZenoEffectPacket.MODE_PLASMA_LANDING, this.getId(), landing);
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(landing) <= 80.0D * 80.0D) {
+                    ModMessages.sendToPlayer(pkt, viewer);
+                }
+            }
+            sl.playSound(null, x, y, z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.NEUTRAL, 1.5F, 1.3F);
+            sl.playSound(null, x, y, z, SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 1.6F, 1.5F);
+        }
+    }
+
     public void startDeparture() {
         if (this.getAnimState() == ANIM_DEPARTURE) return;
         this.entityData.set(DATA_ANIM_STATE, ANIM_DEPARTURE);
@@ -255,6 +279,37 @@ public class ZenoEntity extends PathfinderMob {
                     if (viewer.distanceToSqr(this) <= 20.0D * 20.0D) {
                         sayTo(viewer, line);
                     }
+                }
+            }
+
+            // 1. Quái vật thù địch gần đó thỉnh thoảng coi Zeno là mục tiêu tấn công
+            this.aggroPullCooldown--;
+            if (this.aggroPullCooldown <= 0) {
+                this.aggroPullCooldown = 80;
+                for (Mob mob : sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(14.0D),
+                        m -> m instanceof Enemy && m.isAlive() && m.getTarget() == null)) {
+                    if (this.random.nextFloat() < 0.35F) {
+                        mob.setTarget(this);
+                    }
+                }
+            }
+
+            // 2. Ban Phước Toàn Vương cho sinh vật hiền lành/trung lập gần đó (phóng to + hồi máu + tăng tốc)
+            this.blessCooldown--;
+            if (this.blessCooldown <= 0) {
+                this.blessCooldown = 320 + this.random.nextInt(100);
+                blessNearbyCreature(sl);
+            }
+
+            // 3. Thỉnh thoảng dịch chuyển đi dạo bằng Cột Plasma 3D khổng lồ xuyên tầng mây
+            this.plasmaHopCooldown--;
+            if (this.plasmaHopCooldown <= 0) {
+                this.plasmaHopCooldown = 520 + this.random.nextInt(240);
+                double nx = this.getX() + (this.random.nextDouble() - 0.5D) * 24.0D;
+                double nz = this.getZ() + (this.random.nextDouble() - 0.5D) * 24.0D;
+                int topY = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) nx, (int) nz);
+                if (topY > sl.getMinBuildHeight()) {
+                    plasmaTeleportTo(nx, topY, nz);
                 }
             }
 
@@ -372,7 +427,18 @@ public class ZenoEntity extends PathfinderMob {
                     startUniverseErase(true);
                 }
             } else if (source.getEntity() instanceof LivingEntity mobAttacker && !(mobAttacker instanceof ZenoEntity)) {
-                ZenoEraseManager.scheduleEntityErase(sl, mobAttacker);
+                var nearbyHostiles = sl.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(18.0D),
+                        e -> e instanceof Enemy && e.isAlive());
+                if (nearbyHostiles.size() >= 3 && this.random.nextFloat() < 0.30F) {
+                    for (ServerPlayer viewer : sl.players()) {
+                        if (viewer.distanceToSqr(this) <= 48.0D * 48.0D) {
+                            sayTo(viewer, "Hừ, bọn quái vật ồn ào quá! Riêng bạn thì ta chừa lại đó nha~");
+                        }
+                    }
+                    startUniverseErase(false);
+                } else {
+                    ZenoEraseManager.scheduleEntityErase(sl, mobAttacker);
+                }
             }
         }
         return false;
@@ -400,6 +466,44 @@ public class ZenoEntity extends PathfinderMob {
             this.setSummoned(false);
         }
         return super.finalizeSpawn(level, difficulty, spawnType, spawnData);
+    }
+
+    private void blessNearbyCreature(ServerLevel sl) {
+        var candidates = sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(12.0D),
+                m -> !(m instanceof Enemy) && !(m instanceof ZenoEntity) && m.isAlive() && !m.getTags().contains("ZenoBlessed"));
+        if (candidates.isEmpty()) return;
+
+        Mob chosen = candidates.get(this.random.nextInt(candidates.size()));
+        chosen.addTag("ZenoBlessed");
+
+        double scaleBoost = 0.45D + this.random.nextDouble() * 0.55D; // 1.45x -> 2.0x
+        var scaleAttr = chosen.getAttribute(Attributes.SCALE);
+        if (scaleAttr != null) {
+            scaleAttr.addOrReplacePermanentModifier(new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("weapons", "zeno_blessing_scale"),
+                    scaleBoost,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+        var hpAttr = chosen.getAttribute(Attributes.MAX_HEALTH);
+        if (hpAttr != null) {
+            hpAttr.addOrReplacePermanentModifier(new AttributeModifier(
+                    ResourceLocation.fromNamespaceAndPath("weapons", "zeno_blessing_hp"),
+                    20.0D,
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
+        }
+        chosen.setHealth(chosen.getMaxHealth());
+        chosen.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 1));
+        chosen.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0));
+
+        sl.sendParticles(ParticleTypes.END_ROD, chosen.getX(), chosen.getY() + chosen.getBbHeight() * 0.5, chosen.getZ(), 28, 0.5, 0.6, 0.5, 0.06);
+        sl.playSound(null, chosen.getX(), chosen.getY(), chosen.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.0F, 1.5F);
+        for (ServerPlayer viewer : sl.players()) {
+            if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                sayTo(viewer, "Hì hì~ Bé §e" + chosen.getDisplayName().getString() + "§f dễ thương quá, ta ban phước cho lớn lên nè!");
+            }
+        }
     }
 
     public static boolean checkWildSpawnRules(EntityType<ZenoEntity> type, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {

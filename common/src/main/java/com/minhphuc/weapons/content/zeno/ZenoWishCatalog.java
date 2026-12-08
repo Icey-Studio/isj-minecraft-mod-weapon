@@ -311,7 +311,7 @@ public final class ZenoWishCatalog {
             case "fun_hide_and_seek" -> {
                 double rx = player.getX() + (sl.random.nextDouble() - 0.5D) * 14.0D;
                 double rz = player.getZ() + (sl.random.nextDouble() - 0.5D) * 14.0D;
-                zeno.teleportTo(rx, player.getY(), rz);
+                zeno.plasmaTeleportTo(rx, player.getY(), rz);
                 zeno.sayTo(player, "Ủa tìm thấy ta chưa nè~ Hì hì!");
             }
             case "fun_fireworks" -> {
