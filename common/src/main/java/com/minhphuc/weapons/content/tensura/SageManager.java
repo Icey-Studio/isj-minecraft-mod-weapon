@@ -610,6 +610,22 @@ public final class SageManager {
                     sendCornerAlert(sp, "Không tìm thấy Toàn Vương Zeno ở gần để mở bảng điều ước!", 0xFFFF5555, 3500, false);
                 }
             }
+            case ServerboundSageActionPacket.ACTION_DBS_GO_BEERUS -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
+                    sp, com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.BEERUS_PLANET_KEY, false,
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.WHIS);
+            case ServerboundSageActionPacket.ACTION_DBS_GO_ZENO_WHIS -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
+                    sp, com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.ZENO_PALACE_KEY, true,
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.WHIS);
+            case ServerboundSageActionPacket.ACTION_DBS_GO_ZENO_BEERUS -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
+                    sp, com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.ZENO_PALACE_KEY, true,
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.BEERUS);
+            case ServerboundSageActionPacket.ACTION_DBS_RETURN_EARTH -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
+                    sp, net.minecraft.world.level.Level.OVERWORLD, false,
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.NONE);
+            case ServerboundSageActionPacket.ACTION_DBS_ENTER_ZENO_THRONE ->
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.enterZenoThroneRoom(sp);
+            case ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE ->
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.exitZenoThroneToCourtyard(sp);
             case ServerboundSageActionPacket.ACTION_TOGGLE_AUTO_BATTLE -> {
                 if (PrimordialArmorItem.isWearingAnyNoirArmor(sp)) {
                     PrimordialArmorItem.toggleNoirClaws(sp);

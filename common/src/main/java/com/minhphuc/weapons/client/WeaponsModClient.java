@@ -208,6 +208,52 @@ public class WeaponsModClient {
                 com.minhphuc.weapons.client.renderer.ZenoRenderer::new
         );
 
+        // Hệ Sinh Thái Dragon Ball Super
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.DRAGON_BALL,
+                com.minhphuc.weapons.client.renderer.DragonBallRenderer::new
+        );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.ShenronModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.ShenronModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.SHENRON,
+                com.minhphuc.weapons.client.renderer.ShenronRenderer::new
+        );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.WhisModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.WhisModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.WHIS,
+                com.minhphuc.weapons.client.renderer.WhisRenderer::new
+        );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.BeerusModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.BeerusModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.BEERUS,
+                com.minhphuc.weapons.client.renderer.BeerusRenderer::new
+        );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.DaishinkanModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.DaishinkanModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.DAISHINKAN,
+                com.minhphuc.weapons.client.renderer.DaishinkanRenderer::new
+        );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.client.model.ZenoGuardModel.LAYER_LOCATION,
+                com.minhphuc.weapons.client.model.ZenoGuardModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.ZENO_GUARD,
+                com.minhphuc.weapons.client.renderer.ZenoGuardRenderer::new
+        );
+
         dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
                 com.minhphuc.weapons.entity.tensura.HinataModel.LAYER_LOCATION,
                 com.minhphuc.weapons.entity.tensura.HinataModel::createBodyLayer
