@@ -63,16 +63,63 @@ public class ZenoRenderer extends MobRenderer<ZenoEntity, ZenoModel> {
     }
 
     private void renderArrivalBurst(PoseStack poseStack, MultiBufferSource buffer, float tick, float fade) {
+        // Quả cầu chói sáng trắng-xanh + 10 tia sáng dài tỏa tròn chuẩn nguyên tác (khi Nút Triệu Hồi gọi tới)
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.75D, 0.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(tick * 6.0F));
+        poseStack.translate(0.0D, 0.85D, 0.0D);
+        poseStack.mulPose(Axis.YP.rotationDegrees(tick * 3.5F));
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+
+            // Quả cầu lõi chói sáng trắng-xanh ở tâm
+            float sphereR = 0.85F * (0.45F + 0.55F * fade);
+            int coreAlpha = Math.clamp(Math.round(245 * fade), 0, 255);
+            int rings = 10;
+            int segs = 16;
+            for (int r = 0; r < rings; r++) {
+                double t1 = Math.PI * r / rings;
+                double t2 = Math.PI * (r + 1) / rings;
+                for (int s = 0; s < segs; s++) {
+                    double p1 = Math.PI * 2.0 * s / segs;
+                    double p2 = Math.PI * 2.0 * (s + 1) / segs;
+                    mesh.addVertex(mat, (float) (sphereR * Math.sin(t1) * Math.cos(p1)), (float) (sphereR * Math.cos(t1)), (float) (sphereR * Math.sin(t1) * Math.sin(p1))).setColor(235, 252, 255, coreAlpha);
+                    mesh.addVertex(mat, (float) (sphereR * Math.sin(t1) * Math.cos(p2)), (float) (sphereR * Math.cos(t1)), (float) (sphereR * Math.sin(t1) * Math.sin(p2))).setColor(235, 252, 255, coreAlpha);
+                    mesh.addVertex(mat, (float) (sphereR * Math.sin(t2) * Math.cos(p2)), (float) (sphereR * Math.cos(t2)), (float) (sphereR * Math.sin(t2) * Math.sin(p2))).setColor(235, 252, 255, coreAlpha);
+                    mesh.addVertex(mat, (float) (sphereR * Math.sin(t2) * Math.cos(p1)), (float) (sphereR * Math.cos(t2)), (float) (sphereR * Math.sin(t2) * Math.sin(p1))).setColor(235, 252, 255, coreAlpha);
+                }
+            }
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+
+        // 10 tia sáng dài tỏa ra xung quanh
+        poseStack.pushPose();
+        poseStack.translate(0.0D, 0.85D, 0.0D);
+        poseStack.mulPose(Axis.YP.rotationDegrees(tick * 4.5F));
         VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
-        int alpha = (int) (220 * fade);
-        float len = 2.8F * (0.4F + 0.6F * fade);
-        for (int i = 0; i < 8; i++) {
+        int rayAlpha = Math.clamp(Math.round(235 * fade), 0, 255);
+        float len = 5.5F * (0.35F + 0.65F * fade);
+        for (int i = 0; i < 10; i++) {
             poseStack.pushPose();
-            poseStack.mulPose(Axis.ZP.rotationDegrees(i * 45.0F));
-            drawBeamQuad(poseStack, vc, 0.14F * fade, len, 180, 245, 255, alpha);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(i * 36.0F));
+            poseStack.mulPose(Axis.XP.rotationDegrees((i % 2 == 0 ? 18.0F : -18.0F)));
+            drawBeamQuad(poseStack, vc, 0.18F * fade, len, 210, 248, 255, rayAlpha);
             poseStack.popPose();
         }
         poseStack.popPose();

@@ -110,6 +110,84 @@ public final class ClientZenoWorldRenderer {
                     ClientZenoHandler.getDepartureProgress()
             );
         }
+
+        // 5. Cột Plasma 3D khổng lồ xuyên tầng mây khi Zeno dịch chuyển đi dạo / trốn tìm (không khóa camera)
+        for (ClientZenoHandler.PlasmaLanding landing : ClientZenoHandler.getActivePlasmaLandings()) {
+            float progress = ClientZenoHandler.getPlasmaLandingProgress(landing);
+            renderMassivePlasmaLandingPillar(poseStack, camPos, landing.pos(), progress);
+        }
+    }
+
+    private static void renderMassivePlasmaLandingPillar(PoseStack poseStack, Vec3 camPos, Vec3 pos, float progress) {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        poseStack.pushPose();
+        poseStack.translate(pos.x - camPos.x, pos.y - camPos.y, pos.z - camPos.z);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+
+            float fade = 1.0F - Mth.clamp((progress - 0.45F) / 0.55F, 0.0F, 1.0F);
+            float height = 160.0F;
+            int segs = 16;
+
+            // Lõi trắng rực xuyên tầng mây
+            float rCore = 0.65F * fade;
+            int aCore = Math.clamp(Math.round(240 * fade), 0, 255);
+            // Vỏ plasma vàng-xanh
+            float rMid = 1.55F * fade;
+            int aMid = Math.clamp(Math.round(165 * fade), 0, 255);
+            float rOut = 2.8F * fade;
+            int aOut = Math.clamp(Math.round(95 * fade), 0, 255);
+
+            for (int i = 0; i < segs; i++) {
+                double a1 = (2.0 * Math.PI * i) / segs;
+                double a2 = (2.0 * Math.PI * (i + 1)) / segs;
+                float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+
+                mesh.addVertex(mat, rCore * c1, 0.0F, rCore * s1).setColor(255, 255, 255, aCore);
+                mesh.addVertex(mat, rCore * c2, 0.0F, rCore * s2).setColor(255, 255, 255, aCore);
+                mesh.addVertex(mat, rCore * c2, height, rCore * s2).setColor(255, 255, 255, aCore / 3);
+                mesh.addVertex(mat, rCore * c1, height, rCore * s1).setColor(255, 255, 255, aCore / 3);
+
+                mesh.addVertex(mat, rMid * c1, 0.0F, rMid * s1).setColor(140, 240, 255, aMid);
+                mesh.addVertex(mat, rMid * c2, 0.0F, rMid * s2).setColor(140, 240, 255, aMid);
+                mesh.addVertex(mat, rMid * c2, height, rMid * s2).setColor(255, 225, 110, 0);
+                mesh.addVertex(mat, rMid * c1, height, rMid * s1).setColor(255, 225, 110, 0);
+
+                mesh.addVertex(mat, rOut * c1, 0.0F, rOut * s1).setColor(255, 215, 90, aOut);
+                mesh.addVertex(mat, rOut * c2, 0.0F, rOut * s2).setColor(255, 215, 90, aOut);
+                mesh.addVertex(mat, rOut * c2, height, rOut * s2).setColor(100, 235, 255, 0);
+                mesh.addVertex(mat, rOut * c1, height, rOut * s1).setColor(100, 235, 255, 0);
+
+                // Vòng sóng xung kích lan rộng trên mặt đất khi đáp xuống
+                float waveR1 = 0.8F + progress * 9.5F;
+                float waveR2 = waveR1 + 0.9F;
+                int aWave = Math.clamp(Math.round(210 * (1.0F - progress)), 0, 255);
+                mesh.addVertex(mat, waveR1 * c1, 0.12F, waveR1 * s1).setColor(160, 245, 255, aWave);
+                mesh.addVertex(mat, waveR1 * c2, 0.12F, waveR1 * s2).setColor(160, 245, 255, aWave);
+                mesh.addVertex(mat, waveR2 * c2, 0.12F, waveR2 * s2).setColor(255, 230, 120, 0);
+                mesh.addVertex(mat, waveR2 * c1, 0.12F, waveR2 * s1).setColor(255, 230, 120, 0);
+            }
+
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
     }
 
     public static void renderHudOverlay(GuiGraphics graphics) {

@@ -13,6 +13,7 @@ public class ClientboundZenoEffectPacket {
     public static final int MODE_PLAYER_ERASE = 1;
     public static final int MODE_UNIVERSE_ERASE = 2;
     public static final int MODE_DEPARTURE = 3;
+    public static final int MODE_PLASMA_LANDING = 4;
 
     private final int mode;
     private final int entityId;
@@ -51,6 +52,7 @@ public class ClientboundZenoEffectPacket {
                 case MODE_PLAYER_ERASE -> ClientZenoHandler.startPlayerErase();
                 case MODE_UNIVERSE_ERASE -> ClientZenoHandler.startUniverseCinematic(this.entityId, new Vec3(this.x, this.y, this.z));
                 case MODE_DEPARTURE -> ClientZenoHandler.startDepartureCinematic(new Vec3(this.x, this.y, this.z));
+                case MODE_PLASMA_LANDING -> ClientZenoHandler.addPlasmaLanding(new Vec3(this.x, this.y, this.z));
                 default -> {
                 }
             }

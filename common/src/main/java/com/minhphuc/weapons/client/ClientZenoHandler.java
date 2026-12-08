@@ -4,7 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,12 +19,17 @@ public final class ClientZenoHandler {
     public record Pose(Vec3 position, float yaw, float pitch) {
     }
 
+    public record PlasmaLanding(Vec3 pos, long startMs) {
+    }
+
     private static final long ENTITY_ERASE_DURATION_MS = 720L;
     private static final long PLAYER_ERASE_DURATION_MS = 950L;
     private static final long UNIVERSE_CINEMATIC_DURATION_MS = 6500L;
     private static final long DEPARTURE_CINEMATIC_DURATION_MS = 2800L;
+    private static final long PLASMA_LANDING_DURATION_MS = 1800L;
 
     private static final Map<Integer, Long> ERASING_ENTITIES = new ConcurrentHashMap<>();
+    private static final List<PlasmaLanding> PLASMA_LANDINGS = new ArrayList<>();
     private static long playerEraseStartMs = 0L;
     private static long universeCinematicStartMs = 0L;
     private static int universeCasterEntityId = -1;
@@ -51,6 +58,25 @@ public final class ClientZenoHandler {
     public static void startDepartureCinematic(Vec3 origin) {
         departureStartMs = System.currentTimeMillis();
         departureOrigin = origin != null ? origin : Vec3.ZERO;
+    }
+
+    public static void addPlasmaLanding(Vec3 pos) {
+        if (pos == null) return;
+        synchronized (PLASMA_LANDINGS) {
+            PLASMA_LANDINGS.add(new PlasmaLanding(pos, System.currentTimeMillis()));
+        }
+    }
+
+    public static List<PlasmaLanding> getActivePlasmaLandings() {
+        long now = System.currentTimeMillis();
+        synchronized (PLASMA_LANDINGS) {
+            PLASMA_LANDINGS.removeIf(p -> now - p.startMs() > PLASMA_LANDING_DURATION_MS);
+            return new ArrayList<>(PLASMA_LANDINGS);
+        }
+    }
+
+    public static float getPlasmaLandingProgress(PlasmaLanding landing) {
+        return Math.clamp((System.currentTimeMillis() - landing.startMs()) / (float) PLASMA_LANDING_DURATION_MS, 0.0F, 1.0F);
     }
 
     public static Map<Integer, Long> getErasingEntities() {
@@ -201,6 +227,9 @@ public final class ClientZenoHandler {
 
     public static void clearAll() {
         ERASING_ENTITIES.clear();
+        synchronized (PLASMA_LANDINGS) {
+            PLASMA_LANDINGS.clear();
+        }
         playerEraseStartMs = 0L;
         universeCinematicStartMs = 0L;
         departureStartMs = 0L;
