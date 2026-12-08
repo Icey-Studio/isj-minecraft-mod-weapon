@@ -1,0 +1,385 @@
+package com.minhphuc.weapons.content.dbs;
+
+import com.minhphuc.weapons.WeaponsMod;
+import com.minhphuc.weapons.content.tensura.SageManager;
+import com.minhphuc.weapons.data.EntityDataHelper;
+import com.minhphuc.weapons.entity.ModEntities;
+import com.minhphuc.weapons.entity.dbs.BeerusEntity;
+import com.minhphuc.weapons.entity.dbs.DaishinkanEntity;
+import com.minhphuc.weapons.entity.dbs.DragonBallEntity;
+import com.minhphuc.weapons.entity.dbs.ShenronEntity;
+import com.minhphuc.weapons.entity.dbs.WhisEntity;
+import com.minhphuc.weapons.entity.dbs.ZenoGuardEntity;
+import com.minhphuc.weapons.entity.zeno.ZenoEntity;
+import com.minhphuc.weapons.network.ClientboundDbsTravelPacket;
+import com.minhphuc.weapons.network.ModMessages;
+import com.minhphuc.weapons.network.ServerboundSageActionPacket;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Quản lý 2 chiều không gian mới: Hành Tinh Thần Hủy Diệt (Beerus) và Cung Điện Toàn Vương (Zeno),
+ * luồng du hành 4 chặng qua Cột Plasma 3D, 3 trường hợp đồng hành, Hành Lang Vô Tận và Luật Cấm Cung Điện.
+ */
+public final class DragonBallDimensionManager {
+
+    public static final ResourceKey<Level> BEERUS_PLANET_KEY = ResourceKey.create(
+            Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(WeaponsMod.MOD_ID, "beerus_planet"));
+    public static final ResourceKey<Level> ZENO_PALACE_KEY = ResourceKey.create(
+            Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(WeaponsMod.MOD_ID, "zeno_palace"));
+
+    public enum CompanionType {
+        NONE, BEERUS, WHIS
+    }
+
+    private static final class PendingTravel {
+        final UUID playerUuid;
+        final ResourceKey<Level> targetDim;
+        final boolean zenoStyle;
+        final CompanionType companion;
+        int ticksLeft;
+
+        PendingTravel(UUID playerUuid, ResourceKey<Level> targetDim, boolean zenoStyle, CompanionType companion, int ticksLeft) {
+            this.playerUuid = playerUuid;
+            this.targetDim = targetDim;
+            this.zenoStyle = zenoStyle;
+            this.companion = companion;
+            this.ticksLeft = ticksLeft;
+        }
+    }
+
+    private static final Map<UUID, PendingTravel> PENDING_TRAVELS = new ConcurrentHashMap<>();
+    private static final Set<ResourceKey<Level>> BUILT_DIMS = ConcurrentHashMap.newKeySet();
+
+    private DragonBallDimensionManager() {
+    }
+
+    public static boolean isZenoPalace(Level level) {
+        return level != null && level.dimension().equals(ZENO_PALACE_KEY);
+    }
+
+    public static boolean isBeerusPlanet(Level level) {
+        return level != null && level.dimension().equals(BEERUS_PLANET_KEY);
+    }
+
+    public static boolean isDbsDimension(Level level) {
+        return isZenoPalace(level) || isBeerusPlanet(level);
+    }
+
+    public static void travelWithPlasmaCinematic(ServerPlayer player, ResourceKey<Level> targetDim, boolean zenoStyle, CompanionType companion) {
+        if (player == null || player.level().isClientSide()) return;
+        if (PENDING_TRAVELS.containsKey(player.getUUID())) return;
+
+        ModMessages.sendToPlayer(new ClientboundDbsTravelPacket(zenoStyle), player);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.8F, 1.4F);
+        PENDING_TRAVELS.put(player.getUUID(), new PendingTravel(player.getUUID(), targetDim, zenoStyle, companion, 72));
+    }
+
+    public static void tickServer(ServerLevel level) {
+        Iterator<Map.Entry<UUID, PendingTravel>> it = PENDING_TRAVELS.entrySet().iterator();
+        while (it.hasNext()) {
+            PendingTravel pt = it.next().getValue();
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(pt.playerUuid);
+            if (player == null) {
+                it.remove();
+                continue;
+            }
+            if (player.level() != level) continue;
+            pt.ticksLeft--;
+            if (pt.ticksLeft <= 0) {
+                it.remove();
+                executeDimensionTeleport(player, pt.targetDim, pt.companion);
+            }
+        }
+    }
+
+    private static void executeDimensionTeleport(ServerPlayer player, ResourceKey<Level> targetDim, CompanionType companion) {
+        ServerLevel dest = player.getServer().getLevel(targetDim);
+        if (dest == null) {
+            player.displayClientMessage(Component.literal("§cKhông tìm thấy chiều không gian: " + targetDim.location()), true);
+            return;
+        }
+
+        if (targetDim.equals(BEERUS_PLANET_KEY)) {
+            ensureBeerusPlanetBuilt(dest);
+            player.teleportTo(dest, 0.5D, 82.0D, -20.0D, 0.0F, 0.0F);
+            player.displayClientMessage(Component.literal("§5§l[Hành Tinh Thần Hủy Diệt] §fĐã đặt chân tới hành tinh của Ngài Beerus!"), true);
+        } else if (targetDim.equals(ZENO_PALACE_KEY)) {
+            ensureZenoPalaceBuilt(dest);
+            // Reset điều ước Toàn Vương mỗi lần quay lại từ Trái Đất
+            var data = EntityDataHelper.getCustomData(player);
+            data.putBoolean("ZenoPalaceWishUsed", false);
+            data.putString("ZenoCompanionType", companion.name());
+
+            player.teleportTo(dest, 0.5D, 81.0D, -12.0D, 0.0F, 0.0F);
+            spawnPalaceCompanion(dest, player, companion, 2.5D, -10.0D);
+            player.displayClientMessage(Component.literal("§d§l[Cung Điện Toàn Vương] §fChào mừng tới Cung Điện của Toàn Vương Zeno! Hãy bước qua cổng."), true);
+        } else {
+            // Quay về Overworld: reset cờ điều ước Zeno
+            EntityDataHelper.getCustomData(player).putBoolean("ZenoPalaceWishUsed", false);
+            BlockPos spawn = dest.getSharedSpawnPos();
+            player.teleportTo(dest, spawn.getX() + 0.5D, spawn.getY() + 1.0D, spawn.getZ() + 0.5D, 0.0F, 0.0F);
+            player.displayClientMessage(Component.literal("§b§l[Trái Đất] §fĐã quay trở về Trái Đất an toàn!"), true);
+        }
+    }
+
+    public static void enterZenoThroneRoom(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel sl) || !isZenoPalace(sl)) return;
+        player.teleportTo(sl, 0.5D, 81.0D, 495.0D, 0.0F, 0.0F);
+        String compStr = EntityDataHelper.getCustomData(player).getString("ZenoCompanionType");
+        CompanionType comp = CompanionType.NONE;
+        try {
+            if (!compStr.isEmpty()) comp = CompanionType.valueOf(compStr);
+        } catch (IllegalArgumentException ignored) {
+        }
+        spawnPalaceCompanion(sl, player, comp, 3.0D, 496.0D);
+        player.displayClientMessage(Component.literal("§d§l[Phòng Ngai Vàng] §fToàn Vương Zeno đang ngồi trên ngai vàng phía trước!"), false);
+    }
+
+    public static void exitZenoThroneToCourtyard(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel sl) || !isZenoPalace(sl)) return;
+        player.teleportTo(sl, 0.5D, 81.0D, -10.0D, 180.0F, 0.0F);
+        String compStr = EntityDataHelper.getCustomData(player).getString("ZenoCompanionType");
+        CompanionType comp = CompanionType.NONE;
+        try {
+            if (!compStr.isEmpty()) comp = CompanionType.valueOf(compStr);
+        } catch (IllegalArgumentException ignored) {
+        }
+        if (comp == CompanionType.NONE) {
+            SageManager.sendCornerAlert(player,
+                    "Bạn đã ra trước cổng Cung Điện. Quay về Trái Đất ngay?",
+                    0xFF38BDF8, 8000, true, ServerboundSageActionPacket.ACTION_DBS_RETURN_EARTH);
+        } else {
+            spawnPalaceCompanion(sl, player, comp, 2.5D, -8.0D);
+            player.displayClientMessage(Component.literal("§b[Cổng Cung Điện] §fHãy nói chuyện với "
+                    + (comp == CompanionType.WHIS ? "Whis" : "Beerus") + " để trở về Trái Đất!"), true);
+        }
+    }
+
+    private static void spawnPalaceCompanion(ServerLevel sl, ServerPlayer player, CompanionType comp, double x, double z) {
+        if (comp == CompanionType.WHIS) {
+            var existing = sl.getEntitiesOfClass(WhisEntity.class, new AABB(x - 20, 60, z - 20, x + 20, 120, z + 20));
+            if (existing.isEmpty()) {
+                WhisEntity whis = ModEntities.WHIS.get().create(sl);
+                if (whis != null) {
+                    whis.moveTo(x, 81.0D, z, 0.0F, 0.0F);
+                    sl.addFreshEntity(whis);
+                }
+            }
+        } else if (comp == CompanionType.BEERUS) {
+            var existing = sl.getEntitiesOfClass(BeerusEntity.class, new AABB(x - 20, 60, z - 20, x + 20, 120, z + 20));
+            if (existing.isEmpty()) {
+                BeerusEntity beerus = ModEntities.BEERUS.get().create(sl);
+                if (beerus != null) {
+                    beerus.moveTo(x, 81.0D, z, 0.0F, 0.0F);
+                    sl.addFreshEntity(beerus);
+                }
+            }
+        }
+    }
+
+    public static void tickPlayerInDimensions(ServerPlayer sp) {
+        if (sp == null || sp.level().isClientSide()) return;
+        Level level = sp.level();
+        if (!isDbsDimension(level)) return;
+
+        // Rơi xuống khoảng không vũ trụ -> chết ngay lập tức
+        if (sp.getY() < 0.0D) {
+            sp.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
+            return;
+        }
+
+        if (isZenoPalace(level) && level instanceof ServerLevel sl) {
+            // Cấm chế độ khán giả (Spectator) trong Cung Điện Zeno
+            if (sp.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
+                sp.setGameMode(GameType.SURVIVAL);
+                sp.displayClientMessage(Component.literal("§b[Đại Thiên Sứ] §cKhông được phép dùng chế độ Khán Giả trong Cung Điện Toàn Vương!"), true);
+            }
+
+            // Bước qua cổng trước cửa (z >= 24 && z < 40) -> Dịch chuyển vào Hành Lang Vô Tận (z = 120)
+            if (sp.getZ() >= 24.0D && sp.getZ() < 45.0D && Math.abs(sp.getX()) < 10.0D) {
+                sp.teleportTo(sl, 0.5D, 81.0D, 120.0D, 0.0F, 0.0F);
+                sp.displayClientMessage(Component.literal("§b§l[Đại Thiên Sứ] §f\"Xin mời đi theo sau ta dọc theo Hành Lang tới Phòng Ngai Vàng.\""), false);
+            }
+
+            // Cấm triệu hồi thực thể lạ vào Cung Điện Zeno
+            for (Entity e : sl.getEntities(sp, sp.getBoundingBox().inflate(24.0D))) {
+                if (e instanceof ServerPlayer || e instanceof ZenoEntity || e instanceof DaishinkanEntity
+                        || e instanceof ZenoGuardEntity || e instanceof WhisEntity
+                        || e instanceof BeerusEntity || e instanceof ShenronEntity) {
+                    continue;
+                }
+                e.discard();
+                sp.displayClientMessage(Component.literal("§b[Đại Thiên Sứ] §cCảnh báo: Không được phép triệu hồi bất kỳ ai khác vào Cung Điện Toàn Vương!"), true);
+            }
+        }
+    }
+
+    public static void ensureBeerusPlanetBuilt(ServerLevel sl) {
+        if (!BUILT_DIMS.add(BEERUS_PLANET_KEY)) return;
+        if (!sl.getBlockState(new BlockPos(0, 79, 0)).isAir()) return;
+
+        // Đảo Hành Tinh Beerus rộng bán kính 42 block
+        int r = 42;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                double d2 = dx * dx + dz * dz;
+                if (d2 <= r * r) {
+                    for (int dy = 74; dy <= 79; dy++) {
+                        sl.setBlock(new BlockPos(dx, dy, dz),
+                                dy == 79 ? (d2 > 1400 ? Blocks.MOSS_BLOCK.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState())
+                                        : Blocks.END_STONE.defaultBlockState(), 2);
+                    }
+                    // Hồ nước
+                    if (dx >= 10 && dx <= 22 && dz >= -8 && dz <= 8) {
+                        sl.setBlock(new BlockPos(dx, 79, dz), Blocks.WATER.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+
+        // Cây cổ thụ khổng lồ của Beerus ở tâm (0, 80, 12)
+        for (int y = 80; y <= 108; y++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = 10; dz <= 14; dz++) {
+                    sl.setBlock(new BlockPos(dx, y, dz), Blocks.OAK_WOOD.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int dx = -12; dx <= 12; dx++) {
+            for (int dz = 0; dz <= 24; dz++) {
+                for (int dy = 102; dy <= 112; dy++) {
+                    if (dx * dx + (dz - 12) * (dz - 12) + (dy - 106) * (dy - 106) * 2 <= 144) {
+                        sl.setBlock(new BlockPos(dx, dy, dz), Blocks.AZALEA_LEAVES.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+
+        // Spawn Beerus, Whis và 7 Ngọc Rồng Siêu Cấp khổng lồ lơ lửng trên trời
+        BeerusEntity beerus = ModEntities.BEERUS.get().create(sl);
+        if (beerus != null) {
+            beerus.moveTo(4.0D, 80.0D, 2.0D, 180.0F, 0.0F);
+            sl.addFreshEntity(beerus);
+        }
+        WhisEntity whis = ModEntities.WHIS.get().create(sl);
+        if (whis != null) {
+            whis.moveTo(-4.0D, 80.0D, 2.0D, 180.0F, 0.0F);
+            sl.addFreshEntity(whis);
+        }
+        for (int s = 1; s <= 7; s++) {
+            double ang = (2.0 * Math.PI * (s - 1)) / 7.0;
+            DragonBallEntity sb = ModEntities.DRAGON_BALL.get().create(sl);
+            if (sb != null) {
+                sb.setSuperBall(true);
+                sb.setStars(s);
+                sb.setFloatingDecor(true);
+                sb.moveTo(Math.cos(ang) * 32.0D, 114.0D, Math.sin(ang) * 32.0D, 0.0F, 0.0F);
+                sl.addFreshEntity(sb);
+            }
+        }
+    }
+
+    public static void ensureZenoPalaceBuilt(ServerLevel sl) {
+        if (!BUILT_DIMS.add(ZENO_PALACE_KEY)) return;
+        if (!sl.getBlockState(new BlockPos(0, 79, 0)).isAir()) return;
+
+        // Khu vực 1: Sân trước & Cổng Cung Điện hình chữ 全 (z = -24..30)
+        for (int dx = -18; dx <= 18; dx++) {
+            for (int dz = -24; dz <= 30; dz++) {
+                sl.setBlock(new BlockPos(dx, 79, dz), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+            }
+        }
+        // Cổng Cung Điện + viền vàng
+        for (int y = 80; y <= 92; y++) {
+            sl.setBlock(new BlockPos(-5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        }
+        for (int dx = -7; dx <= 7; dx++) {
+            sl.setBlock(new BlockPos(dx, 92, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 93, 24), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+        }
+
+        // Khu vực 2: Hành Lang Vô Tận (z = 110..290)
+        for (int dz = 110; dz <= 290; dz++) {
+            for (int dx = -8; dx <= 8; dx++) {
+                sl.setBlock(new BlockPos(dx, 79, dz),
+                        (Math.abs(dx) == 8 || dz % 12 == 0) ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.SMOOTH_QUARTZ.defaultBlockState(), 2);
+            }
+            if (dz % 14 == 0) {
+                for (int y = 80; y <= 94; y++) {
+                    sl.setBlock(new BlockPos(-7, y, dz), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), 2);
+                    sl.setBlock(new BlockPos(7, y, dz), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), 2);
+                }
+            }
+        }
+        DaishinkanEntity daishinkan = ModEntities.DAISHINKAN.get().create(sl);
+        if (daishinkan != null) {
+            daishinkan.moveTo(0.5D, 80.0D, 128.0D, 0.0F, 0.0F);
+            sl.addFreshEntity(daishinkan);
+        }
+
+        // Khu vực 3: Phòng Ngai Vàng (z = 480..540)
+        for (int dx = -24; dx <= 24; dx++) {
+            for (int dz = 480; dz <= 540; dz++) {
+                if (dx * dx + (dz - 510) * (dz - 510) <= 625) {
+                    sl.setBlock(new BlockPos(dx, 79, dz),
+                            ((dx + dz) % 6 == 0) ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+                }
+            }
+        }
+        // Ngai Vàng Zeno lơ lửng tại (0, 82, 518)
+        for (int dx = -1; dx <= 1; dx++) {
+            sl.setBlock(new BlockPos(dx, 82, 518), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 83, 519), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 84, 519), Blocks.MAGENTA_CONCRETE.defaultBlockState(), 2);
+        }
+
+        ZenoEntity zeno = ModEntities.ZENO.get().create(sl);
+        if (zeno != null) {
+            zeno.setPalaceHost(true);
+            zeno.moveTo(0.5D, 83.0D, 518.0D, 180.0F, 0.0F);
+            sl.addFreshEntity(zeno);
+        }
+        DaishinkanEntity throneDaishinkan = ModEntities.DAISHINKAN.get().create(sl);
+        if (throneDaishinkan != null) {
+            throneDaishinkan.moveTo(-4.0D, 80.0D, 512.0D, 180.0F, 0.0F);
+            sl.addFreshEntity(throneDaishinkan);
+        }
+        for (int side : new int[]{-4, 5}) {
+            ZenoGuardEntity guard = ModEntities.ZENO_GUARD.get().create(sl);
+            if (guard != null) {
+                guard.moveTo(side, 80.0D, 518.0D, 180.0F, 0.0F);
+                sl.addFreshEntity(guard);
+            }
+        }
+
+        // Siêu Rồng Thần Vàng khổng lồ bay lượn ở xa ngoài vũ trụ (Ambient)
+        ShenronEntity cosmicDragon = ModEntities.SHENRON.get().create(sl);
+        if (cosmicDragon != null) {
+            cosmicDragon.setSuperShenron(true);
+            cosmicDragon.setCosmicAmbient(true, 0.0D, 510.0D);
+            cosmicDragon.moveTo(155.0D, 105.0D, 510.0D, 0.0F, 0.0F);
+            sl.addFreshEntity(cosmicDragon);
+        }
+    }
+}
