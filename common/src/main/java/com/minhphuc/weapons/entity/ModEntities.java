@@ -224,6 +224,60 @@ public class ModEntities {
                             .build("zeno")
             );
 
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.dbs.DragonBallEntity>> DRAGON_BALL =
+            ENTITY_TYPES.register("dragon_ball", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.dbs.DragonBallEntity::new, MobCategory.MISC)
+                            .sized(0.5F, 0.5F)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("dragon_ball")
+            );
+
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.dbs.ShenronEntity>> SHENRON =
+            ENTITY_TYPES.register("shenron", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.dbs.ShenronEntity::new, MobCategory.CREATURE)
+                            .sized(3.0F, 9.0F)
+                            .clientTrackingRange(32)
+                            .fireImmune()
+                            .build("shenron")
+            );
+
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.dbs.WhisEntity>> WHIS =
+            ENTITY_TYPES.register("whis", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.dbs.WhisEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 2.1F)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("whis")
+            );
+
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.dbs.BeerusEntity>> BEERUS =
+            ENTITY_TYPES.register("beerus", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.dbs.BeerusEntity::new, MobCategory.CREATURE)
+                            .sized(0.65F, 2.05F)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("beerus")
+            );
+
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.dbs.DaishinkanEntity>> DAISHINKAN =
+            ENTITY_TYPES.register("daishinkan", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.dbs.DaishinkanEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.6F)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("daishinkan")
+            );
+
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.dbs.ZenoGuardEntity>> ZENO_GUARD =
+            ENTITY_TYPES.register("zeno_guard", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.dbs.ZenoGuardEntity::new, MobCategory.CREATURE)
+                            .sized(0.75F, 2.4F)
+                            .clientTrackingRange(16)
+                            .fireImmune()
+                            .build("zeno_guard")
+            );
+
     public static boolean checkBossSpawnRules(EntityType<? extends Mob> type, LevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource random) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
         if (!Mob.checkMobSpawnRules(type, level, spawnType, pos, random)) return false;
@@ -261,6 +315,11 @@ public class ModEntities {
         EntityAttributeRegistry.register(MARIABELL, com.minhphuc.weapons.entity.tensura.MariabellEntity::createAttributes);
         EntityAttributeRegistry.register(CHAOS_DRAGON, com.minhphuc.weapons.entity.tensura.ChaosDragonEntity::createAttributes);
         EntityAttributeRegistry.register(ZENO, com.minhphuc.weapons.entity.zeno.ZenoEntity::createAttributes);
+        EntityAttributeRegistry.register(SHENRON, com.minhphuc.weapons.entity.dbs.ShenronEntity::createAttributes);
+        EntityAttributeRegistry.register(WHIS, com.minhphuc.weapons.entity.dbs.WhisEntity::createAttributes);
+        EntityAttributeRegistry.register(BEERUS, com.minhphuc.weapons.entity.dbs.BeerusEntity::createAttributes);
+        EntityAttributeRegistry.register(DAISHINKAN, com.minhphuc.weapons.entity.dbs.DaishinkanEntity::createAttributes);
+        EntityAttributeRegistry.register(ZENO_GUARD, com.minhphuc.weapons.entity.dbs.ZenoGuardEntity::createAttributes);
 
         // Đăng ký quy tắc Spawn Placement cho các thực thể thù địch xuất hiện tự nhiên (Kèm bộ lọc chống trùng cụm)
         SpawnPlacementsRegistry.register(CHRONOA, SpawnPlacementTypes.ON_GROUND,

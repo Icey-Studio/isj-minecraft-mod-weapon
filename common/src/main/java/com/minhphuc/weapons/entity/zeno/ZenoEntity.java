@@ -76,6 +76,8 @@ public class ZenoEntity extends PathfinderMob {
             SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Integer> DATA_WISHES_LEFT =
             SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_PALACE_HOST =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final List<String> IDLE_LINES = List.of(
             "Ừm~ Thế giới vuông vức này trông thú vị ghê ha!",
@@ -108,6 +110,7 @@ public class ZenoEntity extends PathfinderMob {
     private int blessCooldown = 300;
     private int plasmaHopCooldown = 500;
     private int aggroPullCooldown = 80;
+    private boolean palacePlaying = false;
 
     public ZenoEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -138,6 +141,18 @@ public class ZenoEntity extends PathfinderMob {
         builder.define(DATA_SUMMONED, false);
         builder.define(DATA_OWNER_UUID, Optional.empty());
         builder.define(DATA_WISHES_LEFT, 3);
+        builder.define(DATA_PALACE_HOST, false);
+    }
+
+    public boolean isPalaceHost() {
+        return this.entityData.get(DATA_PALACE_HOST);
+    }
+
+    public void setPalaceHost(boolean palaceHost) {
+        this.entityData.set(DATA_PALACE_HOST, palaceHost);
+        if (palaceHost) {
+            this.setNoAi(true); // Ngồi yên trên ngai vàng cho tới khi người chơi tới chơi
+        }
     }
 
     public int getAnimState() {
@@ -362,6 +377,27 @@ public class ZenoEntity extends PathfinderMob {
             return InteractionResult.CONSUME;
         }
 
+        if (this.isPalaceHost()) {
+            if (player.isShiftKeyDown() && player instanceof ServerPlayer sp) {
+                SageManager.sendCornerAlert(sp, "Toàn Vương Zeno: \"Muốn ra lại cổng Cung Điện để về Trái Đất hả?\" (Nhấn Y)", 0xFFD946EF, 7000, true, ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE);
+                return InteractionResult.CONSUME;
+            }
+            if (!this.palacePlaying) {
+                this.palacePlaying = true;
+                this.setNoAi(false); // Xuống ngai vàng đi/bay dạo chơi cùng người chơi
+                sayTo(player, "Hì hì~ Cuối cùng cũng có người tới Cung Điện chơi với ta rồi! Nào, ta xuống ghế chơi cùng nhé~");
+            }
+            if (player instanceof ServerPlayer sp) {
+                if (com.minhphuc.weapons.data.EntityDataHelper.getCustomData(sp).getBoolean("ZenoPalaceWishUsed")) {
+                    sayTo(sp, "Hôm nay bạn ước rồi đó nha! Chờ 1 năm nữa (hoặc về Trái Đất rồi quay lại) thì ta cho ước tiếp~");
+                    SageManager.sendCornerAlert(sp, "Muốn ra cổng về Trái Đất để làm mới lượt ước không? (Nhấn Y)", 0xFF38BDF8, 6000, true, ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE);
+                } else {
+                    ModMessages.sendToPlayer(new com.minhphuc.weapons.network.ClientboundOpenZenoPalaceWishPacket(this.getId()), sp);
+                }
+            }
+            return InteractionResult.CONSUME;
+        }
+
         if (!this.isSummoned()) {
             String greet = WILD_GREETINGS.get(this.random.nextInt(WILD_GREETINGS.size()));
             sayTo(player, greet);
@@ -417,6 +453,12 @@ public class ZenoEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (this.isPalaceHost()) {
+            if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer sp) {
+                sayTo(sp, "Hì hì, nhột quá đi mất~ Trong Cung Điện cứ thoải mái đi nhé!");
+            }
+            return false;
+        }
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
             if (source.getEntity() instanceof ServerPlayer attacker) {
                 if (this.random.nextBoolean()) {
@@ -520,6 +562,8 @@ public class ZenoEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Summoned", this.isSummoned());
+        tag.putBoolean("PalaceHost", this.isPalaceHost());
+        tag.putBoolean("PalacePlaying", this.palacePlaying);
         tag.putInt("WishesLeft", this.getWishesLeft());
         tag.putInt("WildLifeTicks", this.wildLifeTicks);
         this.getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
@@ -529,6 +573,9 @@ public class ZenoEntity extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         this.setSummoned(tag.getBoolean("Summoned"));
+        this.setPalaceHost(tag.getBoolean("PalaceHost"));
+        this.palacePlaying = tag.getBoolean("PalacePlaying");
+        if (this.palacePlaying) this.setNoAi(false);
         if (tag.contains("WishesLeft")) {
             this.setWishesLeft(tag.getInt("WishesLeft"));
         }

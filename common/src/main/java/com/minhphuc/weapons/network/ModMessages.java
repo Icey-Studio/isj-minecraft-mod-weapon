@@ -218,6 +218,31 @@ public class ModMessages {
                 ServerboundZenoWishPacket::encode,
                 ServerboundZenoWishPacket::new,
                 ServerboundZenoWishPacket::handle);
+
+        CHANNEL.register(ClientboundOpenDragonWishPacket.class,
+                ClientboundOpenDragonWishPacket::encode,
+                ClientboundOpenDragonWishPacket::new,
+                ClientboundOpenDragonWishPacket::handle);
+
+        CHANNEL.register(ServerboundDragonWishPacket.class,
+                ServerboundDragonWishPacket::encode,
+                ServerboundDragonWishPacket::new,
+                ServerboundDragonWishPacket::handle);
+
+        CHANNEL.register(ClientboundDbsTravelPacket.class,
+                ClientboundDbsTravelPacket::encode,
+                ClientboundDbsTravelPacket::new,
+                ClientboundDbsTravelPacket::handle);
+
+        CHANNEL.register(ClientboundOpenZenoPalaceWishPacket.class,
+                ClientboundOpenZenoPalaceWishPacket::encode,
+                ClientboundOpenZenoPalaceWishPacket::new,
+                ClientboundOpenZenoPalaceWishPacket::handle);
+
+        CHANNEL.register(ServerboundZenoPalaceWishPacket.class,
+                ServerboundZenoPalaceWishPacket::encode,
+                ServerboundZenoPalaceWishPacket::new,
+                ServerboundZenoPalaceWishPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

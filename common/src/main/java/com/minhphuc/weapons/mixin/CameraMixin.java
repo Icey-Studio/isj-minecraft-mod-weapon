@@ -2,6 +2,7 @@ package com.minhphuc.weapons.mixin;
 
 import com.minhphuc.weapons.client.ClientAzathothCinematicHandler;
 import com.minhphuc.weapons.client.ClientCinematicSkillHandler;
+import com.minhphuc.weapons.client.ClientDbsTravelHandler;
 import com.minhphuc.weapons.client.ClientHellflareCinematicHandler;
 import com.minhphuc.weapons.client.ClientNihilityCinematicHandler;
 import com.minhphuc.weapons.client.ClientOrbitalCinematicHandler;
@@ -45,6 +46,14 @@ public abstract class CameraMixin {
             this.detached = true;
             this.setRotation(zenoPose.yaw(), zenoPose.pitch());
             this.setPosition(zenoPose.position().x, zenoPose.position().y, zenoPose.position().z);
+            return;
+        }
+
+        ClientDbsTravelHandler.Pose travelPose = ClientDbsTravelHandler.getCameraPose();
+        if (travelPose != null) {
+            this.detached = true;
+            this.setRotation(travelPose.yaw(), travelPose.pitch());
+            this.setPosition(travelPose.position().x, travelPose.position().y, travelPose.position().z);
             return;
         }
 

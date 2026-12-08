@@ -1,8 +1,10 @@
 package com.minhphuc.weapons.mixin;
 
+import com.minhphuc.weapons.client.ClientDbsTravelHandler;
 import com.minhphuc.weapons.client.ClientOrbitalCinematicHandler;
 import com.minhphuc.weapons.client.ClientZenoHandler;
 import com.minhphuc.weapons.client.renderer.UnderworldSkyRenderer;
+import com.minhphuc.weapons.content.dbs.DragonBallDimensionManager;
 import com.minhphuc.weapons.content.tensura.WeatherBarrierTracker;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -20,7 +22,8 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
     private void weapons$onRenderSky(Matrix4f frustumMatrix, Matrix4f projectionMatrix, float partialTick, Camera camera, boolean isFoggy, Runnable skyFogSetup, CallbackInfo ci) {
-        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()
+                || ClientDbsTravelHandler.isActive() || DragonBallDimensionManager.isDbsDimension(Minecraft.getInstance().level)) {
             ci.cancel();
             return;
         }
@@ -41,7 +44,8 @@ public abstract class LevelRendererMixin {
 
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
     private void weapons$onRenderClouds(PoseStack poseStack, Matrix4f frustumMatrix, Matrix4f projectionMatrix, float partialTick, double camX, double camY, double camZ, CallbackInfo ci) {
-        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()
+                || ClientDbsTravelHandler.isActive() || DragonBallDimensionManager.isDbsDimension(Minecraft.getInstance().level)) {
             ci.cancel();
             return;
         }

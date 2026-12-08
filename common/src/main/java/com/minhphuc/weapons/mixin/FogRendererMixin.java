@@ -1,8 +1,10 @@
 package com.minhphuc.weapons.mixin;
 
+import com.minhphuc.weapons.client.ClientDbsTravelHandler;
 import com.minhphuc.weapons.client.ClientOrbitalCinematicHandler;
 import com.minhphuc.weapons.client.ClientZenoHandler;
 import com.minhphuc.weapons.client.renderer.UnderworldSkyRenderer;
+import com.minhphuc.weapons.content.dbs.DragonBallDimensionManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -18,8 +20,18 @@ public abstract class FogRendererMixin {
 
     @Inject(method = "setupColor", at = @At("HEAD"), cancellable = true)
     private static void weapons$onSetupFogColor(Camera camera, float partialTicks, ClientLevel level, int renderDistanceChunks, float bossColorModifier, CallbackInfo ci) {
-        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase() || ClientDbsTravelHandler.isActive()) {
             RenderSystem.clearColor(0.003F, 0.002F, 0.008F, 0.0F);
+            ci.cancel();
+            return;
+        }
+        if (DragonBallDimensionManager.isZenoPalace(level)) {
+            RenderSystem.clearColor(0.24F, 0.14F, 0.42F, 0.0F);
+            ci.cancel();
+            return;
+        }
+        if (DragonBallDimensionManager.isBeerusPlanet(level)) {
+            RenderSystem.clearColor(0.20F, 0.10F, 0.34F, 0.0F);
             ci.cancel();
             return;
         }
@@ -41,9 +53,15 @@ public abstract class FogRendererMixin {
 
     @Inject(method = "setupFog", at = @At("HEAD"), cancellable = true)
     private static void weapons$onSetupFogDistance(Camera camera, FogRenderer.FogMode fogMode, float viewDistance, boolean thickFog, float partialTicks, CallbackInfo ci) {
-        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase()) {
+        if (ClientZenoHandler.isOrbitalPhase() || ClientZenoHandler.isDepartureSpacePhase() || ClientDbsTravelHandler.isActive()) {
             RenderSystem.setShaderFogStart(999999.0F);
             RenderSystem.setShaderFogEnd(1000000.0F);
+            ci.cancel();
+            return;
+        }
+        if (DragonBallDimensionManager.isDbsDimension(Minecraft.getInstance().level)) {
+            RenderSystem.setShaderFogStart(180.0F);
+            RenderSystem.setShaderFogEnd(420.0F);
             ci.cancel();
             return;
         }

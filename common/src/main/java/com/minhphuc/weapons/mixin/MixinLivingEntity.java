@@ -1,5 +1,7 @@
 package com.minhphuc.weapons.mixin;
 
+import com.minhphuc.weapons.content.dbs.DragonBallDimensionManager;
+import com.minhphuc.weapons.content.dbs.UltraInstinctManager;
 import com.minhphuc.weapons.content.divine.DharmaWheelManager;
 import com.minhphuc.weapons.content.divine.MobDharmaWheelHelper;
 import com.minhphuc.weapons.content.tensura.MultilayerBarrierAbility;
@@ -95,6 +97,8 @@ public abstract class MixinLivingEntity {
                 DharmaWheelManager.onPlayerDeath(sp);
             } else {
                 DharmaWheelManager.tickPlayer(sp);
+                UltraInstinctManager.tickPlayer(sp);
+                DragonBallDimensionManager.tickPlayerInDimensions(sp);
             }
         } else if (!self.level().isClientSide()) {
             if (!self.isAlive()) {
@@ -122,6 +126,9 @@ public abstract class MixinLivingEntity {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!self.level().isClientSide()) {
             if (self instanceof ServerPlayer sp) {
+                if (UltraInstinctManager.tryAutoDodge(sp, source)) {
+                    return 0.0F;
+                }
                 amount = DharmaWheelManager.onModifyIncomingDamage(sp, source, amount);
             } else {
                 amount = MobDharmaWheelHelper.onModifyMobIncomingDamage(self, source, amount);

@@ -374,6 +374,36 @@ public class ModItems {
     public static final RegistrySupplier<Item> ZENO_SPAWN_EGG = ITEMS.register("zeno_spawn_egg",
             () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.ZENO, 0xBC0C80, 0x38D7FA, new Item.Properties()));
 
+    // Ngọc Rồng Trái Đất (1★–7★) & Ngọc Rồng Siêu Cấp (1★–7★)
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_1 = ITEMS.register("earth_dragon_ball_1", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 1));
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_2 = ITEMS.register("earth_dragon_ball_2", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 2));
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_3 = ITEMS.register("earth_dragon_ball_3", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 3));
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_4 = ITEMS.register("earth_dragon_ball_4", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 4));
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_5 = ITEMS.register("earth_dragon_ball_5", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 5));
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_6 = ITEMS.register("earth_dragon_ball_6", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 6));
+    public static final RegistrySupplier<Item> EARTH_DRAGON_BALL_7 = ITEMS.register("earth_dragon_ball_7", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().stacksTo(1), false, 7));
+
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_1 = ITEMS.register("super_dragon_ball_1", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 1));
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_2 = ITEMS.register("super_dragon_ball_2", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 2));
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_3 = ITEMS.register("super_dragon_ball_3", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 3));
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_4 = ITEMS.register("super_dragon_ball_4", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 4));
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_5 = ITEMS.register("super_dragon_ball_5", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 5));
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_6 = ITEMS.register("super_dragon_ball_6", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 6));
+    public static final RegistrySupplier<Item> SUPER_DRAGON_BALL_7 = ITEMS.register("super_dragon_ball_7", () -> new com.minhphuc.weapons.content.dbs.DragonBallItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1), true, 7));
+
+    public static final RegistrySupplier<Item> DRAGON_RADAR = ITEMS.register("dragon_radar",
+            () -> new com.minhphuc.weapons.content.dbs.DragonRadarItem(new Item.Properties().stacksTo(1)));
+    public static final RegistrySupplier<Item> WHIS_STAFF = ITEMS.register("whis_staff",
+            () -> new com.minhphuc.weapons.content.dbs.WhisStaffItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
+    public static final RegistrySupplier<Item> HAKAI_ORB = ITEMS.register("hakai_orb",
+            () -> new com.minhphuc.weapons.content.dbs.HakaiItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16)));
+    public static final RegistrySupplier<Item> WHIS_SPAWN_EGG = ITEMS.register("whis_spawn_egg",
+            () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.WHIS, 0x87123E, 0x46DCFA, new Item.Properties()));
+    public static final RegistrySupplier<Item> BEERUS_SPAWN_EGG = ITEMS.register("beerus_spawn_egg",
+            () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.BEERUS, 0x9470AC, 0x239BD7, new Item.Properties()));
+    public static final RegistrySupplier<Item> DAISHINKAN_SPAWN_EGG = ITEMS.register("daishinkan_spawn_egg",
+            () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.DAISHINKAN, 0x197D94, 0x46DCFA, new Item.Properties()));
+
     // ==========================================
     // MODULE: CARRERA'S GOLDEN GUN & MA ĐẠN (TENSURA LN)
     // ==========================================
@@ -757,6 +787,28 @@ public class ModItems {
                         output.accept(ZENO_ERASE_SKILL.get());
                         output.accept(ZENO_DESTRUCTION_SKILL.get());
                         output.accept(ZENO_SPAWN_EGG.get());
+
+                        // Hệ Sinh Thái Dragon Ball Super
+                        output.accept(DRAGON_RADAR.get());
+                        output.accept(WHIS_STAFF.get());
+                        output.accept(HAKAI_ORB.get());
+                        output.accept(WHIS_SPAWN_EGG.get());
+                        output.accept(BEERUS_SPAWN_EGG.get());
+                        output.accept(DAISHINKAN_SPAWN_EGG.get());
+                        output.accept(EARTH_DRAGON_BALL_1.get());
+                        output.accept(EARTH_DRAGON_BALL_2.get());
+                        output.accept(EARTH_DRAGON_BALL_3.get());
+                        output.accept(EARTH_DRAGON_BALL_4.get());
+                        output.accept(EARTH_DRAGON_BALL_5.get());
+                        output.accept(EARTH_DRAGON_BALL_6.get());
+                        output.accept(EARTH_DRAGON_BALL_7.get());
+                        output.accept(SUPER_DRAGON_BALL_1.get());
+                        output.accept(SUPER_DRAGON_BALL_2.get());
+                        output.accept(SUPER_DRAGON_BALL_3.get());
+                        output.accept(SUPER_DRAGON_BALL_4.get());
+                        output.accept(SUPER_DRAGON_BALL_5.get());
+                        output.accept(SUPER_DRAGON_BALL_6.get());
+                        output.accept(SUPER_DRAGON_BALL_7.get());
                     })
             ));
 

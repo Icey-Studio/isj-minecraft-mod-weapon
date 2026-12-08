@@ -37,6 +37,12 @@ public class ServerboundSageActionPacket {
     public static final int ACTION_FERTILIZE_CROPS = 26;
     public static final int ACTION_EVOLVE_VILLAGER_GUARDS = 27;
     public static final int ACTION_OPEN_ZENO_WISH = 28;
+    public static final int ACTION_DBS_GO_BEERUS = 29;
+    public static final int ACTION_DBS_GO_ZENO_WHIS = 30;
+    public static final int ACTION_DBS_GO_ZENO_BEERUS = 31;
+    public static final int ACTION_DBS_RETURN_EARTH = 32;
+    public static final int ACTION_DBS_ENTER_ZENO_THRONE = 33;
+    public static final int ACTION_DBS_EXIT_ZENO_THRONE = 34;
 
     private final int action;
 

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "weapons:item/super_dragon_ball_3"
+  }
+}

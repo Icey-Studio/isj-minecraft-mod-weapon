@@ -48,6 +48,33 @@ public class DivineWeaponEvents {
             com.minhphuc.weapons.content.darkgathering.DigitalLedDisplayHelper.tickLeds(level);
             com.minhphuc.weapons.content.darkgathering.SamuraiSpiritDisplayHelper.tickSpirits(level);
             com.minhphuc.weapons.content.zeno.ZenoEraseManager.tick(level);
+            com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.tickServer(level);
+        });
+
+        // Luật Cung Điện Toàn Vương: cấm đặt/phá block và dùng vật phẩm/skill
+        dev.architectury.event.events.common.BlockEvent.BREAK.register((level, pos, state, player, xp) -> {
+            if (com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.isZenoPalace(level)) {
+                player.displayClientMessage(Component.literal("§b[Đại Thiên Sứ] §cKhông được phép phá hủy kiến trúc trong Cung Điện Toàn Vương!"), true);
+                return EventResult.interruptFalse();
+            }
+            return EventResult.pass();
+        });
+        dev.architectury.event.events.common.BlockEvent.PLACE.register((level, pos, state, placer) -> {
+            if (com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.isZenoPalace(level)) {
+                if (placer instanceof Player p) {
+                    p.displayClientMessage(Component.literal("§b[Đại Thiên Sứ] §cKhông được phép đặt khối trong Cung Điện Toàn Vương!"), true);
+                }
+                return EventResult.interruptFalse();
+            }
+            return EventResult.pass();
+        });
+        InteractionEvent.RIGHT_CLICK_ITEM.register((player, hand) -> {
+            if (com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.isZenoPalace(player.level())
+                    && !(player.getItemInHand(hand).getItem() instanceof com.minhphuc.weapons.content.dbs.WhisStaffItem)) {
+                player.displayClientMessage(Component.literal("§b[Đại Thiên Sứ] §cKhông được phép dùng kỹ năng hay vật phẩm trong Cung Điện Toàn Vương!"), true);
+                return dev.architectury.event.CompoundEventResult.interruptFalse(player.getItemInHand(hand));
+            }
+            return dev.architectury.event.CompoundEventResult.pass();
         });
 
         // Dọn dẹp tàn ảnh khi thế giới dỡ bỏ để chống rò rỉ bộ nhớ
