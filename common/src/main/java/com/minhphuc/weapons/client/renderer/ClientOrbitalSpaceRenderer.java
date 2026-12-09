@@ -77,6 +77,69 @@ public final class ClientOrbitalSpaceRenderer {
     }
 
     /**
+     * Render bầu trời vũ trụ nhiều màu sắc (tinh vân tím/hồng/xanh ngọc) + Dải Ngân Hà + 650+ ngôi sao
+     * cho Cung Điện Toàn Vương và Hành Tinh Thần Hủy Diệt.
+     */
+    public static void renderAmbientSpaceSky(PoseStack matrices, Camera camera, float partialTick, boolean isZenoPalace) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Vec3 camPos = camera.getPosition();
+        float age = (mc.level.getGameTime() + partialTick) * 0.02f;
+
+        AtomicRenderer.ensureEnergyTexture();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        matrices.pushPose();
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = matrices.last().pose();
+            int domeSegs = 32;
+            int domeRings = 16;
+            double radius = 360.0;
+
+            for (int r = 0; r < domeRings; r++) {
+                double t1 = (double) r / domeRings * Math.PI;
+                double t2 = (double) (r + 1) / domeRings * Math.PI;
+                double sinT1 = Math.sin(t1), cosT1 = Math.cos(t1);
+                double sinT2 = Math.sin(t2), cosT2 = Math.cos(t2);
+
+                for (int s = 0; s < domeSegs; s++) {
+                    double p1 = (double) s / domeSegs * Math.PI * 2.0;
+                    double p2 = (double) (s + 1) / domeSegs * Math.PI * 2.0;
+
+                    Vec3 pA = new Vec3(radius * sinT1 * Math.cos(p1), radius * cosT1, radius * sinT1 * Math.sin(p1));
+                    Vec3 pB = new Vec3(radius * sinT1 * Math.cos(p2), radius * cosT1, radius * sinT1 * Math.sin(p2));
+                    Vec3 pC = new Vec3(radius * sinT2 * Math.cos(p2), radius * cosT2, radius * sinT2 * Math.sin(p2));
+                    Vec3 pD = new Vec3(radius * sinT2 * Math.cos(p1), radius * cosT2, radius * sinT2 * Math.sin(p1));
+
+                    // Tinh vân nhiều màu: xanh ngọc + tím + hồng phấn quanh chân trời
+                    float band = (float) Math.max(0.0, 1.0 - Math.abs(cosT1) * 1.4);
+                    int cr = isZenoPalace ? (int) (18 + band * 115 + Math.max(0, Math.sin(p1 * 2.0)) * 55) : (int) (14 + band * 85);
+                    int cg = isZenoPalace ? (int) (12 + band * 95 + Math.max(0, Math.cos(p1 * 3.0)) * 65) : (int) (10 + band * 45);
+                    int cb = isZenoPalace ? (int) (45 + band * 140) : (int) (36 + band * 120);
+                    addColoredQuad(mesh, mat, pA, pB, pC, pD, Math.min(255, cr), Math.min(255, cg), Math.min(255, cb), 255);
+                }
+            }
+            var built = mesh.build();
+            if (built != null) BufferUploader.drawWithShader(built);
+        } catch (Exception ignored) {
+        } finally {
+            matrices.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+
+        renderStarsAndSun(matrices, camPos, 1.0f, age);
+    }
+
+    /**
      * Render cảnh Trái Đất 3D siêu thực & Vũ Trụ bị làn sóng ánh sáng trắng-xanh của Zeno XÓA SỔ từ tâm.
      */
     public static void renderZenoUniverseErase(PoseStack matrices, Camera camera, float partialTick, Vec3 targetPos, float orbitalProgress) {
