@@ -44,9 +44,12 @@ public class DaishinkanModel extends EntityModel<DaishinkanEntity> {
                 .texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.offset(0.0F, -24.0F, 0.0F));
         head.addOrReplaceChild("hair", CubeListBuilder.create()
                 .texOffs(32, 0).addBox(-4.2F, -10.5F, -3.5F, 8.4F, 3.0F, 8.0F), PartPose.ZERO);
-        // Vòng hào quang dựng đứng sau đầu Đại Thiên Sứ
-        head.addOrReplaceChild("halo_back", CubeListBuilder.create()
-                .texOffs(0, 48).addBox(-6.0F, -11.0F, 4.5F, 12.0F, 12.0F, 1.0F), PartPose.ZERO);
+        // Vòng hào quang rỗng dựng đứng sau đầu Đại Thiên Sứ (4 cạnh khung rỗng)
+        PartDefinition halo = head.addOrReplaceChild("halo_back", CubeListBuilder.create(), PartPose.ZERO);
+        halo.addOrReplaceChild("hb_top", CubeListBuilder.create().texOffs(0, 48).addBox(-6.0F, -12.0F, 4.5F, 12.0F, 1.2F, 1.0F), PartPose.ZERO);
+        halo.addOrReplaceChild("hb_bot", CubeListBuilder.create().texOffs(0, 48).addBox(-6.0F, -1.2F, 4.5F, 12.0F, 1.2F, 1.0F), PartPose.ZERO);
+        halo.addOrReplaceChild("hb_r", CubeListBuilder.create().texOffs(0, 48).addBox(-6.0F, -10.8F, 4.5F, 1.2F, 9.6F, 1.0F), PartPose.ZERO);
+        halo.addOrReplaceChild("hb_l", CubeListBuilder.create().texOffs(0, 48).addBox(4.8F, -10.8F, 4.5F, 1.2F, 9.6F, 1.0F), PartPose.ZERO);
 
         root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(16, 16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F), PartPose.offset(0.0F, -24.0F, 0.0F));
@@ -55,9 +58,9 @@ public class DaishinkanModel extends EntityModel<DaishinkanEntity> {
         root.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(40, 16).addBox(0.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(4.0F, -24.0F, 0.0F));
         root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                .texOffs(0, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(-2.0F, -12.0F, 0.0F));
+                .texOffs(0, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(-2.0F, -12.0F, 0.0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(0, 16).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(2.0F, -12.0F, 0.0F));
+                .texOffs(0, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(2.0F, -12.0F, 0.0F));
 
         return LayerDefinition.create(mesh, 64, 64);
     }
