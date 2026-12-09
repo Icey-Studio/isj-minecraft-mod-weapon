@@ -235,8 +235,9 @@ public final class DragonBallDimensionManager {
     }
 
     public static void ensureBeerusPlanetBuilt(ServerLevel sl) {
-        if (!BUILT_DIMS.add(BEERUS_PLANET_KEY)) return;
-        if (!sl.getBlockState(new BlockPos(0, 79, 0)).isAir()) return;
+        if (!BUILT_DIMS.add(BEERUS_PLANET_KEY) && sl.getBlockState(new BlockPos(0, 88, 28)).is(Blocks.GOLD_BLOCK)) return;
+        boolean baseExists = !sl.getBlockState(new BlockPos(0, 79, 0)).isAir();
+        if (!baseExists) {
 
         // Đảo Hành Tinh Beerus rộng bán kính 42 block
         int r = 42;
@@ -297,11 +298,26 @@ public final class DragonBallDimensionManager {
                 sl.addFreshEntity(sb);
             }
         }
+        }
+        // Đền thờ Thần Hủy Diệt Beerus (tại x=0, z=28)
+        for (int tier = 0; tier < 8; tier++) {
+            int half = 8 - tier;
+            for (int dx = -half; dx <= half; dx++) {
+                for (int dz = 28 - half; dz <= 28 + half; dz++) {
+                    sl.setBlock(new BlockPos(dx, 80 + tier, dz),
+                            (tier == 7 || Math.abs(dx) == half || Math.abs(dz - 28) == half)
+                                    ? Blocks.PURPLE_CONCRETE.defaultBlockState()
+                                    : Blocks.CUT_SANDSTONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        sl.setBlock(new BlockPos(0, 88, 28), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
     }
 
     public static void ensureZenoPalaceBuilt(ServerLevel sl) {
-        if (!BUILT_DIMS.add(ZENO_PALACE_KEY)) return;
-        if (!sl.getBlockState(new BlockPos(0, 79, 0)).isAir()) return;
+        if (!BUILT_DIMS.add(ZENO_PALACE_KEY) && sl.getBlockState(new BlockPos(-16, 95, 510)).is(Blocks.QUARTZ_PILLAR)) return;
+        boolean baseExists = !sl.getBlockState(new BlockPos(0, 79, 0)).isAir();
+        if (!baseExists) {
 
         // Khu vực 1: Sân trước & Cổng Cung Điện hình chữ 全 (z = -24..30)
         for (int dx = -18; dx <= 18; dx++) {
@@ -380,6 +396,24 @@ public final class DragonBallDimensionManager {
             cosmicDragon.setCosmicAmbient(true, 0.0D, 510.0D);
             cosmicDragon.moveTo(155.0D, 105.0D, 510.0D, 0.0F, 0.0F);
             sl.addFreshEntity(cosmicDragon);
+        }
+        }
+        // Hàng cột cẩm thạch trắng-vàng cao vút bao quanh Phòng Ngai Vàng (chuẩn ảnh nguyên tác)
+        int[][] pillarCoords = {
+                {-16, 510}, {16, 510}, {-14, 496}, {14, 496}, {-14, 524}, {14, 524},
+                {-8, 488}, {8, 488}, {-8, 530}, {8, 530}
+        };
+        for (int[] p : pillarCoords) {
+            for (int y = 80; y <= 108; y++) {
+                boolean cap = (y <= 81 || y >= 107);
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (!cap && (Math.abs(dx) + Math.abs(dz) == 2)) continue;
+                        sl.setBlock(new BlockPos(p[0] + dx, y, p[1] + dz),
+                                cap ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.QUARTZ_PILLAR.defaultBlockState(), 2);
+                    }
+                }
+            }
         }
     }
 }
