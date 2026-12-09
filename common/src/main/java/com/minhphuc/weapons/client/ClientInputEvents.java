@@ -171,6 +171,18 @@ public class ClientInputEvents {
                 return;
             }
 
+            // Nếu đang nhắm vào các thực thể Dragon Ball Super (Zeno, Rồng Thần, Whis, Beerus, Daishinkan, Ngọc Rồng) -> Ưu tiên tương tác, KHÔNG tung skill Tensura
+            var picked = net.minecraft.client.Minecraft.getInstance().crosshairPickEntity;
+            if (picked instanceof com.minhphuc.weapons.entity.zeno.ZenoEntity
+                    || picked instanceof com.minhphuc.weapons.entity.dbs.ShenronEntity
+                    || picked instanceof com.minhphuc.weapons.entity.dbs.WhisEntity
+                    || picked instanceof com.minhphuc.weapons.entity.dbs.BeerusEntity
+                    || picked instanceof com.minhphuc.weapons.entity.dbs.DaishinkanEntity
+                    || picked instanceof com.minhphuc.weapons.entity.dbs.ZenoGuardEntity
+                    || picked instanceof com.minhphuc.weapons.entity.dbs.DragonBallEntity) {
+                return;
+            }
+
             // Nếu đang giữ Shift và nhắm vào Dân Làng / Thương Nhân -> Ưu tiên mở giao diện Trao Đổi (Trade GUI), không tung skill
             if (player.isShiftKeyDown() && net.minecraft.client.Minecraft.getInstance().crosshairPickEntity instanceof net.minecraft.world.entity.npc.AbstractVillager) {
                 return;
