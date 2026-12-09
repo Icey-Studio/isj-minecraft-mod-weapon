@@ -151,37 +151,43 @@ public class ShenronModel extends EntityModel<ShenronEntity> {
 
     @Override
     public void setupAnim(ShenronEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        float bob = Mth.sin(ageInTicks * 0.06F) * 1.4F;
-        this.head.y = -58.0F + bob;
-        this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F) * 0.35F;
-        this.head.xRot = 0.08F + Mth.sin(ageInTicks * 0.05F) * 0.06F;
-        this.jaw.xRot = 0.25F + Mth.sin(ageInTicks * 0.08F) * 0.10F;
+        float bob = Mth.sin(ageInTicks * 0.05F) * 1.2F;
+        // Đầu rồng vươn cao, hơi cúi nhìn xuống người triệu hồi uy nghi
+        this.head.x = 0.0F;
+        this.head.y = -72.0F + bob;
+        this.head.z = -14.0F;
+        this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F) * 0.3F;
+        this.head.xRot = 0.28F + Mth.sin(ageInTicks * 0.04F) * 0.05F;
+        this.jaw.xRot = 0.26F + Mth.sin(ageInTicks * 0.07F) * 0.08F;
 
         // Râu uốn lượn mềm mại
-        this.whiskerR1.yRot = 0.45F + Mth.sin(ageInTicks * 0.09F) * 0.18F;
-        this.whiskerR2.yRot = -0.55F + Mth.cos(ageInTicks * 0.09F) * 0.22F;
-        this.whiskerL1.yRot = -0.45F - Mth.sin(ageInTicks * 0.09F) * 0.18F;
-        this.whiskerL2.yRot = 0.55F - Mth.cos(ageInTicks * 0.09F) * 0.22F;
+        this.whiskerR1.yRot = 0.45F + Mth.sin(ageInTicks * 0.08F) * 0.18F;
+        this.whiskerR2.yRot = -0.55F + Mth.cos(ageInTicks * 0.08F) * 0.22F;
+        this.whiskerL1.yRot = -0.45F - Mth.sin(ageInTicks * 0.08F) * 0.18F;
+        this.whiskerL2.yRot = 0.55F - Mth.cos(ageInTicks * 0.08F) * 0.22F;
 
-        // Tạo dáng cuộn vòng chữ S khổng lồ: cổ vươn thẳng rồi cuộn vòng tròn rộng ở phần thân dưới
+        // Dáng chữ S khổng lồ: Đuôi mọc lên từ cột sáng vàng dưới đất (y=20 -> y=-80)
         for (int i = 0; i < this.segments.size(); i++) {
             ModelPart seg = this.segments.get(i);
-            float t = (float) i / (float) (SEGMENT_COUNT - 1);
-            float wave = ageInTicks * 0.05F - i * 0.32F;
-            if (i < 6) {
-                // Cổ vươn từ đầu xuống ngực
-                seg.x = Mth.sin(wave) * (1.2F + i * 0.4F);
-                seg.y = -51.0F + i * 4.5F + bob * 0.7F;
-                seg.z = i * 1.6F;
-                seg.yRot = Mth.sin(wave) * 0.15F;
+            float t = (float) i / (float) (SEGMENT_COUNT - 1); // 0 = cổ sát đầu, 1 = chóp đuôi dưới đất
+            float sway = Mth.sin(ageInTicks * 0.045F - i * 0.28F) * 1.1F;
+
+            // Vòm cổ uốn lên cao rồi vòng chữ S rộng dần xuống đất
+            if (i < 5) {
+                float u = i / 4.0F;
+                seg.x = -u * 7.0F + sway * 0.4F;
+                seg.y = -70.0F - Mth.sin(u * (float) Math.PI * 0.7F) * 14.0F + bob * 0.6F;
+                seg.z = -10.0F + u * 12.0F;
+                seg.yRot = -0.35F * u;
             } else {
-                // Thân dưới cuộn vòng xoắn ốc rộng bề thế
-                float coilAngle = (i - 5) * 0.48F + Mth.sin(ageInTicks * 0.03F) * 0.15F;
-                float coilRadius = 12.0F + Mth.sin((t - 0.25F) * (float) Math.PI) * 8.0F;
-                seg.x = Mth.sin(coilAngle) * coilRadius;
-                seg.z = 8.0F + Mth.cos(coilAngle) * coilRadius * 0.75F;
-                seg.y = -26.0F + (i - 6) * 2.2F + Mth.sin(wave) * 1.2F;
-                seg.yRot = coilAngle;
+                float u = (i - 5) / (float) (SEGMENT_COUNT - 6); // 0..1 từ vai xuống đuôi
+                // 2 vòng uốn chữ S rộng (trái -> phải -> thu về tâm cột sáng)
+                float sCurve = Mth.sin(u * (float) Math.PI * 1.65F + 0.6F);
+                float envelope = 1.0F - u * 0.85F;
+                seg.x = sCurve * 24.0F * envelope + sway;
+                seg.z = 2.0F + Mth.cos(u * (float) Math.PI * 1.4F) * 10.0F * envelope;
+                seg.y = -76.0F + u * 94.0F; // Kéo dài từ -76 xuống +18 (sát mặt đất)
+                seg.yRot = sCurve * 1.1F;
             }
         }
     }

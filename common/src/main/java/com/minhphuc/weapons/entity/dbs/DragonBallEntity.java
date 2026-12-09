@@ -172,7 +172,7 @@ public class DragonBallEntity extends Entity {
 
         ShenronEntity dragon = ModEntities.SHENRON.get().create(sl);
         if (dragon != null) {
-            dragon.moveTo(cx, cy + (isSuper ? 6.0D : 2.5D), cz, summoner.getYRot() + 180.0F, 0.0F);
+            dragon.moveTo(cx, cy, cz, summoner.getYRot() + 180.0F, 0.0F);
             dragon.setSuperShenron(isSuper);
             dragon.setOwnerUuid(summoner.getUUID());
             dragon.setWishesLeft(isSuper ? 2 : 1);

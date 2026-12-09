@@ -73,7 +73,7 @@ public class DragonBallItem extends Item {
             Vec3 pos = sp.position().add(look.scale(isSuper ? 8.0D : 5.0D));
             ShenronEntity dragon = ModEntities.SHENRON.get().create(sl);
             if (dragon != null) {
-                dragon.moveTo(pos.x, sp.getY() + (isSuper ? 6.0D : 2.5D), pos.z, sp.getYRot() + 180.0F, 0.0F);
+                dragon.moveTo(pos.x, sp.getY(), pos.z, sp.getYRot() + 180.0F, 0.0F);
                 dragon.setSuperShenron(isSuper);
                 dragon.setOwnerUuid(sp.getUUID());
                 dragon.setWishesLeft(isSuper ? 2 : 1);
