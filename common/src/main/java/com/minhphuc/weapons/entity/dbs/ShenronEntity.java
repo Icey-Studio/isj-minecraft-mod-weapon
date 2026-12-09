@@ -1,8 +1,10 @@
 package com.minhphuc.weapons.entity.dbs;
 
 import com.minhphuc.weapons.content.dbs.DragonWishCatalog;
+import com.minhphuc.weapons.content.tensura.SageManager;
 import com.minhphuc.weapons.network.ClientboundOpenDragonWishPacket;
 import com.minhphuc.weapons.network.ModMessages;
+import com.minhphuc.weapons.network.ServerboundSageActionPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -47,6 +49,7 @@ public class ShenronEntity extends Mob {
     private double orbitAngle = 0.0D;
     private double orbitCenterX = 0.0D;
     private double orbitCenterZ = 500.0D;
+    private int wishPromptCooldown = 15;
 
     public ShenronEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
@@ -125,6 +128,25 @@ public class ShenronEntity extends Mob {
         if (this.tickCount > 3600) {
             // Tự biến mất sau 3 phút nếu không ai ước
             vanishIntoLight();
+            return;
+        }
+
+        // Tự động nhắc qua Raphael [Y]/[N] để mở bảng điều ước Rồng Thần ngay lập tức (hoặc mỗi 15 giây)
+        if (this.getWishesLeft() > 0 && this.getOwnerUuid().isPresent() && this.level() instanceof ServerLevel sl) {
+            this.wishPromptCooldown--;
+            if (this.wishPromptCooldown <= 0) {
+                this.wishPromptCooldown = 300; // 15 giây
+                var owner = sl.getServer().getPlayerList().getPlayer(this.getOwnerUuid().get());
+                if (owner != null && owner.level() == sl && owner.distanceToSqr(this) <= 40.0D * 40.0D
+                        && owner.containerMenu == owner.inventoryMenu) {
+                    SageManager.sendCornerAlert(
+                            owner,
+                            (isSuperShenron() ? "Siêu Rồng Thần" : "Rồng Thần Shenron") + " đang chờ ban điều ước (" + getWishesLeft() + "). Mở bảng điều ước?",
+                            isSuperShenron() ? 0xFFFFD43B : 0xFF22C55E,
+                            7000, true, ServerboundSageActionPacket.ACTION_DBS_OPEN_SHENRON_WISH
+                    );
+                }
+            }
         }
     }
 

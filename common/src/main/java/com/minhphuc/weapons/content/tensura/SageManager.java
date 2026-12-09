@@ -626,6 +626,19 @@ public final class SageManager {
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.enterZenoThroneRoom(sp);
             case ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE ->
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.exitZenoThroneToCourtyard(sp);
+            case ServerboundSageActionPacket.ACTION_DBS_OPEN_SHENRON_WISH -> {
+                var dragons = sl.getEntitiesOfClass(com.minhphuc.weapons.entity.dbs.ShenronEntity.class,
+                        sp.getBoundingBox().inflate(48.0D),
+                        d -> d.isAlive() && !d.isCosmicAmbient() && d.getWishesLeft() > 0
+                                && (d.getOwnerUuid().isEmpty() || d.getOwnerUuid().get().equals(sp.getUUID())));
+                if (!dragons.isEmpty()) {
+                    var dragon = dragons.get(0);
+                    ModMessages.sendToPlayer(new com.minhphuc.weapons.network.ClientboundOpenDragonWishPacket(
+                            dragon.getId(), dragon.isSuperShenron(), dragon.getWishesLeft()), sp);
+                } else {
+                    sendCornerAlert(sp, "Không tìm thấy Rồng Thần ở gần để nêu điều ước!", 0xFFFF5555, 3500, false);
+                }
+            }
             case ServerboundSageActionPacket.ACTION_TOGGLE_AUTO_BATTLE -> {
                 if (PrimordialArmorItem.isWearingAnyNoirArmor(sp)) {
                     PrimordialArmorItem.toggleNoirClaws(sp);
