@@ -20,21 +20,36 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mô hình Rồng Thần phương Đông (Shenron / Siêu Rồng Thần) nhiều đốt uốn lượn 3D, có sừng hươu, râu dài và 4 chi vuốt.
+ * Mô hình 3D Rồng Thần phương Đông (Shenron / Siêu Rồng Thần) chuẩn nguyên tác:
+ * - Đầu rồng mõm dài, hàm dưới há miệng lộ răng nanh trắng sắc nhọn, mắt đỏ rực.
+ * - Sừng hươu phân nhánh, bờm gai hai bên má & đỉnh đầu, râu dài uốn lượn 3 khúc.
+ * - Thân 22 đốt cuộn vòng chữ S rộng bề thế (lưng vảy xanh/vàng + bụng kem viền đỏ) và 4 chi vuốt sắc.
  */
 public class ShenronModel extends EntityModel<ShenronEntity> {
 
     public static final ModelLayerLocation LAYER_LOCATION =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(WeaponsMod.MOD_ID, "shenron"), "main");
 
+    private static final int SEGMENT_COUNT = 22;
+
     private final ModelPart root;
     private final ModelPart head;
-    private final List<ModelPart> segments = new ArrayList<>();
+    private final ModelPart jaw;
+    private final ModelPart whiskerR1;
+    private final ModelPart whiskerR2;
+    private final ModelPart whiskerL1;
+    private final ModelPart whiskerL2;
+    private final List<ModelPart> segments = new ArrayList<>(SEGMENT_COUNT);
 
     public ShenronModel(ModelPart root) {
         this.root = root.getChild("root");
         this.head = this.root.getChild("head");
-        for (int i = 0; i < 10; i++) {
+        this.jaw = this.head.getChild("jaw");
+        this.whiskerR1 = this.head.getChild("whisker_r1");
+        this.whiskerR2 = this.whiskerR1.getChild("whisker_r2");
+        this.whiskerL1 = this.head.getChild("whisker_l1");
+        this.whiskerL2 = this.whiskerL1.getChild("whisker_l2");
+        for (int i = 0; i < SEGMENT_COUNT; i++) {
             this.segments.add(this.root.getChild("seg_" + i));
         }
     }
@@ -44,35 +59,90 @@ public class ShenronModel extends EntityModel<ShenronEntity> {
         PartDefinition partDef = mesh.getRoot();
         PartDefinition root = partDef.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
 
+        // === ĐẦU RỒNG ===
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(-4.5F, -5.0F, -8.0F, 9.0F, 8.0F, 10.0F, new CubeDeformation(0.0F))
-                        .texOffs(0, 16).addBox(-3.5F, -2.5F, -13.0F, 7.0F, 5.0F, 6.0F, new CubeDeformation(0.0F)),
-                PartPose.offset(0.0F, -48.0F, 0.0F));
+                        // Hộp sọ chính
+                        .texOffs(0, 0).addBox(-6.0F, -6.0F, -9.0F, 12.0F, 8.0F, 11.0F, new CubeDeformation(0.0F))
+                        // Mõm trên dài
+                        .texOffs(0, 0).addBox(-4.5F, -3.5F, -17.0F, 9.0F, 5.0F, 9.0F, new CubeDeformation(0.0F))
+                        // Chân mày gồ uy nghiêm
+                        .texOffs(48, 0).addBox(-6.2F, -6.5F, -9.5F, 4.5F, 2.0F, 5.0F, new CubeDeformation(0.0F))
+                        .texOffs(48, 0).addBox(1.7F, -6.5F, -9.5F, 4.5F, 2.0F, 5.0F, new CubeDeformation(0.0F))
+                        // Mắt đỏ phát sáng
+                        .texOffs(0, 32).addBox(-5.8F, -4.5F, -9.4F, 3.0F, 2.5F, 1.0F, new CubeDeformation(0.0F))
+                        .texOffs(0, 32).addBox(2.8F, -4.5F, -9.4F, 3.0F, 2.5F, 1.0F, new CubeDeformation(0.0F))
+                        // Răng hàm trên
+                        .texOffs(8, 32).addBox(-4.0F, 1.2F, -16.6F, 8.0F, 2.0F, 7.0F, new CubeDeformation(0.0F)),
+                PartPose.offset(0.0F, -58.0F, -3.0F));
 
-        // Sừng hươu & râu dài
-        head.addOrReplaceChild("antler_r", CubeListBuilder.create()
-                        .texOffs(32, 0).addBox(-1.0F, -9.0F, -1.0F, 2.0F, 9.0F, 2.0F),
-                PartPose.offsetAndRotation(-3.5F, -5.0F, -2.0F, -0.3F, 0.0F, -0.25F));
-        head.addOrReplaceChild("antler_l", CubeListBuilder.create()
-                        .texOffs(32, 0).addBox(-1.0F, -9.0F, -1.0F, 2.0F, 9.0F, 2.0F),
-                PartPose.offsetAndRotation(3.5F, -5.0F, -2.0F, -0.3F, 0.0F, 0.25F));
-        head.addOrReplaceChild("whisker_r", CubeListBuilder.create()
-                        .texOffs(48, 0).addBox(-9.0F, -0.5F, -0.5F, 9.0F, 1.0F, 1.0F),
-                PartPose.offsetAndRotation(-3.5F, -0.5F, -11.0F, 0.0F, 0.35F, 0.15F));
-        head.addOrReplaceChild("whisker_l", CubeListBuilder.create()
-                        .texOffs(48, 0).addBox(0.0F, -0.5F, -0.5F, 9.0F, 1.0F, 1.0F),
-                PartPose.offsetAndRotation(3.5F, -0.5F, -11.0F, 0.0F, -0.35F, -0.15F));
+        // Hàm dưới há mở lộ răng nanh
+        head.addOrReplaceChild("jaw", CubeListBuilder.create()
+                        .texOffs(0, 40).addBox(-4.0F, 0.0F, -13.0F, 8.0F, 3.0F, 12.0F, new CubeDeformation(0.0F))
+                        .texOffs(8, 32).addBox(-3.5F, -1.8F, -12.6F, 7.0F, 2.0F, 6.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(0.0F, 2.5F, -3.5F, 0.32F, 0.0F, 0.0F));
 
-        for (int i = 0; i < 10; i++) {
-            float y = -40.0F + i * 4.5F;
+        // Bờm gai hai bên má & đỉnh đầu
+        head.addOrReplaceChild("mane_top", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(-2.0F, -11.0F, -4.0F, 4.0F, 6.0F, 7.0F), PartPose.offsetAndRotation(0.0F, -1.0F, 0.0F, -0.3F, 0.0F, 0.0F));
+        head.addOrReplaceChild("mane_r", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(-5.0F, -3.0F, -2.0F, 5.0F, 6.0F, 5.0F), PartPose.offsetAndRotation(-6.0F, -1.5F, -1.0F, 0.0F, -0.35F, -0.25F));
+        head.addOrReplaceChild("mane_l", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(0.0F, -3.0F, -2.0F, 5.0F, 6.0F, 5.0F), PartPose.offsetAndRotation(6.0F, -1.5F, -1.0F, 0.0F, 0.35F, 0.25F));
+
+        // Sừng hươu phân nhánh (phải & trái)
+        PartDefinition antR = head.addOrReplaceChild("antler_r", CubeListBuilder.create()
+                .texOffs(32, 0).addBox(-1.2F, -13.0F, -1.2F, 2.4F, 13.0F, 2.4F),
+                PartPose.offsetAndRotation(-4.0F, -6.0F, -2.0F, -0.35F, 0.0F, -0.28F));
+        antR.addOrReplaceChild("antler_r_branch", CubeListBuilder.create()
+                .texOffs(32, 0).addBox(-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F),
+                PartPose.offsetAndRotation(0.0F, -6.5F, 0.0F, 0.55F, 0.0F, -0.55F));
+
+        PartDefinition antL = head.addOrReplaceChild("antler_l", CubeListBuilder.create()
+                .texOffs(32, 0).addBox(-1.2F, -13.0F, -1.2F, 2.4F, 13.0F, 2.4F),
+                PartPose.offsetAndRotation(4.0F, -6.0F, -2.0F, -0.35F, 0.0F, 0.28F));
+        antL.addOrReplaceChild("antler_l_branch", CubeListBuilder.create()
+                .texOffs(32, 0).addBox(-1.0F, -6.0F, -1.0F, 2.0F, 6.0F, 2.0F),
+                PartPose.offsetAndRotation(0.0F, -6.5F, 0.0F, 0.55F, 0.0F, 0.55F));
+
+        // Râu rồng dài uốn lượn 2 khúc
+        PartDefinition wR1 = head.addOrReplaceChild("whisker_r1", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(-10.0F, -0.8F, -0.8F, 10.0F, 1.6F, 1.6F),
+                PartPose.offsetAndRotation(-4.5F, 0.0F, -15.5F, 0.0F, 0.45F, 0.2F));
+        wR1.addOrReplaceChild("whisker_r2", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(-10.0F, -0.6F, -0.6F, 10.0F, 1.2F, 1.2F),
+                PartPose.offsetAndRotation(-9.5F, 0.0F, 0.0F, 0.0F, -0.55F, -0.35F));
+
+        PartDefinition wL1 = head.addOrReplaceChild("whisker_l1", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(0.0F, -0.8F, -0.8F, 10.0F, 1.6F, 1.6F),
+                PartPose.offsetAndRotation(4.5F, 0.0F, -15.5F, 0.0F, -0.45F, -0.2F));
+        wL1.addOrReplaceChild("whisker_l2", CubeListBuilder.create()
+                .texOffs(48, 0).addBox(0.0F, -0.6F, -0.6F, 10.0F, 1.2F, 1.2F),
+                PartPose.offsetAndRotation(9.5F, 0.0F, 0.0F, 0.0F, 0.55F, 0.35F));
+
+        // === 22 ĐỐT THÂN CUỘN VÒNG CHỮ S ===
+        for (int i = 0; i < SEGMENT_COUNT; i++) {
+            float taper = i >= 15 ? Math.max(0.45F, 1.0F - (i - 14) * 0.08F) : 1.0F;
+            float w = 5.0F * taper;
             PartDefinition seg = root.addOrReplaceChild("seg_" + i, CubeListBuilder.create()
-                            .texOffs(0, 16).addBox(-4.0F, -3.5F, -4.0F, 8.0F, 7.0F, 8.0F, new CubeDeformation(0.0F)),
-                    PartPose.offset(0.0F, y, 0.0F));
-            if (i == 2 || i == 7) {
-                seg.addOrReplaceChild("limb_r", CubeListBuilder.create()
-                        .texOffs(48, 0).addBox(-6.0F, 0.0F, -1.5F, 6.0F, 3.0F, 3.0F), PartPose.offset(-4.0F, 0.0F, 0.0F));
-                seg.addOrReplaceChild("limb_l", CubeListBuilder.create()
-                        .texOffs(48, 0).addBox(0.0F, 0.0F, -1.5F, 6.0F, 3.0F, 3.0F), PartPose.offset(4.0F, 0.0F, 0.0F));
+                            // Lưng vảy
+                            .texOffs(0, 0).addBox(-w, -w * 0.85F, -3.5F, w * 2.0F, w * 1.4F, 7.0F)
+                            // Bụng kem viền đỏ
+                            .texOffs(0, 40).addBox(-w * 0.85F, w * 0.3F, -3.6F, w * 1.7F, w * 0.65F, 7.2F),
+                    PartPose.offset(0.0F, -52.0F, 0.0F));
+
+            // 4 chi cơ bắp với vuốt trắng sắc nhọn
+            if (i == 4 || i == 13) {
+                PartDefinition armR = seg.addOrReplaceChild("limb_r", CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(-7.0F, -1.5F, -2.0F, 7.0F, 3.5F, 4.0F),
+                        PartPose.offsetAndRotation(-w, 0.0F, 0.0F, 0.3F, -0.3F, -0.4F));
+                armR.addOrReplaceChild("claws_r", CubeListBuilder.create()
+                        .texOffs(48, 16).addBox(-3.0F, -1.0F, -2.0F, 3.0F, 2.0F, 4.0F), PartPose.offset(-7.0F, 0.5F, 0.0F));
+
+                PartDefinition armL = seg.addOrReplaceChild("limb_l", CubeListBuilder.create()
+                        .texOffs(0, 0).addBox(0.0F, -1.5F, -2.0F, 7.0F, 3.5F, 4.0F),
+                        PartPose.offsetAndRotation(w, 0.0F, 0.0F, 0.3F, 0.3F, 0.4F));
+                armL.addOrReplaceChild("claws_l", CubeListBuilder.create()
+                        .texOffs(48, 16).addBox(0.0F, -1.0F, -2.0F, 3.0F, 2.0F, 4.0F), PartPose.offset(7.0F, 0.5F, 0.0F));
             }
         }
 
@@ -81,15 +151,38 @@ public class ShenronModel extends EntityModel<ShenronEntity> {
 
     @Override
     public void setupAnim(ShenronEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F) * 0.5F;
-        this.head.xRot = Mth.sin(ageInTicks * 0.05F) * 0.08F;
+        float bob = Mth.sin(ageInTicks * 0.06F) * 1.4F;
+        this.head.y = -58.0F + bob;
+        this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F) * 0.35F;
+        this.head.xRot = 0.08F + Mth.sin(ageInTicks * 0.05F) * 0.06F;
+        this.jaw.xRot = 0.25F + Mth.sin(ageInTicks * 0.08F) * 0.10F;
 
+        // Râu uốn lượn mềm mại
+        this.whiskerR1.yRot = 0.45F + Mth.sin(ageInTicks * 0.09F) * 0.18F;
+        this.whiskerR2.yRot = -0.55F + Mth.cos(ageInTicks * 0.09F) * 0.22F;
+        this.whiskerL1.yRot = -0.45F - Mth.sin(ageInTicks * 0.09F) * 0.18F;
+        this.whiskerL2.yRot = 0.55F - Mth.cos(ageInTicks * 0.09F) * 0.22F;
+
+        // Tạo dáng cuộn vòng chữ S khổng lồ: cổ vươn thẳng rồi cuộn vòng tròn rộng ở phần thân dưới
         for (int i = 0; i < this.segments.size(); i++) {
             ModelPart seg = this.segments.get(i);
-            float phase = ageInTicks * 0.08F - i * 0.65F;
-            seg.x = Mth.sin(phase) * (3.5F + i * 0.7F);
-            seg.z = Mth.cos(phase) * (3.5F + i * 0.7F);
-            seg.yRot = phase;
+            float t = (float) i / (float) (SEGMENT_COUNT - 1);
+            float wave = ageInTicks * 0.05F - i * 0.32F;
+            if (i < 6) {
+                // Cổ vươn từ đầu xuống ngực
+                seg.x = Mth.sin(wave) * (1.2F + i * 0.4F);
+                seg.y = -51.0F + i * 4.5F + bob * 0.7F;
+                seg.z = i * 1.6F;
+                seg.yRot = Mth.sin(wave) * 0.15F;
+            } else {
+                // Thân dưới cuộn vòng xoắn ốc rộng bề thế
+                float coilAngle = (i - 5) * 0.48F + Mth.sin(ageInTicks * 0.03F) * 0.15F;
+                float coilRadius = 12.0F + Mth.sin((t - 0.25F) * (float) Math.PI) * 8.0F;
+                seg.x = Mth.sin(coilAngle) * coilRadius;
+                seg.z = 8.0F + Mth.cos(coilAngle) * coilRadius * 0.75F;
+                seg.y = -26.0F + (i - 6) * 2.2F + Mth.sin(wave) * 1.2F;
+                seg.yRot = coilAngle;
+            }
         }
     }
 

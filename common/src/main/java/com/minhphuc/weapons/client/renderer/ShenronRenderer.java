@@ -28,7 +28,7 @@ public class ShenronRenderer extends MobRenderer<ShenronEntity, ShenronModel> {
 
     @Override
     protected void scale(ShenronEntity entity, PoseStack poseStack, float partialTickTime) {
-        float s = entity.isCosmicAmbient() ? 10.5F : (entity.isSuperShenron() ? 5.2F : 2.1F);
+        float s = entity.isCosmicAmbient() ? 7.5F : (entity.isSuperShenron() ? 3.5F : 1.55F);
         poseStack.scale(s, s, s);
     }
 
