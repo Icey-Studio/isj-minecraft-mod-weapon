@@ -135,6 +135,10 @@ public final class ClientDbsTravelRenderer {
                 }
             }
 
+            if (isZenoPalace) {
+                renderCosmicSuperShenron(mesh, mat, time);
+            }
+
             var built = mesh.build();
             if (built != null) {
                 BufferUploader.drawWithShader(built);
@@ -146,6 +150,122 @@ public final class ClientDbsTravelRenderer {
             RenderSystem.depthMask(true);
             RenderSystem.disableBlend();
         }
+    }
+
+    /**
+     * Vẽ Siêu Rồng Thần Vàng (Super Shenron) khổng lồ bay lượn uốn lượn trên bầu trời Cung Điện Zeno.
+     * Vẽ trực tiếp bằng skybox OpenGL ở tầm ~85m để luôn nhìn thấy rõ từ mọi vị trí mà không gây lag entity/chunk.
+     */
+    private static void renderCosmicSuperShenron(BufferBuilder mesh, Matrix4f mat, float time) {
+        float orbitRadius = 84.0F;
+        float baseY = 36.0F;
+        float orbitAngle = time * 0.0028F;
+
+        int segments = 24;
+        float headX = 0.0F, headY = baseY, headZ = 0.0F;
+
+        for (int i = 0; i < segments; i++) {
+            float segAng = orbitAngle - i * 0.072F;
+            float radialWave = Mth.sin(i * 0.45F + time * 0.018F) * 10.5F;
+            float r = orbitRadius + radialWave;
+            float sx = Mth.cos(segAng) * r;
+            float sz = Mth.sin(segAng) * r;
+            float sy = baseY + Mth.cos(i * 0.36F + time * 0.018F) * 14.0F - i * 0.35F;
+
+            if (i == 0) {
+                headX = sx;
+                headY = sy;
+                headZ = sz;
+            }
+
+            float taper = 1.0F - (i / (float) segments) * 0.72F;
+            float segSize = 4.6F * taper;
+
+            // Thân vảy vàng rực chủ đạo
+            drawShadedBox(mesh, mat, sx, sy, sz, segSize, segSize * 0.92F, segSize, 255, 202, 34, 248);
+            // Bụng kem vàng nhạt đặc trưng của Rồng Thần
+            drawShadedBox(mesh, mat, sx, sy - segSize * 0.65F, sz, segSize * 0.85F, segSize * 0.45F, segSize * 0.85F, 255, 238, 165, 248);
+            // Sống lưng gai đỏ thẫm
+            if (i % 2 == 0) {
+                drawShadedBox(mesh, mat, sx, sy + segSize * 0.85F, sz, segSize * 0.35F, segSize * 0.42F, segSize * 0.35F, 215, 45, 35, 248);
+            }
+        }
+
+        // Hướng tiếp tuyến phía trước của đầu rồng
+        float tx = -Mth.sin(orbitAngle);
+        float tz = Mth.cos(orbitAngle);
+        float nx = Mth.cos(orbitAngle);
+        float nz = Mth.sin(orbitAngle);
+
+        // Đầu Siêu Rồng Thần Vàng khổng lồ
+        drawShadedBox(mesh, mat, headX, headY + 0.8F, headZ, 5.8F, 5.0F, 5.8F, 255, 208, 38, 252);
+        // Mõm rồng vươn về phía trước
+        float snoutX = headX + tx * 5.2F;
+        float snoutZ = headZ + tz * 5.2F;
+        drawShadedBox(mesh, mat, snoutX, headY - 0.3F, snoutZ, 4.2F, 3.4F, 4.2F, 255, 218, 60, 252);
+
+        // Hai mắt đỏ rực uy nghiêm
+        drawShadedBox(mesh, mat, headX + tx * 3.8F + nx * 3.6F, headY + 1.8F, headZ + tz * 3.8F + nz * 3.6F, 1.3F, 1.1F, 1.3F, 255, 30, 30, 255);
+        drawShadedBox(mesh, mat, headX + tx * 3.8F - nx * 3.6F, headY + 1.8F, headZ + tz * 3.8F - nz * 3.6F, 1.3F, 1.1F, 1.3F, 255, 30, 30, 255);
+
+        // Cặp sừng hươu vàng đồng vươn cao
+        drawShadedBox(mesh, mat, headX - tx * 1.0F + nx * 3.2F, headY + 7.2F, headZ - tz * 1.0F + nz * 3.2F, 1.1F, 4.2F, 1.1F, 195, 132, 42, 252);
+        drawShadedBox(mesh, mat, headX - tx * 1.0F - nx * 3.2F, headY + 7.2F, headZ - tz * 1.0F - nz * 3.2F, 1.1F, 4.2F, 1.1F, 195, 132, 42, 252);
+
+        // Hai râu rồng dài bay lượn hai bên mõm
+        for (int w = 1; w <= 4; w++) {
+            float waveY = Mth.sin(time * 0.05F + w * 0.8F) * 1.2F;
+            float spread = 4.0F + w * 2.6F;
+            drawShadedBox(mesh, mat, snoutX + nx * spread, headY - 0.5F + waveY, snoutZ + nz * spread, 1.4F, 0.7F, 1.4F, 255, 232, 95, 245);
+            drawShadedBox(mesh, mat, snoutX - nx * spread, headY - 0.5F - waveY, snoutZ - nz * spread, 1.4F, 0.7F, 1.4F, 255, 232, 95, 245);
+        }
+    }
+
+    private static void drawShadedBox(BufferBuilder mesh, Matrix4f mat,
+                                      float cx, float cy, float cz,
+                                      float rx, float ry, float rz,
+                                      int baseR, int baseG, int baseB, int alpha) {
+        float x0 = cx - rx, x1 = cx + rx;
+        float y0 = cy - ry, y1 = cy + ry;
+        float z0 = cz - rz, z1 = cz + rz;
+
+        // Top (+Y)
+        int topR = Math.min(255, (int) (baseR * 1.0F)), topG = Math.min(255, (int) (baseG * 1.0F)), topB = Math.min(255, (int) (baseB * 1.0F));
+        mesh.addVertex(mat, x0, y1, z0).setColor(topR, topG, topB, alpha);
+        mesh.addVertex(mat, x0, y1, z1).setColor(topR, topG, topB, alpha);
+        mesh.addVertex(mat, x1, y1, z1).setColor(topR, topG, topB, alpha);
+        mesh.addVertex(mat, x1, y1, z0).setColor(topR, topG, topB, alpha);
+
+        // Bottom (-Y)
+        int botR = (int) (baseR * 0.55F), botG = (int) (baseG * 0.55F), botB = (int) (baseB * 0.55F);
+        mesh.addVertex(mat, x0, y0, z1).setColor(botR, botG, botB, alpha);
+        mesh.addVertex(mat, x0, y0, z0).setColor(botR, botG, botB, alpha);
+        mesh.addVertex(mat, x1, y0, z0).setColor(botR, botG, botB, alpha);
+        mesh.addVertex(mat, x1, y0, z1).setColor(botR, botG, botB, alpha);
+
+        // North/South (+/-Z)
+        int nsR = (int) (baseR * 0.82F), nsG = (int) (baseG * 0.82F), nsB = (int) (baseB * 0.82F);
+        mesh.addVertex(mat, x0, y0, z1).setColor(nsR, nsG, nsB, alpha);
+        mesh.addVertex(mat, x1, y0, z1).setColor(nsR, nsG, nsB, alpha);
+        mesh.addVertex(mat, x1, y1, z1).setColor(nsR, nsG, nsB, alpha);
+        mesh.addVertex(mat, x0, y1, z1).setColor(nsR, nsG, nsB, alpha);
+
+        mesh.addVertex(mat, x1, y0, z0).setColor(nsR, nsG, nsB, alpha);
+        mesh.addVertex(mat, x0, y0, z0).setColor(nsR, nsG, nsB, alpha);
+        mesh.addVertex(mat, x0, y1, z0).setColor(nsR, nsG, nsB, alpha);
+        mesh.addVertex(mat, x1, y1, z0).setColor(nsR, nsG, nsB, alpha);
+
+        // East/West (+/-X)
+        int ewR = (int) (baseR * 0.70F), ewG = (int) (baseG * 0.70F), ewB = (int) (baseB * 0.70F);
+        mesh.addVertex(mat, x1, y0, z1).setColor(ewR, ewG, ewB, alpha);
+        mesh.addVertex(mat, x1, y0, z0).setColor(ewR, ewG, ewB, alpha);
+        mesh.addVertex(mat, x1, y1, z0).setColor(ewR, ewG, ewB, alpha);
+        mesh.addVertex(mat, x1, y1, z1).setColor(ewR, ewG, ewB, alpha);
+
+        mesh.addVertex(mat, x0, y0, z0).setColor(ewR, ewG, ewB, alpha);
+        mesh.addVertex(mat, x0, y0, z1).setColor(ewR, ewG, ewB, alpha);
+        mesh.addVertex(mat, x0, y1, z1).setColor(ewR, ewG, ewB, alpha);
+        mesh.addVertex(mat, x0, y1, z0).setColor(ewR, ewG, ewB, alpha);
     }
 
     private static void drawShadedSphere(BufferBuilder mesh, Matrix4f mat,
