@@ -509,8 +509,8 @@ public final class SageManager {
         CompoundTag data = EntityDataHelper.getCustomData(sp);
         long now = sl.getGameTime();
 
-        // Cảnh báo rơi xuống Hư Vô The End hoặc Overworld
-        if (sp.getY() < -45.0D && (sl.dimension() == Level.END || sp.getY() < -62.0D)) {
+        // Cảnh báo rơi xuống Hư Vô The End (còn ở Overworld Y <= -65 sẽ xuyên ra Vũ Trụ Vô Tận)
+        if (sp.getY() < -45.0D && sl.dimension() == Level.END) {
             if (now - data.getLong("SageVoidWarnTick") >= 100L) {
                 data.putLong("SageVoidWarnTick", now);
                 sendCornerAlert(sp,
@@ -621,6 +621,9 @@ public final class SageManager {
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.BEERUS);
             case ServerboundSageActionPacket.ACTION_DBS_RETURN_EARTH -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
                     sp, net.minecraft.world.level.Level.OVERWORLD, false,
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.NONE);
+            case ServerboundSageActionPacket.ACTION_DBS_GO_OUTER_SPACE -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
+                    sp, com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.OUTER_SPACE_KEY, false,
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.NONE);
             case ServerboundSageActionPacket.ACTION_DBS_ENTER_ZENO_THRONE ->
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.enterZenoThroneRoom(sp);

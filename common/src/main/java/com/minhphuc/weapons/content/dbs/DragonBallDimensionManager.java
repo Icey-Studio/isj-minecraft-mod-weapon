@@ -45,6 +45,14 @@ public final class DragonBallDimensionManager {
             Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(WeaponsMod.MOD_ID, "beerus_planet"));
     public static final ResourceKey<Level> ZENO_PALACE_KEY = ResourceKey.create(
             Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(WeaponsMod.MOD_ID, "zeno_palace"));
+    public static final ResourceKey<Level> OUTER_SPACE_KEY = ResourceKey.create(
+            Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(WeaponsMod.MOD_ID, "outer_space"));
+
+    // Tọa độ cố định của Quả Cầu Trái Đất trong Không Gian Vũ Trụ Vô Tận (để đâm thẳng vào là quay về Overworld)
+    public static final double EARTH_SPACE_X = 0.0D;
+    public static final double EARTH_SPACE_Y = 120.0D;
+    public static final double EARTH_SPACE_Z = 85.0D;
+    public static final double EARTH_SPACE_RADIUS = 22.0D;
 
     public enum CompanionType {
         NONE, BEERUS, WHIS
@@ -80,8 +88,12 @@ public final class DragonBallDimensionManager {
         return level != null && level.dimension().equals(BEERUS_PLANET_KEY);
     }
 
+    public static boolean isOuterSpace(Level level) {
+        return level != null && level.dimension().equals(OUTER_SPACE_KEY);
+    }
+
     public static boolean isDbsDimension(Level level) {
-        return isZenoPalace(level) || isBeerusPlanet(level);
+        return isZenoPalace(level) || isBeerusPlanet(level) || isOuterSpace(level);
     }
 
     public static void travelWithPlasmaCinematic(ServerPlayer player, ResourceKey<Level> targetDim, boolean zenoStyle, CompanionType companion) {
@@ -119,11 +131,24 @@ public final class DragonBallDimensionManager {
             return;
         }
 
-        if (targetDim.equals(BEERUS_PLANET_KEY)) {
+        if (targetDim.equals(OUTER_SPACE_KEY)) {
+            var data = EntityDataHelper.getCustomData(player);
+            data.putInt("OuterSpaceStayTicks", 0);
+            data.putBoolean("OuterSpaceGrantedFly", true);
+            player.teleportTo(dest, 0.5D, 120.0D, -18.0D, 0.0F, 0.0F);
+            if (!player.isCreative() && !player.isSpectator()) {
+                player.getAbilities().mayfly = true;
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+            }
+            player.displayClientMessage(Component.literal("§9§l[Không Gian Vũ Trụ] §fBạn đã tiến vào Vũ Trụ Vô Tận! Đâm thẳng vào Hành Tinh Trái Đất phía trước để quay về."), true);
+        } else if (targetDim.equals(BEERUS_PLANET_KEY)) {
+            restoreOuterSpaceFlightIfNeeded(player);
             ensureBeerusPlanetBuilt(dest);
             player.teleportTo(dest, 0.5D, 82.0D, -20.0D, 0.0F, 0.0F);
             player.displayClientMessage(Component.literal("§5§l[Hành Tinh Thần Hủy Diệt] §fĐã đặt chân tới hành tinh của Ngài Beerus!"), true);
         } else if (targetDim.equals(ZENO_PALACE_KEY)) {
+            restoreOuterSpaceFlightIfNeeded(player);
             ensureZenoPalaceBuilt(dest);
             // Reset điều ước Toàn Vương mỗi lần quay lại từ Trái Đất
             var data = EntityDataHelper.getCustomData(player);
@@ -134,6 +159,7 @@ public final class DragonBallDimensionManager {
             spawnPalaceCompanion(dest, player, companion, 2.5D, -10.0D);
             player.displayClientMessage(Component.literal("§d§l[Cung Điện Toàn Vương] §fChào mừng tới Cung Điện của Toàn Vương Zeno! Hãy bước qua cổng."), true);
         } else {
+            restoreOuterSpaceFlightIfNeeded(player);
             // Quay về Overworld: reset cờ điều ước Zeno
             EntityDataHelper.getCustomData(player).putBoolean("ZenoPalaceWishUsed", false);
             BlockPos spawn = dest.getSharedSpawnPos();
@@ -197,13 +223,105 @@ public final class DragonBallDimensionManager {
         }
     }
 
+    private static void restoreOuterSpaceFlightIfNeeded(ServerPlayer player) {
+        var data = EntityDataHelper.getCustomData(player);
+        if (data.getBoolean("OuterSpaceGrantedFly")) {
+            data.putBoolean("OuterSpaceGrantedFly", false);
+            if (!player.isCreative() && !player.isSpectator()) {
+                player.getAbilities().mayfly = false;
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+            }
+        }
+    }
+
     public static void tickPlayerInDimensions(ServerPlayer sp) {
         if (sp == null || sp.level().isClientSide()) return;
         Level level = sp.level();
+
+        // Ở Overworld: rơi/bay xuyên qua đáy Đá Nền (Y <= -65) -> Xuyên thẳng ra Không Gian Vũ Trụ Vô Tận
+        if (level.dimension().equals(Level.OVERWORLD)) {
+            restoreOuterSpaceFlightIfNeeded(sp);
+            if (sp.getY() <= -65.0D && !PENDING_TRAVELS.containsKey(sp.getUUID())) {
+                ServerLevel spaceLevel = sp.getServer().getLevel(OUTER_SPACE_KEY);
+                if (spaceLevel != null) {
+                    sp.fallDistance = 0.0F;
+                    executeDimensionTeleport(sp, OUTER_SPACE_KEY, CompanionType.NONE);
+                }
+            }
+            return;
+        }
+
         if (!isDbsDimension(level)) return;
 
-        // Rơi xuống khoảng không vũ trụ -> chết ngay lập tức
-        if (sp.getY() < 0.0D) {
+        // Xử lý Không Gian Vũ Trụ Vô Tận (weapons:outer_space)
+        if (isOuterSpace(level) && level instanceof ServerLevel sl) {
+            sp.fallDistance = 0.0F;
+            sp.setAirSupply(sp.getMaxAirSupply());
+            if (!sp.isCreative() && !sp.isSpectator() && !sp.getAbilities().mayfly) {
+                EntityDataHelper.getCustomData(sp).putBoolean("OuterSpaceGrantedFly", true);
+                sp.getAbilities().mayfly = true;
+                sp.getAbilities().flying = true;
+                sp.onUpdateAbilities();
+            }
+
+            // Giữ tọa độ Y trong vùng vô tận an toàn (không bao giờ chạm đáy chết)
+            if (sp.getY() < -460.0D || sp.getY() > 460.0D) {
+                sp.teleportTo(sl, sp.getX(), sp.getY() < 0 ? 420.0D : -420.0D, sp.getZ(), sp.getYRot(), sp.getXRot());
+            }
+
+            // Đâm thẳng vào Hành Tinh Trái Đất -> xuyên khí quyển trở về Overworld
+            double dx = sp.getX() - EARTH_SPACE_X;
+            double dy = sp.getY() - EARTH_SPACE_Y;
+            double dz = sp.getZ() - EARTH_SPACE_Z;
+            if (dx * dx + dy * dy + dz * dz <= (EARTH_SPACE_RADIUS + 1.5D) * (EARTH_SPACE_RADIUS + 1.5D)) {
+                if (!PENDING_TRAVELS.containsKey(sp.getUUID())) {
+                    ServerLevel overworld = sp.getServer().getLevel(Level.OVERWORLD);
+                    if (overworld != null) {
+                        restoreOuterSpaceFlightIfNeeded(sp);
+                        BlockPos spawn = overworld.getSharedSpawnPos();
+                        sp.teleportTo(overworld, spawn.getX() + 0.5D, 220.0D, spawn.getZ() + 0.5D, sp.getYRot(), sp.getXRot());
+                        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                net.minecraft.world.effect.MobEffects.SLOW_FALLING, 240, 0, false, false));
+                        sp.displayClientMessage(Component.literal("§b§l[Xuyên Khí Quyển] §fĐã đâm xuyên khí quyển Trái Đất trở về Overworld!"), true);
+                    }
+                }
+                return;
+            }
+
+            // Raphael: Cứ mỗi 60 giây (1200 ticks) ở Vũ Trụ Vô Tận hỏi dịch chuyển tới Hành Tinh Beerus
+            var data = EntityDataHelper.getCustomData(sp);
+            int stay = data.getInt("OuterSpaceStayTicks") + 1;
+            data.putInt("OuterSpaceStayTicks", stay);
+            if (stay > 0 && stay % 1200 == 0) {
+                SageManager.sendCornerAlert(sp,
+                        "Đã xác định được Hành Tinh của Thần Hủy Diệt Beerus! Ngài có muốn dùng ma pháp dịch chuyển tới đó không?",
+                        0xFFA855F7, 12000, true, ServerboundSageActionPacket.ACTION_DBS_GO_BEERUS);
+            }
+            return;
+        }
+
+        // Ở Hành Tinh Beerus: nếu bay ra rìa vũ trụ hoặc ở lâu ngoài khoảng không -> Raphael hỏi quay về Vũ Trụ Vô Tận
+        if (isBeerusPlanet(level)) {
+            double distXZ = Math.hypot(sp.getX(), sp.getZ());
+            if (distXZ > 64.0D || sp.getY() < 35.0D || sp.getY() > 165.0D) {
+                var data = EntityDataHelper.getCustomData(sp);
+                long now = level.getGameTime();
+                if (now - data.getLong("BeerusSpacePromptTick") >= 1200L) {
+                    data.putLong("BeerusSpacePromptTick", now);
+                    SageManager.sendCornerAlert(sp,
+                            "Đã xác định được tọa độ Không Gian Vũ Trụ bên ngoài! Ngài có muốn dùng ma pháp dịch chuyển quay về không?",
+                            0xFF38BDF8, 12000, true, ServerboundSageActionPacket.ACTION_DBS_GO_OUTER_SPACE);
+                }
+            }
+            if (sp.getY() < -20.0D && !PENDING_TRAVELS.containsKey(sp.getUUID())) {
+                travelWithPlasmaCinematic(sp, OUTER_SPACE_KEY, false, CompanionType.NONE);
+                return;
+            }
+        }
+
+        // Rơi xuống khoảng không ở Cung Điện Zeno -> chết ngay lập tức
+        if (isZenoPalace(level) && sp.getY() < 0.0D) {
             sp.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);
             return;
         }

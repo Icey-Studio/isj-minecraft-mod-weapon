@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * Quyền Trượng Thiên Sứ (Whis's Staff) với 4 quyền năng:
- * 1. [Chuột Phải]: Du hành qua Cột Plasma 3D 4 chặng (Trái Đất -> Hành Tinh Beerus -> Cung Điện Zeno).
+ * 1. [Chuột Phải]: Du hành qua Cột Plasma 3D 4 chặng (Trái Đất → Vũ Trụ Vô Tận → Hành Tinh Beerus → Cung Điện Zeno → Trái Đất).
  * 2. [Shift + Chuột Phải]: Đảo Ngược Thời Gian (hồi đầy HP/MP, giải hiệu ứng xấu, hồi phục đồng minh).
  * 3. [Đánh trúng mục tiêu]: Sóng Gõ Quyền Trượng đẩy lùi & xóa buff Kháng Cự / Hấp Thụ.
  * 4. [Nội tại]: Tự động né 35% đòn đánh (75% nếu đã mở khóa Ultra Instinct).
@@ -59,14 +59,16 @@ public class WhisStaffItem extends Item {
             return InteractionResultHolder.consume(stack);
         }
 
-        // Quyền năng 1: Du hành 3 chiều không gian
+        // Quyền năng 1: Du hành 4 chiều không gian liên hoàn
         var dim = sl.dimension();
         if (dim.equals(DragonBallDimensionManager.ZENO_PALACE_KEY)) {
             DragonBallDimensionManager.travelWithPlasmaCinematic(sp, Level.OVERWORLD, false, DragonBallDimensionManager.CompanionType.WHIS);
         } else if (dim.equals(DragonBallDimensionManager.BEERUS_PLANET_KEY)) {
             DragonBallDimensionManager.travelWithPlasmaCinematic(sp, DragonBallDimensionManager.ZENO_PALACE_KEY, true, DragonBallDimensionManager.CompanionType.WHIS);
-        } else {
+        } else if (dim.equals(DragonBallDimensionManager.OUTER_SPACE_KEY)) {
             DragonBallDimensionManager.travelWithPlasmaCinematic(sp, DragonBallDimensionManager.BEERUS_PLANET_KEY, false, DragonBallDimensionManager.CompanionType.WHIS);
+        } else {
+            DragonBallDimensionManager.travelWithPlasmaCinematic(sp, DragonBallDimensionManager.OUTER_SPACE_KEY, false, DragonBallDimensionManager.CompanionType.WHIS);
         }
         sp.getCooldowns().addCooldown(this, 80);
         return InteractionResultHolder.consume(stack);
@@ -93,7 +95,7 @@ public class WhisStaffItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.literal("§b✦ Quyền Trượng Thiên Sứ (Whis Staff)").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal("§e[Chuột Phải] §f du hành (Trái Đất → Hành Tinh Beerus → Cung Điện Zeno)"));
+        tooltip.add(Component.literal("§e[Chuột Phải] §fDu hành (Trái Đất → Vũ Trụ → Beerus → Zeno → Trái Đất)"));
         tooltip.add(Component.literal("§e[Shift + Chuột Phải] §bĐảo Ngược Thời Gian §7(Hồi 100% HP/MP & đồng minh)"));
         tooltip.add(Component.literal("§e[Tấn Công] §7Sóng gõ đẩy lùi & xóa giáp ảo | §dNội tại: Tự động né 35% (75% với UI)"));
     }

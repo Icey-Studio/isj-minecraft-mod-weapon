@@ -31,11 +31,16 @@ public final class ClientDbsTravelRenderer {
         if (mc.level == null) return;
         Vec3 camPos = camera.getPosition();
 
-        // 1. Render vòm sao vũ trụ tinh vân + các quả cầu hành tinh 3D tròn trịa tại 2 chiều không gian DBS
+        // 1. Render vòm sao vũ trụ tinh vân + các quả cầu hành tinh 3D tròn trịa tại 3 chiều không gian DBS
         if (DragonBallDimensionManager.isDbsDimension(mc.level) && !ClientDbsTravelHandler.isActive()) {
+            boolean isOuterSpace = DragonBallDimensionManager.isOuterSpace(mc.level);
             boolean isZenoPalace = DragonBallDimensionManager.isZenoPalace(mc.level);
             ClientOrbitalSpaceRenderer.renderAmbientSpaceSky(poseStack, camera, partialTicks, isZenoPalace);
-            renderAmbientCosmicPlanets(poseStack, mc.level.getGameTime() + partialTicks, isZenoPalace);
+            if (isOuterSpace) {
+                renderOuterSpaceCosmos(poseStack, camPos, mc.level.getGameTime() + partialTicks);
+            } else {
+                renderAmbientCosmicPlanets(poseStack, mc.level.getGameTime() + partialTicks, isZenoPalace);
+            }
         }
 
         // 2. Render 4 chặng bay trong Cột Sáng Plasma 3D
@@ -99,6 +104,119 @@ public final class ClientDbsTravelRenderer {
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
+        }
+    }
+
+    /**
+     * Render Không Gian Vũ Trụ Vô Tận (weapons:outer_space) giống nguyên tác:
+     * - Hàng trăm ngôi sao sâu thẳm đa tầng xanh tím
+     * - Hành tinh Trái Đất tại tọa độ thế giới (để người chơi thấy to dần khi bay tới và đâm thẳng vào về Overworld)
+     * - 18 hành tinh khổng lồ đa sắc (đỏ có vành đai, vàng có vành đai, xanh lam, xanh lục...) trôi hỗn loạn từ từ
+     */
+    private static void renderOuterSpaceCosmos(PoseStack poseStack, Vec3 camPos, float time) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        poseStack.pushPose();
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+
+            // 1. Dải tinh vân & sao dày đặc xung quanh 360 độ
+            for (int i = 0; i < 240; i++) {
+                double theta = ((i * 73.137D) % 360.0D) * Math.PI / 180.0D;
+                double phi = (((i * 139.71D) % 160.0D) - 80.0D) * Math.PI / 180.0D;
+                float dist = 210.0F + (i % 5) * 18.0F;
+                float sx = (float) (Math.cos(phi) * Math.cos(theta) * dist);
+                float sy = (float) (Math.sin(phi) * dist);
+                float sz = (float) (Math.cos(phi) * Math.sin(theta) * dist);
+                float szBox = (i % 9 == 0) ? 1.55F : (i % 3 == 0 ? 0.95F : 0.55F);
+                int sr = (i % 4 == 0) ? 130 : (i % 4 == 1 ? 185 : 240);
+                int sg = (i % 4 == 0) ? 180 : (i % 4 == 1 ? 150 : 245);
+                int sb = 255;
+                drawShadedBox(mesh, mat, sx, sy, sz, szBox, szBox, szBox, sr, sg, sb, 235);
+            }
+
+            // 2. Hành Tinh Trái Đất tại tọa độ thế giới (EARTH_SPACE_X/Y/Z) -> đâm vào là về Overworld
+            float ex = (float) (DragonBallDimensionManager.EARTH_SPACE_X - camPos.x);
+            float ey = (float) (DragonBallDimensionManager.EARTH_SPACE_Y - camPos.y);
+            float ez = (float) (DragonBallDimensionManager.EARTH_SPACE_Z - camPos.z);
+            float earthR = (float) DragonBallDimensionManager.EARTH_SPACE_RADIUS;
+            // Đại dương xanh thẫm
+            drawShadedSphere(mesh, mat, ex, ey, ez, earthR, 35, 115, 225, 255);
+            // Mảng lục địa xanh lá nổi trên bề mặt
+            drawShadedSphere(mesh, mat, ex + earthR * 0.12F, ey + earthR * 0.08F, ez - earthR * 0.1F, earthR * 0.93F, 65, 175, 85, 195);
+            // Vầng khí quyển xanh ngọc bao quanh Trái Đất
+            drawShadedSphere(mesh, mat, ex, ey, ez, earthR * 1.14F, 110, 210, 255, 72);
+
+            // 3. 18 Hành Tinh Khổng Lồ trôi hỗn loạn từ từ theo nhiều hướng trong vũ trụ
+            int[][] palette = {
+                    {195, 38, 30},   // Đỏ Sao Thổ khổng lồ (như ảnh)
+                    {215, 175, 45},  // Vàng kim có vành đai
+                    {45, 175, 225},  // Xanh lam đại dương
+                    {65, 210, 95},   // Xanh lục Namek
+                    {155, 80, 220},  // Tím tinh vân
+                    {230, 120, 55}   // Cam khí quyển
+            };
+            for (int i = 0; i < 18; i++) {
+                float baseAng = (float) (i * (Math.PI * 2.0 / 18.0));
+                float driftAng = baseAng + time * (0.0005F * ((i % 2 == 0) ? 1.0F : -0.75F)) + Mth.sin(time * 0.002F + i) * 0.18F;
+                float dist = 115.0F + (i % 4) * 38.0F + Mth.cos(time * 0.003F + i * 1.7F) * 14.0F;
+                float px = Mth.cos(driftAng) * dist;
+                float pz = Mth.sin(driftAng) * dist;
+                float py = ((i % 5) - 2) * 32.0F + Mth.sin(time * 0.004F + i * 2.3F) * 18.0F;
+                float pr = 11.0F + (i % 4) * 5.5F;
+                int[] col = palette[i % palette.length];
+
+                drawShadedSphere(mesh, mat, px, py, pz, pr, col[0], col[1], col[2], 248);
+
+                // Hành tinh có vành đai nghiêng (đỏ, vàng, cam)
+                if (i % 3 == 0) {
+                    float tilt = (i % 2 == 0) ? 0.28F : -0.34F;
+                    drawTiltedPlanetRing(mesh, mat, px, py, pz, pr * 1.45F, pr * 2.25F, tilt,
+                            Math.min(255, col[0] + 45), Math.min(255, col[1] + 45), Math.min(255, col[2] + 35), 185);
+                }
+            }
+
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static void drawTiltedPlanetRing(BufferBuilder mesh, Matrix4f mat,
+                                             float cx, float cy, float cz,
+                                             float innerR, float outerR, float tiltRad,
+                                             int r, int g, int b, int alpha) {
+        int segs = 28;
+        float cosT = Mth.cos(tiltRad);
+        float sinT = Mth.sin(tiltRad);
+        for (int s = 0; s < segs; s++) {
+            double a1 = (2.0 * Math.PI * s) / segs;
+            double a2 = (2.0 * Math.PI * (s + 1)) / segs;
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+
+            float ix1 = cx + c1 * innerR, iz1 = cz + s1 * innerR * cosT, iy1 = cy + s1 * innerR * sinT;
+            float ox1 = cx + c1 * outerR, oz1 = cz + s1 * outerR * cosT, oy1 = cy + s1 * outerR * sinT;
+            float ox2 = cx + c2 * outerR, oz2 = cz + s2 * outerR * cosT, oy2 = cy + s2 * outerR * sinT;
+            float ix2 = cx + c2 * innerR, iz2 = cz + s2 * innerR * cosT, iy2 = cy + s2 * innerR * sinT;
+
+            mesh.addVertex(mat, ix1, iy1, iz1).setColor(r, g, b, alpha);
+            mesh.addVertex(mat, ox1, oy1, oz1).setColor(r, g, b, alpha);
+            mesh.addVertex(mat, ox2, oy2, oz2).setColor(r, g, b, alpha);
+            mesh.addVertex(mat, ix2, iy2, iz2).setColor(r, g, b, alpha);
         }
     }
 

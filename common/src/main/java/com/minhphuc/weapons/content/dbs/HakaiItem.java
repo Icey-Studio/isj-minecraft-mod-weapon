@@ -64,7 +64,33 @@ public class HakaiItem extends Item {
         );
 
         if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
-            sp.displayClientMessage(Component.literal("§5[Hakai] §cHãy nhắm thẳng vào một sinh vật để Hủy Diệt!"), true);
+            if (sl.dimension().equals(Level.OVERWORLD)) {
+                var blockHit = level.clip(new net.minecraft.world.level.ClipContext(
+                        eye, eye.add(look.scale(10.0D)),
+                        net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
+                if (blockHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    var center = blockHit.getBlockPos();
+                    if (sl.getBlockState(center).is(net.minecraft.world.level.block.Blocks.BEDROCK)) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            for (int dy = -1; dy <= 1; dy++) {
+                                for (int dz = -1; dz <= 1; dz++) {
+                                    var bp = center.offset(dx, dy, dz);
+                                    if (sl.getBlockState(bp).is(net.minecraft.world.level.block.Blocks.BEDROCK)) {
+                                        sl.setBlock(bp, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                                    }
+                                }
+                            }
+                        }
+                        sl.sendParticles(HAKAI_DUST, center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5, 45, 0.8, 0.8, 0.8, 0.06);
+                        sl.playSound(null, center.getX(), center.getY(), center.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.9F, 1.5F);
+                        sp.displayClientMessage(Component.literal("§5§l[HAKAI] §fĐã phá hủy Đá Nền — Lối xuống Vũ Trụ Vô Tận đã mở!"), true);
+                        sp.getCooldowns().addCooldown(this, 40);
+                        return InteractionResultHolder.consume(stack);
+                    }
+                }
+            }
+            sp.displayClientMessage(Component.literal("§5[Hakai] §cHãy nhắm thẳng vào một sinh vật (hoặc Đá Nền) để Hủy Diệt!"), true);
             return InteractionResultHolder.fail(stack);
         }
 

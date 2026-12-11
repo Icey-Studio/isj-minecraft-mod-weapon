@@ -44,6 +44,7 @@ public class ServerboundSageActionPacket {
     public static final int ACTION_DBS_ENTER_ZENO_THRONE = 33;
     public static final int ACTION_DBS_EXIT_ZENO_THRONE = 34;
     public static final int ACTION_DBS_OPEN_SHENRON_WISH = 35;
+    public static final int ACTION_DBS_GO_OUTER_SPACE = 36;
 
     private final int action;
 
