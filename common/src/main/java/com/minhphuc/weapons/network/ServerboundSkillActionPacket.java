@@ -125,6 +125,11 @@ public class ServerboundSkillActionPacket {
 
         int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
         int totalSkills = lordSkills + (isPrimordial ? PrimordialPlayerDataHelper.TOTAL_PRIMORDIAL_SKILLS : 0);
+        if (skillId == -1) {
+            EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", -1);
+            player.displayClientMessage(Component.literal("§d§l[CHỌN NHANH] §f0. Tay Không (Tương Tác Thường)"), true);
+            return;
+        }
         if (skillId < 0 || skillId >= totalSkills) return;
 
         EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", skillId);

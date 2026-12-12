@@ -44,6 +44,9 @@ public class ServerboundCastBeelzebuthPacket {
 
             if (hasLordSkills || isPrimordial) {
                 int selectedSkill = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
+                if (selectedSkill == -1) {
+                    return;
+                }
                 ServerLevel serverLevel = (ServerLevel) player.level();
                 boolean hasCreation = EntityDataHelper.getCustomData(player).getBoolean("TensuraMaterialCreation");
                 int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
