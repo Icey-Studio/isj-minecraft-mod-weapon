@@ -346,9 +346,43 @@ public final class DragonBallDimensionManager {
             return;
         }
 
-        // Ở Hành Tinh Beerus: dọn sạch nếu có Ruined Portal / Nether Portal vô tình sinh ra
-        if (isBeerusPlanet(level) && level instanceof ServerLevel sl && level.getGameTime() % 60L == 0L) {
-            purgePortalsAround(sl, sp.blockPosition(), 32);
+        // Ở Hành Tinh Beerus: dọn sạch nếu có Ruined Portal / Nether Portal vô tình sinh ra + Whis tự động tua ngược thời gian phục hồi nếu bị phá
+        if (isBeerusPlanet(level) && level instanceof ServerLevel sl) {
+            if (level.getGameTime() % 60L == 0L) {
+                purgePortalsAround(sl, sp.blockPosition(), 32);
+                if (isBeerusPlanetDamaged(sl)) {
+                    var data = EntityDataHelper.getCustomData(sp);
+                    long now = level.getGameTime();
+                    if (now - data.getLong("WhisAutoRestoreTick") >= 120L) {
+                        data.putLong("WhisAutoRestoreTick", now);
+                        var whisList = sl.getEntitiesOfClass(WhisEntity.class, sp.getBoundingBox().inflate(96.0D));
+                        if (!whisList.isEmpty()) {
+                            WhisEntity whis = whisList.get(0);
+                            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                                    whis.getX(), whis.getY() + 1.4D, whis.getZ(), 50, 1.8D, 1.8D, 1.8D, 0.08D);
+                        }
+                        rebuildBeerusPlanetBlocks(sl);
+                        sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                                SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.6F, 1.8F);
+                        sp.displayClientMessage(Component.literal(
+                                "§b§l[Thiên Sứ Whis] §f\"Chà chà, chỗ của Ngài Beerus bị phá rồi sao~ Để ta Đảo Ngược Thời Gian phục hồi lại nguyên vẹn nhé!\""), false);
+                    }
+                }
+            }
+            for (Entity e : sl.getEntities(sp, sp.getBoundingBox().inflate(96.0D))) {
+                if (e instanceof WhisEntity || e instanceof BeerusEntity) {
+                    boolean noFloor = sl.getBlockState(e.blockPosition().below()).isAir();
+                    if (noFloor || e.getY() < 80.0D) {
+                        e.setNoGravity(true);
+                        e.fallDistance = 0.0F;
+                        if (e.getY() < 80.0D) e.setPos(e.getX(), 80.5D, e.getZ());
+                        var mot = e.getDeltaMovement();
+                        if (mot.y < 0.0D) e.setDeltaMovement(mot.x, 0.0D, mot.z);
+                    } else {
+                        e.setNoGravity(false);
+                    }
+                }
+            }
         }
 
         // Ở Hành Tinh Beerus: nếu bay ra rìa vũ trụ hoặc ở lâu ngoài khoảng không -> Raphael hỏi quay về Vũ Trụ Vô Tận
@@ -649,6 +683,65 @@ public final class DragonBallDimensionManager {
                 }
             }
         }
+    }
+
+    private static boolean isBeerusPlanetDamaged(ServerLevel sl) {
+        return sl.getBlockState(new BlockPos(0, 79, 0)).isAir()
+                || sl.getBlockState(new BlockPos(12, 79, 0)).isAir()
+                || sl.getBlockState(new BlockPos(-12, 79, 0)).isAir()
+                || sl.getBlockState(new BlockPos(0, 79, -12)).isAir()
+                || sl.getBlockState(new BlockPos(0, 88, 28)).isAir()
+                || sl.getBlockState(new BlockPos(0, 82, 12)).isAir();
+    }
+
+    private static void rebuildBeerusPlanetBlocks(ServerLevel sl) {
+        int r = 42;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                double d2 = dx * dx + dz * dz;
+                if (d2 <= r * r) {
+                    for (int dy = 74; dy <= 79; dy++) {
+                        sl.setBlock(new BlockPos(dx, dy, dz),
+                                dy == 79 ? (d2 > 1400 ? Blocks.MOSS_BLOCK.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState())
+                                        : Blocks.END_STONE.defaultBlockState(), 2);
+                    }
+                    if (dx >= 10 && dx <= 22 && dz >= -8 && dz <= 8) {
+                        sl.setBlock(new BlockPos(dx, 79, dz), Blocks.WATER.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        // Cây cổ thụ khổng lồ của Beerus
+        for (int y = 80; y <= 108; y++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = 10; dz <= 14; dz++) {
+                    sl.setBlock(new BlockPos(dx, y, dz), Blocks.OAK_WOOD.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int dx = -12; dx <= 12; dx++) {
+            for (int dz = 0; dz <= 24; dz++) {
+                for (int dy = 102; dy <= 112; dy++) {
+                    if (dx * dx + (dz - 12) * (dz - 12) + (dy - 106) * (dy - 106) * 2 <= 144) {
+                        sl.setBlock(new BlockPos(dx, dy, dz), Blocks.AZALEA_LEAVES.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        // Đền thờ Thần Hủy Diệt Beerus
+        for (int tier = 0; tier < 8; tier++) {
+            int half = 8 - tier;
+            for (int dx = -half; dx <= half; dx++) {
+                for (int dz = 28 - half; dz <= 28 + half; dz++) {
+                    sl.setBlock(new BlockPos(dx, 80 + tier, dz),
+                            (tier == 7 || Math.abs(dx) == half || Math.abs(dz - 28) == half)
+                                    ? Blocks.PURPLE_CONCRETE.defaultBlockState()
+                                    : Blocks.CUT_SANDSTONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        sl.setBlock(new BlockPos(0, 88, 28), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        purgePortalsAround(sl, new BlockPos(0, 80, 0), 40);
     }
 
     private static boolean isZenoPalaceDamaged(ServerLevel sl) {
