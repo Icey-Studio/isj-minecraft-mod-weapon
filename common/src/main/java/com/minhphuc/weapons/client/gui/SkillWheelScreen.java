@@ -108,6 +108,7 @@ public class SkillWheelScreen extends Screen {
                         || (ClientSkillStateHandler.isPrimordial() && armorDemon == null);
 
                 int offset = 0;
+                list.add(new SkillItem(-1, "0. Tay Không (Tương Tác Thường)", Category.SPATIAL, "lord_none", 0xE2E8F0));
                 if (hasLordSkills) {
                     addLordSkillItems(list, hasCreation);
                     offset = hasCreation ? 38 : 37;

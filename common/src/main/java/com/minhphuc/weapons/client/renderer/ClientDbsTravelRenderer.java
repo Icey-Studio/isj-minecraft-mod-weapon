@@ -58,13 +58,17 @@ public final class ClientDbsTravelRenderer {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
 
         poseStack.pushPose();
+        if (mc.player != null) {
+            Vec3 pPos = mc.player.position();
+            poseStack.translate(pPos.x - camPos.x, pPos.y - camPos.y, pPos.z - camPos.z);
+        }
         try {
             var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Matrix4f mat = poseStack.last().pose();
 
-            int segs = 16;
-            float rTube = 2.6F;
-            float len = 55.0F;
+            int segs = 20;
+            float rTube = 2.8F;
+            float len = 64.0F;
             int cr = zeno ? 255 : 190;
             int cg = zeno ? 230 : 95;
             int cb = zeno ? 110 : 255;
@@ -75,21 +79,27 @@ public final class ClientDbsTravelRenderer {
                 float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
                 float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
 
-                mesh.addVertex(mat, rTube * c1, -18.0F, rTube * s1).setColor(cr, cg, cb, 155);
-                mesh.addVertex(mat, rTube * c2, -18.0F, rTube * s2).setColor(cr, cg, cb, 155);
+                mesh.addVertex(mat, rTube * c1, -14.0F, rTube * s1).setColor(cr, cg, cb, 145);
+                mesh.addVertex(mat, rTube * c2, -14.0F, rTube * s2).setColor(cr, cg, cb, 145);
                 mesh.addVertex(mat, rTube * c2, len, rTube * s2).setColor(95, 235, 255, 0);
                 mesh.addVertex(mat, rTube * c1, len, rTube * s1).setColor(95, 235, 255, 0);
             }
 
-            if (p >= 0.22F && p <= 0.85F) {
-                float local = (p - 0.22F) / 0.63F;
-                for (int k = 0; k < 6; k++) {
-                    double ang = k * 1.05D + local * 2.5D;
-                    float px = (float) (Math.cos(ang) * 32.0D);
-                    float pz = (float) (Math.sin(ang) * 32.0D);
-                    float py = 35.0F - ((local * 90.0F + k * 18.0F) % 80.0F);
-                    drawShadedSphere(mesh, mat, px, py, pz, 4.2F + (k % 3) * 1.6F,
-                            (k % 2 == 0) ? 95 : 220, (k % 3 == 0) ? 215 : 130, 255, 235);
+            // Các lớp mây & hành tinh lướt ngược xuống dưới khi nhân vật bay vút lên vũ trụ
+            if (p >= 0.08F && p <= 0.92F) {
+                for (int k = 0; k < 10; k++) {
+                    double ang = k * 0.628D + p * 3.0D;
+                    float px = (float) (Math.cos(ang) * (24.0D + (k % 3) * 12.0D));
+                    float pz = (float) (Math.sin(ang) * (24.0D + (k % 3) * 12.0D));
+                    float py = 36.0F - ((p * 110.0F + k * 14.0F) % 72.0F);
+                    if (p < 0.35F) {
+                        // Tầng mây trắng bay ngang
+                        drawShadedBox(mesh, mat, px, py, pz, 9.0F, 1.8F, 7.0F, 240, 248, 255, 165);
+                    } else {
+                        // Hành tinh vũ trụ lướt qua
+                        drawShadedSphere(mesh, mat, px, py, pz, 5.2F + (k % 3) * 2.2F,
+                                (k % 2 == 0) ? 95 : 220, (k % 3 == 0) ? 215 : 130, 255, 235);
+                    }
                 }
             }
 
@@ -153,7 +163,7 @@ public final class ClientDbsTravelRenderer {
             // Vầng khí quyển xanh ngọc bao quanh Trái Đất
             drawShadedSphere(mesh, mat, ex, ey, ez, earthR * 1.14F, 110, 210, 255, 72);
 
-            // 3. 18 Hành Tinh Khổng Lồ trôi hỗn loạn từ từ theo nhiều hướng trong vũ trụ
+            // 3. 36 Hành Tinh Khí Khổng Lồ (bay xuyên qua được) trôi hỗn loạn từ từ theo nhiều hướng trong vũ trụ
             int[][] palette = {
                     {195, 38, 30},   // Đỏ Sao Thổ khổng lồ (như ảnh)
                     {215, 175, 45},  // Vàng kim có vành đai
@@ -162,23 +172,56 @@ public final class ClientDbsTravelRenderer {
                     {155, 80, 220},  // Tím tinh vân
                     {230, 120, 55}   // Cam khí quyển
             };
-            for (int i = 0; i < 18; i++) {
-                float baseAng = (float) (i * (Math.PI * 2.0 / 18.0));
-                float driftAng = baseAng + time * (0.0005F * ((i % 2 == 0) ? 1.0F : -0.75F)) + Mth.sin(time * 0.002F + i) * 0.18F;
-                float dist = 115.0F + (i % 4) * 38.0F + Mth.cos(time * 0.003F + i * 1.7F) * 14.0F;
+            for (int i = 0; i < 36; i++) {
+                float baseAng = (float) (i * (Math.PI * 2.0 / 36.0));
+                float driftAng = baseAng + time * (0.00045F * ((i % 2 == 0) ? 1.0F : -0.75F)) + Mth.sin(time * 0.002F + i) * 0.18F;
+                float dist = 95.0F + (i % 6) * 38.0F + Mth.cos(time * 0.003F + i * 1.7F) * 14.0F;
                 float px = Mth.cos(driftAng) * dist;
                 float pz = Mth.sin(driftAng) * dist;
-                float py = ((i % 5) - 2) * 32.0F + Mth.sin(time * 0.004F + i * 2.3F) * 18.0F;
-                float pr = 11.0F + (i % 4) * 5.5F;
+                float py = ((i % 7) - 3) * 34.0F + Mth.sin(time * 0.004F + i * 2.3F) * 18.0F;
+                float pr = 11.0F + (i % 4) * 6.0F;
                 int[] col = palette[i % palette.length];
 
-                drawShadedSphere(mesh, mat, px, py, pz, pr, col[0], col[1], col[2], 248);
+                drawShadedSphere(mesh, mat, px, py, pz, pr, col[0], col[1], col[2], 240);
 
                 // Hành tinh có vành đai nghiêng (đỏ, vàng, cam)
                 if (i % 3 == 0) {
                     float tilt = (i % 2 == 0) ? 0.28F : -0.34F;
                     drawTiltedPlanetRing(mesh, mat, px, py, pz, pr * 1.45F, pr * 2.25F, tilt,
                             Math.min(255, col[0] + 45), Math.min(255, col[1] + 45), Math.min(255, col[2] + 35), 185);
+                }
+            }
+
+            // 4. 7 Ngọc Rồng Siêu Cấp to bằng cả hành tinh (bay chạm vào để thu thập)
+            var mc = Minecraft.getInstance();
+            var superBalls = new net.minecraft.world.item.Item[]{
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_1.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_2.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_3.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_4.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_5.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_6.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_7.get()
+            };
+            float sbRadius = (float) DragonBallDimensionManager.SUPER_BALL_RADIUS;
+            for (int i = 0; i < DragonBallDimensionManager.SUPER_BALL_COORDS.length; i++) {
+                if (mc.player != null && mc.player.getInventory().countItem(superBalls[i]) > 0) continue;
+                float bx = (float) (DragonBallDimensionManager.SUPER_BALL_COORDS[i][0] - camPos.x);
+                float by = (float) (DragonBallDimensionManager.SUPER_BALL_COORDS[i][1] - camPos.y);
+                float bz = (float) (DragonBallDimensionManager.SUPER_BALL_COORDS[i][2] - camPos.z);
+
+                // Lõi Ngọc Rồng vàng cam rực + vầng hào quang
+                drawShadedSphere(mesh, mat, bx, by, bz, sbRadius, 255, 195, 25, 255);
+                drawShadedSphere(mesh, mat, bx, by, bz, sbRadius * 1.15F, 255, 225, 95, 75);
+                // Các ngôi sao đỏ nổi bật quanh tâm viên Ngọc Rồng
+                int stars = i + 1;
+                for (int st = 0; st < stars; st++) {
+                    float a = (float) (2.0 * Math.PI * st / Math.max(1, stars) + time * 0.02F);
+                    float sr = (stars == 1) ? 0.0F : 4.8F;
+                    drawShadedBox(mesh, mat, bx + Mth.cos(a) * sr, by + Mth.sin(a) * sr, bz,
+                            1.9F, 1.9F, sbRadius * 1.03F, 235, 30, 30, 255);
+                    drawShadedBox(mesh, mat, bx + Mth.cos(a) * sr, by + Mth.sin(a) * sr, bz,
+                            sbRadius * 1.03F, 1.9F, 1.9F, 235, 30, 30, 255);
                 }
             }
 
@@ -271,24 +314,23 @@ public final class ClientDbsTravelRenderer {
     }
 
     /**
-     * Vẽ Siêu Rồng Thần Vàng (Super Shenron) khổng lồ bay lượn uốn lượn trên bầu trời Cung Điện Zeno.
-     * Vẽ trực tiếp bằng skybox OpenGL ở tầm ~85m để luôn nhìn thấy rõ từ mọi vị trí mà không gây lag entity/chunk.
+     * Vẽ Siêu Rồng Thần Vàng (Super Shenron) siêu khổng lồ dài hơn ~5 lần Trái Đất bay uốn lượn quanh bầu trời Cung Điện Zeno.
      */
     private static void renderCosmicSuperShenron(BufferBuilder mesh, Matrix4f mat, float time) {
-        float orbitRadius = 84.0F;
-        float baseY = 36.0F;
-        float orbitAngle = time * 0.0028F;
+        float orbitRadius = 115.0F;
+        float baseY = 58.0F;
+        float orbitAngle = time * 0.0022F;
 
-        int segments = 24;
+        int segments = 64;
         float headX = 0.0F, headY = baseY, headZ = 0.0F;
 
         for (int i = 0; i < segments; i++) {
-            float segAng = orbitAngle - i * 0.072F;
-            float radialWave = Mth.sin(i * 0.45F + time * 0.018F) * 10.5F;
+            float segAng = orbitAngle - i * 0.058F;
+            float radialWave = Mth.sin(i * 0.28F + time * 0.016F) * 24.0F;
             float r = orbitRadius + radialWave;
             float sx = Mth.cos(segAng) * r;
             float sz = Mth.sin(segAng) * r;
-            float sy = baseY + Mth.cos(i * 0.36F + time * 0.018F) * 14.0F - i * 0.35F;
+            float sy = baseY + Mth.cos(i * 0.22F + time * 0.016F) * 28.0F - i * 0.18F;
 
             if (i == 0) {
                 headX = sx;
@@ -296,8 +338,8 @@ public final class ClientDbsTravelRenderer {
                 headZ = sz;
             }
 
-            float taper = 1.0F - (i / (float) segments) * 0.72F;
-            float segSize = 4.6F * taper;
+            float taper = 1.0F - (i / (float) segments) * 0.78F;
+            float segSize = 8.4F * taper;
 
             // Thân vảy vàng rực chủ đạo
             drawShadedBox(mesh, mat, sx, sy, sz, segSize, segSize * 0.92F, segSize, 255, 202, 34, 248);
@@ -315,27 +357,27 @@ public final class ClientDbsTravelRenderer {
         float nx = Mth.cos(orbitAngle);
         float nz = Mth.sin(orbitAngle);
 
-        // Đầu Siêu Rồng Thần Vàng khổng lồ
-        drawShadedBox(mesh, mat, headX, headY + 0.8F, headZ, 5.8F, 5.0F, 5.8F, 255, 208, 38, 252);
+        // Đầu Siêu Rồng Thần Vàng vĩ đại
+        drawShadedBox(mesh, mat, headX, headY + 1.5F, headZ, 11.2F, 9.5F, 11.2F, 255, 208, 38, 252);
         // Mõm rồng vươn về phía trước
-        float snoutX = headX + tx * 5.2F;
-        float snoutZ = headZ + tz * 5.2F;
-        drawShadedBox(mesh, mat, snoutX, headY - 0.3F, snoutZ, 4.2F, 3.4F, 4.2F, 255, 218, 60, 252);
+        float snoutX = headX + tx * 9.8F;
+        float snoutZ = headZ + tz * 9.8F;
+        drawShadedBox(mesh, mat, snoutX, headY - 0.6F, snoutZ, 8.0F, 6.2F, 8.0F, 255, 218, 60, 252);
 
         // Hai mắt đỏ rực uy nghiêm
-        drawShadedBox(mesh, mat, headX + tx * 3.8F + nx * 3.6F, headY + 1.8F, headZ + tz * 3.8F + nz * 3.6F, 1.3F, 1.1F, 1.3F, 255, 30, 30, 255);
-        drawShadedBox(mesh, mat, headX + tx * 3.8F - nx * 3.6F, headY + 1.8F, headZ + tz * 3.8F - nz * 3.6F, 1.3F, 1.1F, 1.3F, 255, 30, 30, 255);
+        drawShadedBox(mesh, mat, headX + tx * 7.2F + nx * 6.8F, headY + 3.4F, headZ + tz * 7.2F + nz * 6.8F, 2.4F, 2.0F, 2.4F, 255, 30, 30, 255);
+        drawShadedBox(mesh, mat, headX + tx * 7.2F - nx * 6.8F, headY + 3.4F, headZ + tz * 7.2F - nz * 6.8F, 2.4F, 2.0F, 2.4F, 255, 30, 30, 255);
 
         // Cặp sừng hươu vàng đồng vươn cao
-        drawShadedBox(mesh, mat, headX - tx * 1.0F + nx * 3.2F, headY + 7.2F, headZ - tz * 1.0F + nz * 3.2F, 1.1F, 4.2F, 1.1F, 195, 132, 42, 252);
-        drawShadedBox(mesh, mat, headX - tx * 1.0F - nx * 3.2F, headY + 7.2F, headZ - tz * 1.0F - nz * 3.2F, 1.1F, 4.2F, 1.1F, 195, 132, 42, 252);
+        drawShadedBox(mesh, mat, headX - tx * 2.0F + nx * 6.0F, headY + 13.5F, headZ - tz * 2.0F + nz * 6.0F, 2.0F, 7.8F, 2.0F, 195, 132, 42, 252);
+        drawShadedBox(mesh, mat, headX - tx * 2.0F - nx * 6.0F, headY + 13.5F, headZ - tz * 2.0F - nz * 6.0F, 2.0F, 7.8F, 2.0F, 195, 132, 42, 252);
 
         // Hai râu rồng dài bay lượn hai bên mõm
-        for (int w = 1; w <= 4; w++) {
-            float waveY = Mth.sin(time * 0.05F + w * 0.8F) * 1.2F;
-            float spread = 4.0F + w * 2.6F;
-            drawShadedBox(mesh, mat, snoutX + nx * spread, headY - 0.5F + waveY, snoutZ + nz * spread, 1.4F, 0.7F, 1.4F, 255, 232, 95, 245);
-            drawShadedBox(mesh, mat, snoutX - nx * spread, headY - 0.5F - waveY, snoutZ - nz * spread, 1.4F, 0.7F, 1.4F, 255, 232, 95, 245);
+        for (int w = 1; w <= 6; w++) {
+            float waveY = Mth.sin(time * 0.05F + w * 0.7F) * 2.2F;
+            float spread = 7.5F + w * 4.5F;
+            drawShadedBox(mesh, mat, snoutX + nx * spread, headY - 1.0F + waveY, snoutZ + nz * spread, 2.4F, 1.2F, 2.4F, 255, 232, 95, 245);
+            drawShadedBox(mesh, mat, snoutX - nx * spread, headY - 1.0F - waveY, snoutZ - nz * spread, 2.4F, 1.2F, 2.4F, 255, 232, 95, 245);
         }
     }
 

@@ -86,15 +86,20 @@ public class ServerboundCycleSkillPacket {
                     if (totalSkills <= 0) return;
 
                     int current = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
-                    if (current < 0 || current >= totalSkills) current = 0;
-                    int next = this.reverse
-                            ? (current - 1 + totalSkills) % totalSkills
-                            : (current + 1) % totalSkills;
+                    if (current < -1 || current >= totalSkills) current = 0;
+                    int shifted = current + 1; // 0 đại diện cho -1 (0. Tay Không)
+                    int count = totalSkills + 1;
+                    int nextShifted = this.reverse
+                            ? (shifted - 1 + count) % count
+                            : (shifted + 1) % count;
+                    int next = nextShifted - 1;
                     EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", next);
                     com.minhphuc.weapons.content.tensura.TensuraSkillHelper.syncSkillStateToClient(player);
 
                     String skillName;
-                    if (next < lordSkills) {
+                    if (next == -1) {
+                        skillName = "§f§l0. Tay Không §7(Tắt Kỹ Năng • Tự Do Tương Tác)";
+                    } else if (next < lordSkills) {
                         skillName = TensuraSkillDispatcher.getSkillName(player, next, hasCreation);
                     } else {
                         int primordialIdx = next - lordSkills;

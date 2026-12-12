@@ -98,8 +98,8 @@ public final class ClientOrbitalSpaceRenderer {
         try {
             var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Matrix4f mat = matrices.last().pose();
-            int domeSegs = 32;
-            int domeRings = 16;
+            int domeSegs = 48;
+            int domeRings = 24;
             double radius = 360.0;
 
             for (int r = 0; r < domeRings; r++) {
@@ -117,12 +117,10 @@ public final class ClientOrbitalSpaceRenderer {
                     Vec3 pC = new Vec3(radius * sinT2 * Math.cos(p2), radius * cosT2, radius * sinT2 * Math.sin(p2));
                     Vec3 pD = new Vec3(radius * sinT2 * Math.cos(p1), radius * cosT2, radius * sinT2 * Math.sin(p1));
 
-                    // Tinh vân nhiều màu: xanh ngọc + tím + hồng phấn quanh chân trời
-                    float band = (float) Math.max(0.0, 1.0 - Math.abs(cosT1) * 1.4);
-                    int cr = isZenoPalace ? (int) (18 + band * 115 + Math.max(0, Math.sin(p1 * 2.0)) * 55) : (int) (14 + band * 85);
-                    int cg = isZenoPalace ? (int) (12 + band * 95 + Math.max(0, Math.cos(p1 * 3.0)) * 65) : (int) (10 + band * 45);
-                    int cb = isZenoPalace ? (int) (45 + band * 140) : (int) (36 + band * 120);
-                    addColoredQuad(mesh, mat, pA, pB, pC, pD, Math.min(255, cr), Math.min(255, cg), Math.min(255, cb), 255);
+                    addSpaceDomeVertex(mesh, mat, pA, cosT1, p1, isZenoPalace);
+                    addSpaceDomeVertex(mesh, mat, pB, cosT1, p2, isZenoPalace);
+                    addSpaceDomeVertex(mesh, mat, pC, cosT2, p2, isZenoPalace);
+                    addSpaceDomeVertex(mesh, mat, pD, cosT2, p1, isZenoPalace);
                 }
             }
             var built = mesh.build();
@@ -137,6 +135,17 @@ public final class ClientOrbitalSpaceRenderer {
         }
 
         renderStarsAndSun(matrices, camPos, 1.0f, age);
+    }
+
+    private static void addSpaceDomeVertex(VertexConsumer mesh, Matrix4f mat, Vec3 p, double cosT, double phi, boolean isZenoPalace) {
+        float band = (float) Math.max(0.0, 1.0 - Math.abs(cosT) * 1.25);
+        float wave1 = (float) (0.5 + 0.5 * Math.sin(phi * 2.0 + cosT * 2.5));
+        float wave2 = (float) (0.5 + 0.5 * Math.cos(phi * 3.0 - cosT * 2.0));
+        int cr = isZenoPalace ? (int) (10 + band * (55 + wave1 * 65)) : (int) (6 + band * (30 + wave1 * 38));
+        int cg = isZenoPalace ? (int) (8 + band * (45 + wave2 * 55)) : (int) (8 + band * (28 + wave2 * 40));
+        int cb = isZenoPalace ? (int) (26 + band * (105 + wave1 * 35)) : (int) (24 + band * (90 + wave2 * 45));
+        mesh.addVertex(mat, (float) p.x, (float) p.y, (float) p.z)
+                .setColor(Math.min(255, cr), Math.min(255, cg), Math.min(255, cb), 255);
     }
 
     /**

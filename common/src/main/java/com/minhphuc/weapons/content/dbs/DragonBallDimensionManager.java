@@ -54,6 +54,18 @@ public final class DragonBallDimensionManager {
     public static final double EARTH_SPACE_Z = 85.0D;
     public static final double EARTH_SPACE_RADIUS = 22.0D;
 
+    // 7 Ngọc Rồng Siêu Cấp khổng lồ (to bằng hành tinh) rải rác trong Vũ Trụ Vô Tận
+    public static final double SUPER_BALL_RADIUS = 18.0D;
+    public static final double[][] SUPER_BALL_COORDS = {
+            {155.0D, 145.0D, 165.0D},
+            {-175.0D, 110.0D, 190.0D},
+            {230.0D, 85.0D, -140.0D},
+            {-220.0D, 165.0D, -160.0D},
+            {95.0D, 210.0D, 290.0D},
+            {-120.0D, 65.0D, 310.0D},
+            {295.0D, 130.0D, 45.0D}
+    };
+
     public enum CompanionType {
         NONE, BEERUS, WHIS
     }
@@ -117,6 +129,12 @@ public final class DragonBallDimensionManager {
             }
             if (player.level() != level) continue;
             pt.ticksLeft--;
+            if (pt.ticksLeft > 0) {
+                player.setDeltaMovement(0.0D, 1.45D, 0.0D);
+                player.hasImpulse = true;
+                player.hurtMarked = true;
+                player.fallDistance = 0.0F;
+            }
             if (pt.ticksLeft <= 0) {
                 it.remove();
                 executeDimensionTeleport(player, pt.targetDim, pt.companion);
@@ -289,6 +307,33 @@ public final class DragonBallDimensionManager {
                 return;
             }
 
+            // Đâm thẳng vào 7 Ngọc Rồng Siêu Cấp khổng lồ -> thu thập viên Ngọc Rồng Siêu Cấp tương ứng
+            var superBalls = new net.minecraft.world.item.Item[]{
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_1.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_2.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_3.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_4.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_5.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_6.get(),
+                    com.minhphuc.weapons.init.ModItems.SUPER_DRAGON_BALL_7.get()
+            };
+            for (int i = 0; i < SUPER_BALL_COORDS.length; i++) {
+                var item = superBalls[i];
+                if (sp.getInventory().countItem(item) > 0) continue;
+                double sdx = sp.getX() - SUPER_BALL_COORDS[i][0];
+                double sdy = sp.getY() - SUPER_BALL_COORDS[i][1];
+                double sdz = sp.getZ() - SUPER_BALL_COORDS[i][2];
+                if (sdx * sdx + sdy * sdy + sdz * sdz <= (SUPER_BALL_RADIUS + 2.0D) * (SUPER_BALL_RADIUS + 2.0D)) {
+                    var stack = new net.minecraft.world.item.ItemStack(item);
+                    if (!sp.getInventory().add(stack)) {
+                        sp.drop(stack, false);
+                    }
+                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1.0D, sp.getZ(), 40, 1.5, 1.5, 1.5, 0.08);
+                    sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.3F, 1.2F);
+                    sp.displayClientMessage(Component.literal("§6§l[NGỌC RỒNG SIÊU CẤP " + (i + 1) + "★] §fĐã bay chạm và thu thập thành công!"), true);
+                }
+            }
+
             // Raphael: Cứ mỗi 60 giây (1200 ticks) ở Vũ Trụ Vô Tận hỏi dịch chuyển tới Hành Tinh Beerus
             var data = EntityDataHelper.getCustomData(sp);
             int stay = data.getInt("OuterSpaceStayTicks") + 1;
@@ -299,6 +344,11 @@ public final class DragonBallDimensionManager {
                         0xFFA855F7, 12000, true, ServerboundSageActionPacket.ACTION_DBS_GO_BEERUS);
             }
             return;
+        }
+
+        // Ở Hành Tinh Beerus: dọn sạch nếu có Ruined Portal / Nether Portal vô tình sinh ra
+        if (isBeerusPlanet(level) && level instanceof ServerLevel sl && level.getGameTime() % 60L == 0L) {
+            purgePortalsAround(sl, sp.blockPosition(), 32);
         }
 
         // Ở Hành Tinh Beerus: nếu bay ra rìa vũ trụ hoặc ở lâu ngoài khoảng không -> Raphael hỏi quay về Vũ Trụ Vô Tận
@@ -337,6 +387,44 @@ public final class DragonBallDimensionManager {
             if (sp.getZ() >= 24.0D && sp.getZ() < 45.0D && Math.abs(sp.getX()) < 10.0D) {
                 sp.teleportTo(sl, 0.5D, 81.0D, 120.0D, 0.0F, 0.0F);
                 sp.displayClientMessage(Component.literal("§b§l[Đại Thiên Sứ] §f\"Xin mời đi theo sau ta dọc theo Hành Lang tới Phòng Ngai Vàng.\""), false);
+            }
+
+            // Chống tuyệt đối Ruined Portal / Nether Portal trong Cung Điện Zeno
+            if (sl.getGameTime() % 60L == 0L) {
+                purgePortalsAround(sl, sp.blockPosition(), 32);
+            }
+
+            // Dù sàn có bị nổ bể, tất cả thực thể thần thánh vẫn lơ lửng uy nghiêm như Zeno
+            for (Entity e : sl.getEntities(sp, sp.getBoundingBox().inflate(96.0D))) {
+                if (e instanceof ZenoEntity || e instanceof DaishinkanEntity || e instanceof ZenoGuardEntity
+                        || e instanceof WhisEntity || e instanceof BeerusEntity) {
+                    boolean noFloor = sl.getBlockState(e.blockPosition().below()).isAir();
+                    if (noFloor || e.getY() < 80.0D) {
+                        e.setNoGravity(true);
+                        e.fallDistance = 0.0F;
+                        if (e.getY() < 80.0D) {
+                            e.setPos(e.getX(), 80.5D, e.getZ());
+                        }
+                        var mot = e.getDeltaMovement();
+                        if (mot.y < 0.0D) {
+                            e.setDeltaMovement(mot.x, 0.0D, mot.z);
+                        }
+                    } else if (!(e instanceof ZenoEntity)) {
+                        e.setNoGravity(false);
+                    }
+                }
+            }
+
+            // Kiểm tra hư hại sàn Cung Điện Zeno -> Raphael hỏi Y/N tái tạo lại nguyên trạng
+            if (sl.getGameTime() % 80L == 0L && isZenoPalaceDamaged(sl)) {
+                var data = EntityDataHelper.getCustomData(sp);
+                long now = sl.getGameTime();
+                if (now - data.getLong("ZenoRebuildPromptTick") >= 400L) {
+                    data.putLong("ZenoRebuildPromptTick", now);
+                    SageManager.sendCornerAlert(sp,
+                            "Phát hiện cấu trúc Cung Điện Toàn Vương bị tổn hại! Ngài có muốn tái tạo lại nguyên trạng Cung Điện không?",
+                            0xFFE879F9, 10000, true, ServerboundSageActionPacket.ACTION_DBS_REBUILD_ZENO_PALACE);
+                }
             }
 
             // Cấm triệu hồi thực thể lạ vào Cung Điện Zeno
@@ -533,5 +621,113 @@ public final class DragonBallDimensionManager {
                 }
             }
         }
+    }
+
+    private static void purgePortalsAround(ServerLevel sl, BlockPos center, int radius) {
+        int minY = Math.max(sl.getMinBuildHeight(), 74);
+        int maxY = Math.min(sl.getMaxBuildHeight() - 1, 115);
+        for (int dx = -radius; dx <= radius; dx += 2) {
+            for (int dz = -radius; dz <= radius; dz += 2) {
+                for (int y = minY; y <= maxY; y += 2) {
+                    BlockPos pos = new BlockPos(center.getX() + dx, y, center.getZ() + dz);
+                    var st = sl.getBlockState(pos);
+                    if (st.is(Blocks.NETHER_PORTAL) || st.is(Blocks.OBSIDIAN)
+                            || st.is(Blocks.CRYING_OBSIDIAN) || st.is(Blocks.MAGMA_BLOCK)) {
+                        for (int bx = -2; bx <= 2; bx++) {
+                            for (int by = -2; by <= 4; by++) {
+                                for (int bz = -2; bz <= 2; bz++) {
+                                    BlockPos sub = pos.offset(bx, by, bz);
+                                    var subst = sl.getBlockState(sub);
+                                    if (subst.is(Blocks.NETHER_PORTAL) || subst.is(Blocks.OBSIDIAN)
+                                            || subst.is(Blocks.CRYING_OBSIDIAN) || subst.is(Blocks.MAGMA_BLOCK)) {
+                                        sl.setBlock(sub, Blocks.AIR.defaultBlockState(), 2);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isZenoPalaceDamaged(ServerLevel sl) {
+        // Kiểm tra mẫu sàn Phòng Ngai Vàng, Sân Trước, Hành Lang & Ngai Vàng
+        if (sl.getBlockState(new BlockPos(0, 79, 510)).isAir()
+                || sl.getBlockState(new BlockPos(6, 79, 510)).isAir()
+                || sl.getBlockState(new BlockPos(-6, 79, 510)).isAir()
+                || sl.getBlockState(new BlockPos(0, 79, 500)).isAir()
+                || sl.getBlockState(new BlockPos(0, 79, 520)).isAir()
+                || sl.getBlockState(new BlockPos(0, 82, 518)).isAir()
+                || sl.getBlockState(new BlockPos(0, 79, 0)).isAir()
+                || sl.getBlockState(new BlockPos(0, 79, 150)).isAir()) {
+            return true;
+        }
+        return false;
+    }
+
+    public static void rebuildZenoPalace(ServerPlayer sp) {
+        if (sp == null || !(sp.level() instanceof ServerLevel sl) || !isZenoPalace(sl)) return;
+        // Tái tạo Sân Trước & Cổng
+        for (int dx = -18; dx <= 18; dx++) {
+            for (int dz = -24; dz <= 30; dz++) {
+                sl.setBlock(new BlockPos(dx, 79, dz), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+            }
+        }
+        for (int y = 80; y <= 92; y++) {
+            sl.setBlock(new BlockPos(-5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        }
+        for (int dx = -7; dx <= 7; dx++) {
+            sl.setBlock(new BlockPos(dx, 92, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 93, 24), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+        }
+        // Tái tạo Hành Lang Vô Tận
+        for (int dz = 110; dz <= 290; dz++) {
+            for (int dx = -8; dx <= 8; dx++) {
+                sl.setBlock(new BlockPos(dx, 79, dz),
+                        (Math.abs(dx) == 8 || dz % 12 == 0) ? Blocks.SEA_LANTERN.defaultBlockState() : Blocks.SMOOTH_QUARTZ.defaultBlockState(), 2);
+            }
+            if (dz % 14 == 0) {
+                for (int y = 80; y <= 94; y++) {
+                    sl.setBlock(new BlockPos(-7, y, dz), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), 2);
+                    sl.setBlock(new BlockPos(7, y, dz), Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), 2);
+                }
+            }
+        }
+        // Tái tạo Phòng Ngai Vàng & Ngai Vàng
+        for (int dx = -24; dx <= 24; dx++) {
+            for (int dz = 480; dz <= 540; dz++) {
+                if (dx * dx + (dz - 510) * (dz - 510) <= 625) {
+                    sl.setBlock(new BlockPos(dx, 79, dz),
+                            ((dx + dz) % 6 == 0) ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            sl.setBlock(new BlockPos(dx, 82, 518), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 83, 519), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 84, 519), Blocks.MAGENTA_CONCRETE.defaultBlockState(), 2);
+        }
+        int[][] pillarCoords = {
+                {-16, 510}, {16, 510}, {-14, 496}, {14, 496}, {-14, 524}, {14, 524},
+                {-8, 488}, {8, 488}, {-8, 530}, {8, 530}
+        };
+        for (int[] p : pillarCoords) {
+            for (int y = 80; y <= 108; y++) {
+                boolean cap = (y <= 81 || y >= 107);
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (!cap && (Math.abs(dx) + Math.abs(dz) == 2)) continue;
+                        sl.setBlock(new BlockPos(p[0] + dx, y, p[1] + dz),
+                                cap ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.QUARTZ_PILLAR.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        purgePortalsAround(sl, new BlockPos(0, 80, 510), 40);
+        purgePortalsAround(sl, new BlockPos(0, 80, 180), 40);
+        sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 1.2F);
+        sp.displayClientMessage(Component.literal("§d§l[Thông Tuệ Vương Raphael] §fĐã tái tạo nguyên trạng Cung Điện Toàn Vương Zeno!"), true);
     }
 }

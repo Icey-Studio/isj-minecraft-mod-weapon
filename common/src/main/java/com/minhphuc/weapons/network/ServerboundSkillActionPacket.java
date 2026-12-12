@@ -148,6 +148,9 @@ public class ServerboundSkillActionPacket {
         if (!(hasLordSkills || isPrimordial)) return;
 
         int selected = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
+        if (selected == -1) {
+            return;
+        }
         int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
         int totalSkills = lordSkills + (isPrimordial ? PrimordialPlayerDataHelper.TOTAL_PRIMORDIAL_SKILLS : 0);
         if (selected < 0 || selected >= totalSkills) {

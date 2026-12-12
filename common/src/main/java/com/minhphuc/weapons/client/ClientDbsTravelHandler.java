@@ -51,11 +51,17 @@ public final class ClientDbsTravelHandler {
     public static Pose getCameraPose() {
         if (!isActive()) return null;
         float p = getProgress();
-        // Camera nằm bên trong cột sáng Plasma 3D đang bay vút lên vũ trụ
-        double y = startPos.y + 4.0D + p * 260.0D;
-        double swayX = Math.sin(p * 14.0D) * 0.45D;
-        double swayZ = Math.cos(p * 14.0D) * 0.45D;
-        return new Pose(new Vec3(startPos.x + swayX, y, startPos.z + swayZ), p * 180.0F, -35.0F - p * 25.0F);
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Vec3 target = mc.player != null ? mc.player.position().add(0.0D, 1.0D, 0.0D) : startPos.add(0.0D, p * 120.0D, 0.0D);
+
+        // Góc máy thứ 3 quay quanh nhân vật đang bay vút lên giữa Cột Plasma 3D xuyên mây & vũ trụ
+        float camYaw = 25.0F + p * 155.0F;
+        double rad = Math.toRadians(camYaw);
+        double dist = 5.8D + Math.sin(p * Math.PI) * 2.2D;
+        double camX = target.x - Math.sin(rad) * dist;
+        double camZ = target.z + Math.cos(rad) * dist;
+        double camY = target.y - 1.2D + p * 1.8D;
+        return new Pose(new Vec3(camX, camY, camZ), camYaw, -18.0F - p * 12.0F);
     }
 
     public static void stop() {

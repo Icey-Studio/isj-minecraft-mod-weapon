@@ -196,6 +196,9 @@ public class DivineWeaponEvents {
 
                     if (hasLordSkills || isPrimordial) {
                         int selectedSkill = EntityDataHelper.getCustomData(serverPlayer).getInt("TensuraDemonLordSkill");
+                        if (selectedSkill == -1) {
+                            return EventResult.pass();
+                        }
                         boolean hasCreation = EntityDataHelper.getCustomData(serverPlayer).getBoolean("TensuraMaterialCreation");
                         int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
                         int totalSkills = lordSkills + (isPrimordial ? com.minhphuc.weapons.content.tensura.PrimordialPlayerDataHelper.TOTAL_PRIMORDIAL_SKILLS : 0);

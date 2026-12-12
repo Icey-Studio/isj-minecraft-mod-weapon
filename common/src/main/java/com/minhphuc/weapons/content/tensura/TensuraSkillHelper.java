@@ -240,7 +240,9 @@ public class TensuraSkillHelper {
             currentName = PrimordialPossessionManager.getSkillDisplayName(player, PrimordialPossessionManager.getSelectedSkillIndex(player));
         } else if (hasLordSkills || isPrimordial) {
             int lordCount = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
-            if (lordIdx < lordCount) {
+            if (lordIdx == -1) {
+                currentName = "§f0. Tay Không (Tương Tác Thường)";
+            } else if (lordIdx < lordCount) {
                 currentName = TensuraSkillDispatcher.getSkillName(player, lordIdx, hasCreation);
             } else if (isPrimordial) {
                 currentName = PrimordialPlayerDataHelper.getSkillName(type, lordIdx - lordCount);

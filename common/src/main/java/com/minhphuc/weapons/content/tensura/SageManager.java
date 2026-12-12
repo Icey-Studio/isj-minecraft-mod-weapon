@@ -625,6 +625,8 @@ public final class SageManager {
             case ServerboundSageActionPacket.ACTION_DBS_GO_OUTER_SPACE -> com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.travelWithPlasmaCinematic(
                     sp, com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.OUTER_SPACE_KEY, false,
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.NONE);
+            case ServerboundSageActionPacket.ACTION_DBS_REBUILD_ZENO_PALACE ->
+                    com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.rebuildZenoPalace(sp);
             case ServerboundSageActionPacket.ACTION_DBS_ENTER_ZENO_THRONE ->
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.enterZenoThroneRoom(sp);
             case ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE ->
