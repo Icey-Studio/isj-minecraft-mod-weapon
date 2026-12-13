@@ -43,20 +43,29 @@ public class DaishinkanModel extends EntityModel<DaishinkanEntity> {
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.offset(0.0F, -24.0F, 0.0F));
         head.addOrReplaceChild("hair", CubeListBuilder.create()
-                .texOffs(32, 0).addBox(-4.2F, -10.5F, -3.5F, 8.4F, 3.0F, 8.0F), PartPose.ZERO);
-        // Vòng hào quang rỗng dựng đứng sau đầu Đại Thiên Sứ (4 cạnh khung rỗng)
-        PartDefinition halo = head.addOrReplaceChild("halo_back", CubeListBuilder.create(), PartPose.ZERO);
-        halo.addOrReplaceChild("hb_top", CubeListBuilder.create().texOffs(0, 48).addBox(-6.0F, -12.0F, 4.5F, 12.0F, 1.2F, 1.0F), PartPose.ZERO);
-        halo.addOrReplaceChild("hb_bot", CubeListBuilder.create().texOffs(0, 48).addBox(-6.0F, -1.2F, 4.5F, 12.0F, 1.2F, 1.0F), PartPose.ZERO);
-        halo.addOrReplaceChild("hb_r", CubeListBuilder.create().texOffs(0, 48).addBox(-6.0F, -10.8F, 4.5F, 1.2F, 9.6F, 1.0F), PartPose.ZERO);
-        halo.addOrReplaceChild("hb_l", CubeListBuilder.create().texOffs(0, 48).addBox(4.8F, -10.8F, 4.5F, 1.2F, 9.6F, 1.0F), PartPose.ZERO);
+                .texOffs(32, 0).addBox(-4.2F, -10.2F, -3.5F, 8.4F, 2.8F, 8.0F)
+                .texOffs(32, 0).addBox(-3.4F, -11.4F, -1.5F, 6.8F, 1.6F, 6.2F)
+                .texOffs(32, 0).addBox(-4.2F, -7.8F, 3.4F, 8.4F, 4.0F, 1.2F), PartPose.ZERO);
+        // Vòng hào quang tròn 8 cạnh dựng đứng sau đầu Đại Thiên Sứ
+        PartDefinition halo = head.addOrReplaceChild("halo_back", CubeListBuilder.create(), PartPose.offset(0.0F, -6.2F, 5.2F));
+        float haloR = 6.2F;
+        for (int i = 0; i < 8; i++) {
+            float angle = i * ((float) Math.PI / 4.0F);
+            halo.addOrReplaceChild("hb_seg_" + i,
+                    CubeListBuilder.create().texOffs(0, 48).addBox(-2.6F, -0.55F, -0.5F, 5.2F, 1.1F, 1.0F),
+                    PartPose.offsetAndRotation(Mth.cos(angle) * haloR, Mth.sin(angle) * haloR, 0.0F, 0.0F, 0.0F, angle));
+        }
 
         root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(16, 16).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F), PartPose.offset(0.0F, -24.0F, 0.0F));
-        root.addOrReplaceChild("right_arm", CubeListBuilder.create()
+        PartDefinition rightArm = root.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(40, 16).addBox(-4.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(-4.0F, -24.0F, 0.0F));
-        root.addOrReplaceChild("left_arm", CubeListBuilder.create()
+        rightArm.addOrReplaceChild("right_shoulder", CubeListBuilder.create()
+                .texOffs(24, 48).addBox(-4.6F, -0.6F, -2.5F, 5.0F, 4.2F, 5.0F), PartPose.ZERO);
+        PartDefinition leftArm = root.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(40, 16).addBox(0.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(4.0F, -24.0F, 0.0F));
+        leftArm.addOrReplaceChild("left_shoulder", CubeListBuilder.create()
+                .texOffs(24, 48).addBox(-0.4F, -0.6F, -2.5F, 5.0F, 4.2F, 5.0F), PartPose.ZERO);
         root.addOrReplaceChild("right_leg", CubeListBuilder.create()
                 .texOffs(0, 32).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F), PartPose.offset(-2.0F, -12.0F, 0.0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create()

@@ -130,6 +130,7 @@ public class ZenoEntity extends PathfinderMob {
     private int escortPhaseTicks = 0;
     private boolean stayExtended = false;
     private int errandCooldown = 360;
+    private int rescueCooldown = 0;
     @Nullable
     private UUID hideAndSeekPlayer = null;
 
@@ -528,7 +529,10 @@ public class ZenoEntity extends PathfinderMob {
 
     private void blessNearbyCreature(ServerLevel sl) {
         var candidates = sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(12.0D),
-                m -> !(m instanceof Enemy) && !(m instanceof ZenoEntity) && m.isAlive() && !m.getTags().contains("ZenoBlessed"));
+                m -> !(m instanceof Enemy) && !(m instanceof ZenoEntity)
+                        && !(m instanceof BeerusEntity) && !(m instanceof WhisEntity)
+                        && !(m instanceof DaishinkanEntity) && !(m instanceof ZenoGuardEntity)
+                        && m.isAlive() && !m.getTags().contains("ZenoBlessed"));
         if (candidates.isEmpty()) return;
 
         Mob chosen = candidates.get(this.random.nextInt(candidates.size()));
@@ -632,6 +636,24 @@ public class ZenoEntity extends PathfinderMob {
     private void tickWildBehaviors(ServerLevel sl) {
         if (this.feedCooldown > 0) this.feedCooldown--;
         if (this.hideAndSeekCooldown > 0) this.hideAndSeekCooldown--;
+        if (this.rescueCooldown > 0) this.rescueCooldown--;
+
+        if (this.rescueCooldown <= 0) {
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 18.0D * 18.0D
+                        && viewer.getLastHurtByMobTimestamp() > 0
+                        && (viewer.tickCount - viewer.getLastHurtByMobTimestamp()) <= 40
+                        && viewer.getLastHurtByMob() instanceof Mob attacker
+                        && attacker instanceof Enemy && attacker.isAlive()) {
+                    this.rescueCooldown = 100;
+                    this.friendshipScore++;
+                    viewer.heal(4.0F);
+                    sayTo(viewer, "Á! Dám đánh bạn của ta trước mặt ta hả?! XÓA SỔ!");
+                    ZenoEraseManager.scheduleEntityErase(sl, attacker);
+                    break;
+                }
+            }
+        }
 
         if (this.hideAndSeekTicks > 0) {
             this.hideAndSeekTicks--;
