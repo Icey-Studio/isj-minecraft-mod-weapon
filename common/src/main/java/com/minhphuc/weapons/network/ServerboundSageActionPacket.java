@@ -47,6 +47,7 @@ public class ServerboundSageActionPacket {
     public static final int ACTION_DBS_GO_OUTER_SPACE = 36;
     public static final int ACTION_DBS_REBUILD_ZENO_PALACE = 37;
     public static final int ACTION_DBS_ZENO_STAY = 38;
+    public static final int ACTION_DBS_SUMMON_BEERUS_PLANET = 39;
 
     private final int action;
 

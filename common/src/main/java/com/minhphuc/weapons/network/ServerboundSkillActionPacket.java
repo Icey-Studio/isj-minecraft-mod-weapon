@@ -121,8 +121,7 @@ public class ServerboundSkillActionPacket {
         boolean isInnatePrimordial = PrimordialPlayerDataHelper.isInnatePrimordial(player);
         boolean isPrimordial = PrimordialPlayerDataHelper.isPrimordial(player);
         boolean hasLordSkills = isTrueDemonLord || isWearingDivine || isInnatePrimordial || player.isCreative();
-        if (skillId == com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_ERASE
-                || skillId == com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_INFINITE_SIZE) {
+        if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.isPermanentSkillId(skillId)) {
             EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", skillId);
             player.displayClientMessage(Component.literal("§d§l[CHỌN NHANH] §f" + com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.getSkillName(skillId)), true);
             return;

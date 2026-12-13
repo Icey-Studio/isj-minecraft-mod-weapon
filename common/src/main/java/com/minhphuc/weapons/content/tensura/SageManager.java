@@ -202,6 +202,17 @@ public final class SageManager {
         long now = sl.getGameTime();
         CompoundTag data = EntityDataHelper.getCustomData(sp);
 
+        if (now % 100L == 0L
+                && com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.isBeerusPlanet(sl)
+                && now - data.getLong("LastBeerusMissingAlert") >= 400L) {
+            if (sl.getEntitiesOfClass(com.minhphuc.weapons.entity.dbs.BeerusEntity.class, sp.getBoundingBox().inflate(80.0D)).isEmpty()) {
+                data.putLong("LastBeerusMissingAlert", now);
+                sendCornerAlert(sp,
+                        "Không phát hiện Thần Hủy Diệt Beerus tại Hành Tinh Beerus. Triệu hồi Ngài Beerus (và Whis) tới ngay?",
+                        0xFFA855F7, 8000, true, ServerboundSageActionPacket.ACTION_DBS_SUMMON_BEERUS_PLANET);
+            }
+        }
+
         // CHẾ ĐỘ TỰ ĐỘNG (RAPHAEL AUTO-PILOT TAKEOVER): Nhấn Shift để trả lại quyền điều khiển
         if (data.getBoolean(TAG_AUTO_BATTLE)) {
             if (PrimordialArmorItem.isWearingAnyNoirArmor(sp)) {
@@ -634,6 +645,29 @@ public final class SageManager {
                 if (!zenos.isEmpty()) {
                     zenos.get(0).grantStayExtension(sp);
                 }
+            }
+            case ServerboundSageActionPacket.ACTION_DBS_SUMMON_BEERUS_PLANET -> {
+                if (!com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.isBeerusPlanet(sl)) return;
+                var look = sp.getViewVector(1.0F);
+                double sx = sp.getX() + look.x * 3.5D;
+                double sz = sp.getZ() + look.z * 3.5D;
+                if (sl.getEntitiesOfClass(com.minhphuc.weapons.entity.dbs.BeerusEntity.class, sp.getBoundingBox().inflate(80.0D)).isEmpty()) {
+                    var beerus = com.minhphuc.weapons.entity.ModEntities.BEERUS.get().create(sl);
+                    if (beerus != null) {
+                        beerus.moveTo(sx, sp.getY(), sz, sp.getYRot() + 180.0F, 0.0F);
+                        sl.addFreshEntity(beerus);
+                        beerus.playArrivalVfx(sl);
+                    }
+                }
+                if (sl.getEntitiesOfClass(com.minhphuc.weapons.entity.dbs.WhisEntity.class, sp.getBoundingBox().inflate(80.0D)).isEmpty()) {
+                    var whis = com.minhphuc.weapons.entity.ModEntities.WHIS.get().create(sl);
+                    if (whis != null) {
+                        whis.moveTo(sx + 2.0D, sp.getY(), sz + 1.5D, sp.getYRot() + 180.0F, 0.0F);
+                        sl.addFreshEntity(whis);
+                        whis.playArrivalVfx(sl);
+                    }
+                }
+                sendCornerAlert(sp, "« Xác nhận »: Đã triệu hồi Thần Hủy Diệt Beerus & Thiên Sứ Whis tới Hành Tinh Beerus!", 0xFFA855F7, 5000, false);
             }
             case ServerboundSageActionPacket.ACTION_DBS_ENTER_ZENO_THRONE ->
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.enterZenoThroneRoom(sp);

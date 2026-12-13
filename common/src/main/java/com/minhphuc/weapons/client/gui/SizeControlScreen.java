@@ -10,13 +10,19 @@ import net.minecraft.network.chat.Component;
 
 public class SizeControlScreen extends Screen {
 
-    private static final double[] PRESETS = {0.05D, 0.25D, 0.5D, 1.0D, 4.0D, 16.0D, 50.0D, 100.0D};
+    private static final double[] GROW_PRESETS = {2.0D, 4.0D, 8.0D, 16.0D, 32.0D, 64.0D, 128.0D, 256.0D};
+    private static final double[] SHRINK_PRESETS = {0.75D, 0.5D, 0.25D, 0.1D, 0.05D, 0.02D, 0.01D, 1.0D};
+
+    private final int targetEntityId;
     private final double initialScale;
+    private final boolean isGrowMode;
     private EditBox inputBox;
 
-    public SizeControlScreen(double initialScale) {
+    public SizeControlScreen(int targetEntityId, double initialScale, boolean isGrowMode) {
         super(Component.literal("Pháp Tắc Kích Thước Vô Hạn"));
+        this.targetEntityId = targetEntityId;
         this.initialScale = initialScale;
+        this.isGrowMode = isGrowMode;
     }
 
     @Override
@@ -35,11 +41,12 @@ public class SizeControlScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Reset 1.0x"), b -> sendAndClose(1.0D))
                 .bounds(cx + 3, cy - 10, 72, 20).build());
 
+        double[] presets = this.isGrowMode ? GROW_PRESETS : SHRINK_PRESETS;
         int startX = cx - 104;
         int yRow1 = cy + 20;
         int yRow2 = cy + 44;
-        for (int i = 0; i < PRESETS.length; i++) {
-            double val = PRESETS[i];
+        for (int i = 0; i < presets.length; i++) {
+            double val = presets[i];
             int bx = startX + (i % 4) * 54;
             int by = (i < 4) ? yRow1 : yRow2;
             String label = val < 1.0D ? String.format("%.2fx", val) : ((int) val) + "x";
@@ -57,7 +64,7 @@ public class SizeControlScreen extends Screen {
     }
 
     private void sendAndClose(double scale) {
-        ModMessages.sendToServer(new ServerboundSetScalePacket(scale));
+        ModMessages.sendToServer(new ServerboundSetScalePacket(this.targetEntityId, scale));
         this.onClose();
     }
 
@@ -67,8 +74,9 @@ public class SizeControlScreen extends Screen {
         int cx = this.width / 2;
         int cy = this.height / 2;
         graphics.fill(cx - 118, cy - 68, cx + 118, cy + 74, 0xCC0F172A);
-        graphics.renderOutline(cx - 118, cy - 68, 236, 142, 0xFF38BDF8);
-        graphics.drawCenteredString(this.font, "§b§lPHÓNG TO / THU NHỎ VÔ HẠN", cx, cy - 56, 0xFFFFFF);
+        graphics.renderOutline(cx - 118, cy - 68, 236, 142, this.isGrowMode ? 0xFFFACC15 : 0xFF4ADE80);
+        String title = this.isGrowMode ? "§e§lPHÓNG TO SINH VẬT (MỤC TIÊU)" : "§a§lTHU NHỎ SINH VẬT (MỤC TIÊU)";
+        graphics.drawCenteredString(this.font, title, cx, cy - 56, 0xFFFFFF);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 

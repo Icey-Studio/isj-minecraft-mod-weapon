@@ -90,7 +90,10 @@ public class ServerboundCycleSkillPacket {
                     validIds.add(-1);
                     for (int i = 0; i < baseTotal; i++) validIds.add(i);
                     if (hasZenoErase) validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_ERASE);
-                    if (hasSizeSkill) validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_INFINITE_SIZE);
+                    if (hasSizeSkill) {
+                        validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_GROW_TARGET);
+                        validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_SHRINK_TARGET);
+                    }
 
                     int current = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
                     int curIdx = validIds.indexOf(current);
@@ -105,8 +108,7 @@ public class ServerboundCycleSkillPacket {
                     String skillName;
                     if (next == -1) {
                         skillName = "§f§l0. Tay Không §7(Tắt Kỹ Năng • Tự Do Tương Tác)";
-                    } else if (next == com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_ERASE
-                            || next == com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_INFINITE_SIZE) {
+                    } else if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.isPermanentSkillId(next)) {
                         skillName = com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.getSkillName(next);
                     } else if (next < lordSkills) {
                         skillName = TensuraSkillDispatcher.getSkillName(player, next, hasCreation);

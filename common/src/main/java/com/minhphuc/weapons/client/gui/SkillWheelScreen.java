@@ -126,8 +126,10 @@ public class SkillWheelScreen extends Screen {
                             "★ Toàn Vương: Xóa Sổ (Zeno Erase)", Category.ULTIMATE, "zeno_erase", 0xFFD946EF));
                 }
                 if (ClientSkillStateHandler.hasSizeSkill() || isCreative) {
-                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_INFINITE_SIZE,
-                            "★ Phóng To / Thu Nhỏ Vô Hạn", Category.SPATIAL, "zeno_size", 0xFF38BDF8));
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_GROW_TARGET,
+                            "★ Phóng To Sinh Vật (Mục Tiêu)", Category.SPATIAL, "zeno_grow", 0xFFFACC15));
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_SHRINK_TARGET,
+                            "★ Thu Nhỏ Sinh Vật (Mục Tiêu)", Category.SPATIAL, "zeno_shrink", 0xFF4ADE80));
                 }
             }
         } catch (Throwable t) {

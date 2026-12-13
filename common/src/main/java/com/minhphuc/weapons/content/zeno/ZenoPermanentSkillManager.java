@@ -17,34 +17,33 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Quản lý 2 kỹ năng vĩnh viễn trong hệ thống Skill [G]/[Z]:
- * - 200: Toàn Vương: Xóa Sổ (Zeno Erase - Đơn & Đa mục tiêu)
- * - 201: Phóng To / Thu Nhỏ Vô Hạn (Cycle hoặc Shift mở GUI nhập kích thước)
+ * Quản lý 3 kỹ năng vĩnh viễn trong hệ thống Skill [G]/[Z]:
+ * - 200: Toàn Vương: Xóa Sổ (Zeno Erase - Đơn & Xóa Sổ Vũ Trụ y chang Zeno)
+ * - 201: Phóng To Sinh Vật (nhắm vào sinh vật khác)
+ * - 202: Thu Nhỏ Sinh Vật (nhắm vào sinh vật khác)
  */
 public final class ZenoPermanentSkillManager {
 
     public static final int SKILL_ID_ZENO_ERASE = 200;
-    public static final int SKILL_ID_INFINITE_SIZE = 201;
+    public static final int SKILL_ID_GROW_TARGET = 201;
+    public static final int SKILL_ID_SHRINK_TARGET = 202;
 
     private static final String TAG_ERASE = "UnlockedZenoErase";
     private static final String TAG_SIZE = "UnlockedSizeSkill";
     private static final ResourceLocation SCALE_MOD_ID = ResourceLocation.fromNamespaceAndPath("weapons", "zeno_infinite_scale");
-
-    private static final double[] CYCLE_SCALES = {1.0D, 2.0D, 4.0D, 8.0D, 16.0D, 0.5D, 0.25D, 0.1D};
 
     private static final Map<UUID, Long> ERASE_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> AOE_ERASE_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
@@ -69,21 +68,24 @@ public final class ZenoPermanentSkillManager {
     public static void unlockSizeSkill(ServerPlayer player) {
         EntityDataHelper.getCustomData(player).putBoolean(TAG_SIZE, true);
         syncToClient(player);
-        player.sendSystemMessage(Component.literal("§b§l[Pháp Tắc Kích Thước] §fBạn đã học vĩnh viễn kỹ năng §e§lPhóng To / Thu Nhỏ Vô Hạn§f! Nhấn §e[G] §fhoặc §e[Z] §fđể chọn."));
+        player.sendSystemMessage(Component.literal("§b§l[Pháp Tắc Kích Thước] §fBạn đã học vĩnh viễn 2 kỹ năng §e§lPhóng To Sinh Vật§f & §a§lThu Nhỏ Sinh Vật§f! Nhấn §e[G] §fhoặc §e[Z] §fđể chọn."));
     }
 
     public static void syncToClient(ServerPlayer player) {
         ModMessages.sendToPlayer(new ClientboundSyncZenoSkillsPacket(hasZenoErase(player), hasSizeSkill(player)), player);
     }
 
+    public static boolean isPermanentSkillId(int skillId) {
+        return skillId == SKILL_ID_ZENO_ERASE || skillId == SKILL_ID_GROW_TARGET || skillId == SKILL_ID_SHRINK_TARGET;
+    }
+
     public static String getSkillName(int skillId) {
-        if (skillId == SKILL_ID_ZENO_ERASE) {
-            return "§d§l★ Toàn Vương: Xóa Sổ (Zeno Erase)";
-        }
-        if (skillId == SKILL_ID_INFINITE_SIZE) {
-            return "§b§l★ Phóng To / Thu Nhỏ Vô Hạn";
-        }
-        return "§7Chưa chọn";
+        return switch (skillId) {
+            case SKILL_ID_ZENO_ERASE -> "§d§l★ Toàn Vương: Xóa Sổ (Zeno Erase)";
+            case SKILL_ID_GROW_TARGET -> "§e§l★ Phóng To Sinh Vật (Mục Tiêu)";
+            case SKILL_ID_SHRINK_TARGET -> "§a§l★ Thu Nhỏ Sinh Vật (Mục Tiêu)";
+            default -> "§7Chưa chọn";
+        };
     }
 
     public static boolean executePermanentSkill(ServerLevel sl, ServerPlayer player, int skillId) {
@@ -92,16 +94,40 @@ public final class ZenoPermanentSkillManager {
             castZenoErase(sl, player, player.isShiftKeyDown());
             return true;
         }
-        if (skillId == SKILL_ID_INFINITE_SIZE) {
+        if (skillId == SKILL_ID_GROW_TARGET || skillId == SKILL_ID_SHRINK_TARGET) {
             if (!hasSizeSkill(player) && !player.isCreative()) return false;
+            boolean isGrow = (skillId == SKILL_ID_GROW_TARGET);
+            LivingEntity target = findTargetEntity(player, 32.0D, false);
+            if (target == null) {
+                player.displayClientMessage(Component.literal("§b[Kích Thước] §eHãy nhắm vào một sinh vật khác để " + (isGrow ? "Phóng To" : "Thu Nhỏ") + "!"), true);
+                return true;
+            }
             if (player.isShiftKeyDown()) {
-                ModMessages.sendToPlayer(new ClientboundOpenSizeGuiPacket(getCurrentScale(player)), player);
+                ModMessages.sendToPlayer(new ClientboundOpenSizeGuiPacket(target.getId(), getCurrentScale(target), isGrow), player);
             } else {
-                cycleScale(sl, player);
+                double cur = getCurrentScale(target);
+                double next = isGrow ? cur * 2.0D : cur * 0.5D;
+                applyScaleToTarget(sl, player, target, next);
             }
             return true;
         }
         return false;
+    }
+
+    @Nullable
+    private static LivingEntity findTargetEntity(ServerPlayer player, double range, boolean excludeGods) {
+        Vec3 eye = player.getEyePosition(1.0F);
+        Vec3 look = player.getViewVector(1.0F);
+        Vec3 end = eye.add(look.scale(range));
+        AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(2.0D);
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(
+                player, eye, end, box,
+                e -> e instanceof LivingEntity && e != player && e.isAlive()
+                        && (!excludeGods || (!(e instanceof ZenoEntity) && !(e instanceof DaishinkanEntity)
+                        && !(e instanceof WhisEntity) && !(e instanceof BeerusEntity))),
+                range * range
+        );
+        return (hit != null && hit.getEntity() instanceof LivingEntity le) ? le : null;
     }
 
     private static void castZenoErase(ServerLevel sl, ServerPlayer player, boolean aoe) {
@@ -109,21 +135,11 @@ public final class ZenoPermanentSkillManager {
         if (aoe) {
             long until = AOE_ERASE_COOLDOWN_UNTIL.getOrDefault(player.getUUID(), 0L);
             if (now < until && !player.isCreative()) {
-                player.displayClientMessage(Component.literal("§c[Xóa Sổ Đa Mục Tiêu] §7Hồi chiêu còn §e" + ((until - now + 19) / 20) + "s"), true);
+                player.displayClientMessage(Component.literal("§c[Xóa Sổ Vũ Trụ] §7Hồi chiêu còn §e" + ((until - now + 19) / 20) + "s"), true);
                 return;
-            }
-            var enemies = sl.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32.0D),
-                    e -> e instanceof Enemy && e.isAlive());
-            if (enemies.isEmpty()) {
-                player.displayClientMessage(Component.literal("§d[Xóa Sổ] §7Không có quái vật thù địch nào trong 32m!"), true);
-                return;
-            }
-            for (Mob target : enemies) {
-                ZenoEraseManager.scheduleEntityErase(sl, target);
             }
             AOE_ERASE_COOLDOWN_UNTIL.put(player.getUUID(), now + 300L);
-            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.4F, 1.6F);
-            player.displayClientMessage(Component.literal("§d§l[XÓA SỔ ĐA MỤC TIÊU] §fĐã xóa sổ §e" + enemies.size() + " §fquái vật trong 32m!"), true);
+            ZenoEraseManager.triggerPlayerUniverseErase(sl, player);
             return;
         }
 
@@ -132,57 +148,32 @@ public final class ZenoPermanentSkillManager {
             player.displayClientMessage(Component.literal("§c[Xóa Sổ] §7Hồi chiêu còn §e" + ((until - now + 19) / 20) + "s"), true);
             return;
         }
-        double range = 32.0D;
-        Vec3 eye = player.getEyePosition(1.0F);
-        Vec3 look = player.getViewVector(1.0F);
-        Vec3 end = eye.add(look.scale(range));
-        AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(2.0D);
-        EntityHitResult hit = ProjectileUtil.getEntityHitResult(
-                player, eye, end, box,
-                e -> e instanceof LivingEntity && e != player
-                        && !(e instanceof ZenoEntity) && !(e instanceof DaishinkanEntity)
-                        && !(e instanceof WhisEntity) && !(e instanceof BeerusEntity) && e.isAlive(),
-                range * range
-        );
-        if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
-            player.displayClientMessage(Component.literal("§b[Xóa Sổ] §eNhắm vào mục tiêu để xóa sổ, hoặc giữ Shift để Xóa Sổ Đa Mục Tiêu!"), true);
+        LivingEntity target = findTargetEntity(player, 32.0D, true);
+        if (target == null) {
+            player.displayClientMessage(Component.literal("§b[Xóa Sổ] §eNhắm vào mục tiêu để xóa sổ, hoặc giữ Shift để Xóa Sổ Vũ Trụ!"), true);
             return;
         }
         ERASE_COOLDOWN_UNTIL.put(player.getUUID(), now + 100L);
         ZenoEraseManager.scheduleEntityErase(sl, target);
-        player.displayClientMessage(Component.literal("§b§l[Xóa Sổ] §fĐã xóa sổ §e" + target.getDisplayName().getString() + "§f!"), true);
+        player.displayClientMessage(Component.literal("§b§l[Xóa Sổ] §fĐã xóa sổ §e" + target.getDisplayName().getString() + "§f khỏi thực tại!"), true);
     }
 
-    public static double getCurrentScale(ServerPlayer player) {
-        var attr = player.getAttribute(Attributes.SCALE);
+    public static double getCurrentScale(LivingEntity entity) {
+        var attr = entity.getAttribute(Attributes.SCALE);
         return attr != null ? attr.getValue() : 1.0D;
     }
 
-    private static void cycleScale(ServerLevel sl, ServerPlayer player) {
-        double cur = getCurrentScale(player);
-        int nextIdx = 0;
-        double bestDiff = Double.MAX_VALUE;
-        for (int i = 0; i < CYCLE_SCALES.length; i++) {
-            double diff = Math.abs(cur - CYCLE_SCALES[i]);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                nextIdx = (i + 1) % CYCLE_SCALES.length;
-            }
-        }
-        applyScale(sl, player, CYCLE_SCALES[nextIdx]);
-    }
-
-    public static void applyScale(ServerLevel sl, ServerPlayer player, double targetScale) {
+    public static void applyScaleToTarget(ServerLevel sl, ServerPlayer caster, LivingEntity target, double targetScale) {
         double clamped = Math.clamp(targetScale, 0.01D, 1024.0D);
-        var attr = player.getAttribute(Attributes.SCALE);
+        var attr = target.getAttribute(Attributes.SCALE);
         if (attr == null) return;
         attr.removeModifier(SCALE_MOD_ID);
         double delta = clamped - attr.getBaseValue();
         if (Math.abs(delta) > 1.0E-5D) {
             attr.addPermanentModifier(new AttributeModifier(SCALE_MOD_ID, delta, AttributeModifier.Operation.ADD_VALUE));
         }
-        sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 0.8D, player.getZ(), 12, 0.3, 0.5, 0.3, 0.04);
-        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
-        player.displayClientMessage(Component.literal(String.format("§b§l[Kích Thước] §fĐã chỉnh kích thước thành §e%.2fx§f! (Giữ Shift để tự nhập số)", clamped)), true);
+        sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 14, 0.4, 0.6, 0.4, 0.04);
+        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
+        caster.displayClientMessage(Component.literal(String.format("§b§l[Kích Thước] §fĐã chỉnh §e%s §fthành §e%.2fx§f! (Giữ Shift để tự nhập số)", target.getDisplayName().getString(), clamped)), true);
     }
 }
