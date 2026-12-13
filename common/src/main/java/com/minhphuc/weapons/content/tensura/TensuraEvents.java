@@ -1495,6 +1495,17 @@ public class TensuraEvents {
                             return EventResult.interruptTrue();
                         }
 
+                        if (target instanceof com.minhphuc.weapons.entity.zeno.ZenoEntity
+                                || target instanceof com.minhphuc.weapons.entity.dbs.BeerusEntity
+                                || target instanceof com.minhphuc.weapons.entity.dbs.WhisEntity
+                                || target instanceof com.minhphuc.weapons.entity.dbs.DaishinkanEntity
+                                || target instanceof com.minhphuc.weapons.entity.dbs.ZenoGuardEntity
+                                || target instanceof com.minhphuc.weapons.entity.dbs.ShenronEntity) {
+                            VoiceOfTheWorld.announce(sp, "Báo cáo: Cá thể thuộc hàng Toàn Vương / Chư Thần Vũ Trụ tối cao, sức mạnh đã vượt xa cảnh giới Ma Vương, không thể cưỡng ép tiến hóa!");
+                            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0F, 1.0F);
+                            return EventResult.interruptTrue();
+                        }
+
                         if (target.getTags().contains("TensuraDemonLordMob")) {
                             sp.displayClientMessage(Component.literal("§c⚠️ Sinh vật này đã thức tỉnh thành Ma Vương rồi!"), true);
                             return EventResult.interruptTrue();

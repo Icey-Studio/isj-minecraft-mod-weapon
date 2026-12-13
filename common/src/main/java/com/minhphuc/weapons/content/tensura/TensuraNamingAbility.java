@@ -97,6 +97,21 @@ public class TensuraNamingAbility {
             return false;
         }
 
+        if (target instanceof com.minhphuc.weapons.entity.zeno.ZenoEntity
+                || target instanceof com.minhphuc.weapons.entity.dbs.BeerusEntity
+                || target instanceof com.minhphuc.weapons.entity.dbs.WhisEntity
+                || target instanceof com.minhphuc.weapons.entity.dbs.DaishinkanEntity
+                || target instanceof com.minhphuc.weapons.entity.dbs.ZenoGuardEntity
+                || target instanceof com.minhphuc.weapons.entity.dbs.ShenronEntity) {
+            player.displayClientMessage(
+                    Component.literal("§c[BAN DANH XƯNG] Toàn Vương / Chư Thần Vũ Trụ tối cao không thể bị ban tên hay cưỡng ép tiến hóa!"),
+                    true
+            );
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0F, 1.0F);
+            return false;
+        }
+
         // 1. Kiểm tra nếu sinh vật đã từng được ban tên
         if (target.getTags().contains("TensuraNamedMob")
                 || (target instanceof PrimordialDemonEntity pde && pde.isNamed())
