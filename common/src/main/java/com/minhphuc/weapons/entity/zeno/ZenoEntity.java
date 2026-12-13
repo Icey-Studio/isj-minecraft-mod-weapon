@@ -9,6 +9,7 @@ import com.minhphuc.weapons.network.ClientboundZenoEffectPacket;
 import com.minhphuc.weapons.network.ModMessages;
 import com.minhphuc.weapons.network.ServerboundSageActionPacket;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -40,8 +41,11 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -111,6 +115,13 @@ public class ZenoEntity extends PathfinderMob {
     private int plasmaHopCooldown = 500;
     private int aggroPullCooldown = 80;
     private boolean palacePlaying = false;
+    private int friendshipScore = 0;
+    private int wildEventCooldown = 260;
+    private int hideAndSeekTicks = 0;
+    private int hideAndSeekCooldown = 0;
+    private int feedCooldown = 0;
+    @Nullable
+    private UUID hideAndSeekPlayer = null;
 
     public ZenoEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -345,17 +356,9 @@ public class ZenoEntity extends PathfinderMob {
                 }
             }
 
-            // Zeno hoang dã tự bay đi sau ~3 phút đi dạo
-            if (!this.isSummoned()) {
-                this.wildLifeTicks++;
-                if (this.wildLifeTicks >= 3600) {
-                    for (ServerPlayer viewer : sl.players()) {
-                        if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
-                            sayTo(viewer, "Chơi thế đủ rồi ha~ Ta về cung điện đây, tạm biệt!");
-                        }
-                    }
-                    startDeparture();
-                }
+            // Zeno hoang dã: xử lý các tính năng tương tác nhẹ (Đói bụng, Trốn tìm, Hủy diệt vô tình, Trọng lực/Thời tiết, Bạn thân)
+            if (!this.isSummoned() && !this.isPalaceHost()) {
+                tickWildBehaviors(sl);
             }
         }
     }
@@ -365,8 +368,10 @@ public class ZenoEntity extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND) {
             return InteractionResult.PASS;
         }
-        // Cho phép Chuột Phải tay không HOẶC giữ Shift + Chuột Phải dù tay đang cầm bất kỳ vật phẩm/skill nào
-        if (!player.getMainHandItem().isEmpty() && !player.isShiftKeyDown()) {
+        // Cho phép Chuột Phải tay không, giữ Shift + Chuột Phải, hoặc cầm đồ ăn đưa cho Zeno hoang dã
+        ItemStack held = player.getMainHandItem();
+        boolean isWildFood = !this.isSummoned() && !this.isPalaceHost() && held.has(DataComponents.FOOD);
+        if (!held.isEmpty() && !player.isShiftKeyDown() && !isWildFood) {
             return InteractionResult.PASS;
         }
         if (this.level().isClientSide()) {
@@ -399,8 +404,9 @@ public class ZenoEntity extends PathfinderMob {
         }
 
         if (!this.isSummoned()) {
-            String greet = WILD_GREETINGS.get(this.random.nextInt(WILD_GREETINGS.size()));
-            sayTo(player, greet);
+            if (this.level() instanceof ServerLevel sl) {
+                return handleWildInteract(sl, player, held);
+            }
             return InteractionResult.CONSUME;
         }
 
@@ -566,6 +572,7 @@ public class ZenoEntity extends PathfinderMob {
         tag.putBoolean("PalacePlaying", this.palacePlaying);
         tag.putInt("WishesLeft", this.getWishesLeft());
         tag.putInt("WildLifeTicks", this.wildLifeTicks);
+        tag.putInt("FriendshipScore", this.friendshipScore);
         this.getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
     }
 
@@ -580,8 +587,197 @@ public class ZenoEntity extends PathfinderMob {
             this.setWishesLeft(tag.getInt("WishesLeft"));
         }
         this.wildLifeTicks = tag.getInt("WildLifeTicks");
+        this.friendshipScore = tag.getInt("FriendshipScore");
         if (tag.hasUUID("OwnerUuid")) {
             this.setOwnerUuid(tag.getUUID("OwnerUuid"));
         }
+    }
+
+    private void sayToNearby(ServerLevel sl, String msg) {
+        for (ServerPlayer viewer : sl.players()) {
+            if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                sayTo(viewer, msg);
+            }
+        }
+    }
+
+    private void tickWildBehaviors(ServerLevel sl) {
+        if (this.feedCooldown > 0) this.feedCooldown--;
+        if (this.hideAndSeekCooldown > 0) this.hideAndSeekCooldown--;
+
+        if (this.hideAndSeekTicks > 0) {
+            this.hideAndSeekTicks--;
+            if (this.hideAndSeekTicks == 0) {
+                if (this.hideAndSeekPlayer != null) {
+                    var target = sl.getServer().getPlayerList().getPlayer(this.hideAndSeekPlayer);
+                    if (target != null && target.level() == sl) {
+                        sayTo(target, "Hết giờ rồi nha~ Lần này ta thắng rồi hì hì!");
+                    }
+                }
+                this.hideAndSeekCooldown = 600;
+                this.hideAndSeekPlayer = null;
+            }
+        }
+
+        this.wildEventCooldown--;
+        if (this.wildEventCooldown <= 0) {
+            this.wildEventCooldown = 260 + this.random.nextInt(160);
+            boolean hasNearbyPlayer = false;
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                    hasNearbyPlayer = true;
+                    break;
+                }
+            }
+            if (hasNearbyPlayer) {
+                runRandomWildEvent(sl);
+            }
+        }
+
+        this.wildLifeTicks++;
+        if (this.wildLifeTicks >= 3600) {
+            if (this.friendshipScore >= 2) {
+                ServerPlayer nearest = null;
+                double bestDist = Double.MAX_VALUE;
+                for (ServerPlayer viewer : sl.players()) {
+                    double d = viewer.distanceToSqr(this);
+                    if (d <= 24.0D * 24.0D) {
+                        viewer.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 3600, 3));
+                        viewer.addEffect(new MobEffectInstance(MobEffects.LUCK, 3600, 2));
+                        viewer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 3600, 1));
+                        if (d < bestDist) {
+                            bestDist = d;
+                            nearest = viewer;
+                        }
+                    }
+                }
+                if (nearest != null) {
+                    dropWildGift(sl, nearest, true);
+                }
+                sayToNearby(sl, "Hôm nay chơi với bạn thân vui quá trời luôn~ Ta tặng bạn phước lành Toàn Vương trước khi về cung điện nhé!");
+            } else {
+                sayToNearby(sl, "Chơi thế đủ rồi ha~ Ta về cung điện đây, tạm biệt!");
+            }
+            startDeparture();
+        }
+    }
+
+    private void runRandomWildEvent(ServerLevel sl) {
+        int roll = this.random.nextInt(3);
+        if (roll == 0) {
+            sayToNearby(sl, "Ưm... Tự nhiên bụng đói meo rồi nè~ Ai có đồ ăn ngon cho ta xin một miếng đi!");
+        } else if (roll == 1) {
+            // Hủy diệt vô tình siêu nhẹ: tối đa 2 quái vật thù địch gần đó, không phá block
+            var hostiles = sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(16.0D),
+                    m -> m instanceof Enemy && m.isAlive());
+            if (!hostiles.isEmpty()) {
+                int count = Math.min(2, hostiles.size());
+                for (int i = 0; i < count; i++) {
+                    Mob target = hostiles.get(i);
+                    sl.sendParticles(ParticleTypes.WITCH, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 8, 0.3, 0.4, 0.3, 0.04);
+                    target.discard();
+                }
+                sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.NEUTRAL, 1.0F, 1.4F);
+                sayToNearby(sl, "Ơ kìa~ Ta mới phẩy tay nhẹ mà lỡ xóa mất quái vật gần đây rồi, hì hì!");
+            }
+        } else {
+            // Đổi thời tiết (chỉ tạnh mưa) hoặc ban trọng lực nhẹ cục bộ 15s
+            if (sl.isRaining() && this.random.nextBoolean()) {
+                sl.setWeatherParameters(6000, 0, false, false);
+                sayToNearby(sl, "Mưa ướt hết áo của ta rồi! Tạnh mưa ngay đi nào~");
+            } else {
+                for (ServerPlayer viewer : sl.players()) {
+                    if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                        viewer.addEffect(new MobEffectInstance(MobEffects.JUMP, 300, 1));
+                        viewer.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 300, 0));
+                    }
+                }
+                sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 10, 0.5, 0.5, 0.5, 0.05);
+                sayToNearby(sl, "Hì hì~ Ta cho chỗ này nhẹ bẫng luôn nè, nhảy thử xem vui lắm đó!");
+            }
+        }
+    }
+
+    private InteractionResult handleWildInteract(ServerLevel sl, Player player, ItemStack held) {
+        if (held.has(DataComponents.FOOD)) {
+            if (this.feedCooldown > 0) {
+                sayTo(player, "Từ từ thôi nào~ Ta đang nhai chưa xong mà!");
+                return InteractionResult.CONSUME;
+            }
+            if (!player.getAbilities().instabuild) {
+                held.shrink(1);
+            }
+            this.feedCooldown = 60;
+            this.friendshipScore++;
+            sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 1.0F, 1.3F);
+            sl.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 1.1D, this.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
+            sayTo(player, "Ngon quá đi mất~! Cảm ơn bạn nhé, ta tặng lại bạn món này nè!");
+            dropWildGift(sl, player, false);
+            return InteractionResult.CONSUME;
+        }
+
+        if (this.hideAndSeekTicks > 0) {
+            this.hideAndSeekTicks = 0;
+            this.hideAndSeekCooldown = 600;
+            this.hideAndSeekPlayer = null;
+            this.friendshipScore += 2;
+            sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.0F, 1.6F);
+            sl.sendParticles(ParticleTypes.FIREWORK, this.getX(), this.getY() + 1.0D, this.getZ(), 12, 0.4, 0.5, 0.4, 0.08);
+            sayTo(player, "Á! Tìm thấy ta rồi hả?! Giỏi quá đi mất~ Nè, phần thưởng cho bạn thân nè!");
+            dropWildGift(sl, player, true);
+            return InteractionResult.CONSUME;
+        }
+
+        if (this.hideAndSeekCooldown <= 0) {
+            double angle = this.random.nextDouble() * Math.PI * 2.0D;
+            double dist = 12.0D + this.random.nextDouble() * 6.0D;
+            double nx = this.getX() + Math.cos(angle) * dist;
+            double nz = this.getZ() + Math.sin(angle) * dist;
+            int topY = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) nx, (int) nz);
+            if (topY > sl.getMinBuildHeight()) {
+                this.teleportTo(nx, topY, nz);
+                sl.playSound(null, nx, topY, nz, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.NEUTRAL, 1.4F, 1.5F);
+                sl.sendParticles(ParticleTypes.END_ROD, nx, topY + 0.8D, nz, 10, 0.4, 0.5, 0.4, 0.04);
+                this.hideAndSeekTicks = 400;
+                this.hideAndSeekPlayer = player.getUUID();
+                sayTo(player, "Hì hì~ Chơi Trốn Tìm với ta nhé! Đố bạn tìm ra ta trong §e20 giây§f đó~");
+                return InteractionResult.CONSUME;
+            }
+        }
+
+        String greet = WILD_GREETINGS.get(this.random.nextInt(WILD_GREETINGS.size()));
+        sayTo(player, greet);
+        return InteractionResult.CONSUME;
+    }
+
+    private void dropWildGift(ServerLevel sl, Player player, boolean bigGift) {
+        ItemStack gift;
+        if (bigGift) {
+            int r = this.random.nextInt(3);
+            if (r == 0) {
+                gift = new ItemStack(Items.TOTEM_OF_UNDYING);
+            } else if (r == 1) {
+                gift = new ItemStack(Items.DIAMOND, 3);
+            } else {
+                gift = new ItemStack(Items.GOLDEN_APPLE, 2);
+            }
+        } else {
+            int r = this.random.nextInt(4);
+            if (r == 0) {
+                gift = new ItemStack(Items.COOKIE, 4);
+            } else if (r == 1) {
+                gift = new ItemStack(Items.GOLDEN_CARROT, 2);
+            } else if (r == 2) {
+                gift = new ItemStack(Items.EMERALD, 2);
+            } else {
+                player.giveExperiencePoints(50);
+                sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.3F);
+                return;
+            }
+        }
+        ItemEntity drop = new ItemEntity(sl, this.getX(), this.getY() + 0.8D, this.getZ(), gift);
+        drop.setPickUpDelay(5);
+        sl.addFreshEntity(drop);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 0.9F, 1.4F);
     }
 }
