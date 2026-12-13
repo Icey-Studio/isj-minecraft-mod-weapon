@@ -243,6 +243,21 @@ public class ModMessages {
                 ServerboundZenoPalaceWishPacket::encode,
                 ServerboundZenoPalaceWishPacket::new,
                 ServerboundZenoPalaceWishPacket::handle);
+
+        CHANNEL.register(ClientboundSyncZenoSkillsPacket.class,
+                ClientboundSyncZenoSkillsPacket::encode,
+                ClientboundSyncZenoSkillsPacket::new,
+                ClientboundSyncZenoSkillsPacket::handle);
+
+        CHANNEL.register(ClientboundOpenSizeGuiPacket.class,
+                ClientboundOpenSizeGuiPacket::encode,
+                ClientboundOpenSizeGuiPacket::new,
+                ClientboundOpenSizeGuiPacket::handle);
+
+        CHANNEL.register(ServerboundSetScalePacket.class,
+                ServerboundSetScalePacket::encode,
+                ServerboundSetScalePacket::new,
+                ServerboundSetScalePacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

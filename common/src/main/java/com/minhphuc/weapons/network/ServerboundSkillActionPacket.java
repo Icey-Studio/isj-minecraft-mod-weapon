@@ -121,6 +121,12 @@ public class ServerboundSkillActionPacket {
         boolean isInnatePrimordial = PrimordialPlayerDataHelper.isInnatePrimordial(player);
         boolean isPrimordial = PrimordialPlayerDataHelper.isPrimordial(player);
         boolean hasLordSkills = isTrueDemonLord || isWearingDivine || isInnatePrimordial || player.isCreative();
+        if (skillId == com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_ERASE
+                || skillId == com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_INFINITE_SIZE) {
+            EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", skillId);
+            player.displayClientMessage(Component.literal("§d§l[CHỌN NHANH] §f" + com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.getSkillName(skillId)), true);
+            return;
+        }
         if (!(hasLordSkills || isPrimordial)) return;
 
         int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
@@ -150,9 +156,12 @@ public class ServerboundSkillActionPacket {
         boolean isInnatePrimordial = PrimordialPlayerDataHelper.isInnatePrimordial(player);
         boolean isPrimordial = PrimordialPlayerDataHelper.isPrimordial(player);
         boolean hasLordSkills = isTrueDemonLord || isWearingDivine || isInnatePrimordial || player.isCreative();
+        int selected = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
+        if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.executePermanentSkill(level, player, selected)) {
+            return;
+        }
         if (!(hasLordSkills || isPrimordial)) return;
 
-        int selected = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
         if (selected == -1) {
             return;
         }

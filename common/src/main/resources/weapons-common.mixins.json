@@ -17,7 +17,8 @@
     "MixinVillager",
     "ServerPlayerMixin",
     "LevelMixin",
-    "BiomeMixin"
+    "BiomeMixin",
+    "RangedAttributeMixin"
   ],
   "client": [
     "ItemPropertiesAccessor",

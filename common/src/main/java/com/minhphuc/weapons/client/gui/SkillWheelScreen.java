@@ -121,6 +121,14 @@ public class SkillWheelScreen extends Screen {
                         list.add(new SkillItem(offset + i, "[Thủy Tổ] " + PrimordialPlayerDataHelper.getSkillName(dtype, i), cat, "lord_" + (offset + i), dtype.getGlowColor()));
                     }
                 }
+                if (ClientSkillStateHandler.hasZenoErase() || isCreative) {
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_ERASE,
+                            "★ Toàn Vương: Xóa Sổ (Zeno Erase)", Category.ULTIMATE, "zeno_erase", 0xFFD946EF));
+                }
+                if (ClientSkillStateHandler.hasSizeSkill() || isCreative) {
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_INFINITE_SIZE,
+                            "★ Phóng To / Thu Nhỏ Vô Hạn", Category.SPATIAL, "zeno_size", 0xFF38BDF8));
+                }
             }
         } catch (Throwable t) {
             WeaponsMod.LOGGER.error("[SkillWheelScreen] Lỗi nạp danh sách kỹ năng [G]:", t);

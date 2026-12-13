@@ -93,6 +93,8 @@ public class ClientInputEvents {
                             || ClientSkillStateHandler.isPrimordial()
                             || com.minhphuc.weapons.content.divine.DivineArmorItem.isWearingAnyPiece(mc.player)
                             || com.minhphuc.weapons.content.tensura.PrimordialArmorItem.isWearingFullSetOfAnyDemon(mc.player)
+                            || ClientSkillStateHandler.hasZenoErase()
+                            || ClientSkillStateHandler.hasSizeSkill()
                             || mc.player.isCreative();
                     if (canOpen) {
                         mc.setScreen(new com.minhphuc.weapons.client.gui.SkillWheelScreen());

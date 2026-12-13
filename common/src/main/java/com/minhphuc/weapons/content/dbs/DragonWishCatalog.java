@@ -32,9 +32,12 @@ public final class DragonWishCatalog {
             new Wish("earth_exp", false, "Kinh Nghiệm Vô Song", "Nhận ngay 150 Cấp Kinh Nghiệm"),
             new Wish("earth_zeno_hint", false, "Mảnh Vỡ Vũ Trụ", "Nhận Máy Dò Ngọc Rồng + 16 Ngọc Lục Bảo"),
             new Wish("earth_repair", false, "Phục Hồi Toàn Bộ Trang Bị", "Sửa 100% độ bền giáp và vũ khí đang mang"),
+            new Wish("earth_mythic_set", false, "Full Trang Bị Thần Thoại", "Nhận trọn bộ 4 món Giáp Thần Thoại + Nguyệt Quang Thần Tế Kiếm"),
+            new Wish("earth_size_skill", false, "Học Skill: Phóng To / Thu Nhỏ Vô Hạn", "Mở khóa vĩnh viễn kỹ năng chỉnh kích thước trong hệ thống [G]/[Z]"),
 
             // Điều ước Siêu Rồng Thần (Super Shenron)
             new Wish("super_ui", true, "★ Thức Tỉnh Bản Năng Vô Cực", "Mở khóa vĩnh viễn trạng thái Ultra Instinct (tự né đòn & hào quang bạc)"),
+            new Wish("super_zeno_erase_perm", true, "★ Học Skill Vĩnh Viễn: Toàn Vương Xóa Sổ", "Mở khóa vĩnh viễn Xóa Sổ Đơn & Đa Mục Tiêu trong hệ thống [G]/[Z]"),
             new Wish("super_hakai", true, "★ Quyền Năng Hủy Diệt (Hakai)", "Nhận Quả Cầu Hakai xóa tan kẻ địch thành bụi tím"),
             new Wish("super_zeno_button", true, "★ Nút Triệu Hồi Toàn Vương", "Nhận ngay 1 Nút Triệu Hồi Toàn Vương Zeno"),
             new Wish("super_whis_staff", true, "★ Quyền Trượng Thiên Sứ", "Nhận Quyền Trượng của Whis (Du hành & Đảo Ngược Thời Gian)"),
@@ -82,7 +85,16 @@ public final class DragonWishCatalog {
                 }
                 if (player.getMainHandItem().isDamaged()) player.getMainHandItem().setDamageValue(0);
             }
+            case "earth_mythic_set" -> {
+                give(player, new ItemStack(ModItems.DIVINE_HELMET.get()));
+                give(player, new ItemStack(ModItems.DIVINE_CHESTPLATE.get()));
+                give(player, new ItemStack(ModItems.DIVINE_LEGGINGS.get()));
+                give(player, new ItemStack(ModItems.DIVINE_BOOTS.get()));
+                give(player, new ItemStack(ModItems.MOONLIGHT_SWORD.get()));
+            }
+            case "earth_size_skill" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockSizeSkill(player);
             case "super_ui" -> UltraInstinctManager.unlock(player);
+            case "super_zeno_erase_perm" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockZenoErase(player);
             case "super_hakai" -> give(player, new ItemStack(ModItems.HAKAI_ORB.get(), 3));
             case "super_zeno_button" -> give(player, new ItemStack(ModItems.ZENO_BUTTON.get()));
             case "super_whis_staff" -> give(player, new ItemStack(ModItems.WHIS_STAFF.get()));

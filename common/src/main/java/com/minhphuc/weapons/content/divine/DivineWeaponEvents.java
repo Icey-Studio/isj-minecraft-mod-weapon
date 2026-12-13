@@ -193,9 +193,13 @@ public class DivineWeaponEvents {
                     boolean isInnatePrimordial = com.minhphuc.weapons.content.tensura.PrimordialPlayerDataHelper.isInnatePrimordial(serverPlayer);
                     boolean isPrimordial = com.minhphuc.weapons.content.tensura.PrimordialPlayerDataHelper.isPrimordial(serverPlayer);
                     boolean hasLordSkills = isTrueDemonLord || isWearingDivineArmor || isInnatePrimordial || serverPlayer.isCreative();
+                    int selectedSkill = EntityDataHelper.getCustomData(serverPlayer).getInt("TensuraDemonLordSkill");
+                    if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.executePermanentSkill((ServerLevel) serverPlayer.level(), serverPlayer, selectedSkill)) {
+                        com.minhphuc.weapons.content.tensura.TensuraSkillHelper.syncSkillStateToClient(serverPlayer);
+                        return EventResult.interruptTrue();
+                    }
 
                     if (hasLordSkills || isPrimordial) {
-                        int selectedSkill = EntityDataHelper.getCustomData(serverPlayer).getInt("TensuraDemonLordSkill");
                         if (selectedSkill == -1) {
                             return EventResult.pass();
                         }

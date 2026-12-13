@@ -132,6 +132,7 @@ public class ZenoEntity extends PathfinderMob {
     private int errandCooldown = 360;
     private int rescueCooldown = 0;
     private int twinPlayCooldown = 220;
+    private boolean wildWishGranted = false;
     @Nullable
     private UUID hideAndSeekPlayer = null;
 
@@ -440,21 +441,28 @@ public class ZenoEntity extends PathfinderMob {
     }
 
     public void handleWishRequest(ServerPlayer player, String wishId) {
-        if (!this.isSummoned() || this.getWishesLeft() <= 0) return;
-        if (this.getOwnerUuid().isPresent() && !this.getOwnerUuid().get().equals(player.getUUID())) return;
+        boolean canWildWish = !this.isSummoned() && this.wildWishGranted;
+        if ((!this.isSummoned() && !canWildWish) || this.getWishesLeft() <= 0) return;
+        if (this.isSummoned() && this.getOwnerUuid().isPresent() && !this.getOwnerUuid().get().equals(player.getUUID())) return;
 
         boolean ok = ZenoWishCatalog.executeWish(player, this, wishId);
         if (!ok) return;
 
         int remaining = Math.max(0, this.getWishesLeft() - 1);
         this.setWishesLeft(remaining);
-        ZenoButtonItem.syncButtonWishes(player, this.getUUID(), remaining);
+        if (this.isSummoned()) {
+            ZenoButtonItem.syncButtonWishes(player, this.getUUID(), remaining);
+        }
 
         if (remaining <= 0) {
-            ZenoButtonItem.consumeLinkedButton(player, this.getUUID());
-            if (this.getAnimState() != ANIM_UNIVERSE_ERASE) {
-                sayTo(player, "Xong cả 3 điều rồi nhé! Chơi vui lắm luôn~ Tạm biệt nha!");
-                startDeparture();
+            if (this.isSummoned()) {
+                ZenoButtonItem.consumeLinkedButton(player, this.getUUID());
+                if (this.getAnimState() != ANIM_UNIVERSE_ERASE) {
+                    sayTo(player, "Xong cả 3 điều rồi nhé! Chơi vui lắm luôn~ Tạm biệt nha!");
+                    startDeparture();
+                }
+            } else {
+                sayTo(player, "Ước xong rồi nhé bạn thân~ Chơi tiếp nào!");
             }
         } else {
             sayTo(player, "Còn §e" + remaining + "§f điều ước nữa đó, chọn tiếp đi nào~!");
@@ -590,6 +598,7 @@ public class ZenoEntity extends PathfinderMob {
         tag.putInt("FriendshipScore", this.friendshipScore);
         tag.putBoolean("TriedGuestSummon", this.triedGuestSummon);
         tag.putBoolean("StayExtended", this.stayExtended);
+        tag.putBoolean("WildWishGranted", this.wildWishGranted);
         this.getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
     }
 
@@ -607,6 +616,7 @@ public class ZenoEntity extends PathfinderMob {
         this.friendshipScore = tag.getInt("FriendshipScore");
         this.triedGuestSummon = tag.getBoolean("TriedGuestSummon");
         this.stayExtended = tag.getBoolean("StayExtended");
+        this.wildWishGranted = tag.getBoolean("WildWishGranted");
         if (tag.hasUUID("OwnerUuid")) {
             this.setOwnerUuid(tag.getUUID("OwnerUuid"));
         }
@@ -956,6 +966,14 @@ public class ZenoEntity extends PathfinderMob {
             sl.sendParticles(ParticleTypes.FIREWORK, this.getX(), this.getY() + 1.0D, this.getZ(), 12, 0.4, 0.5, 0.4, 0.08);
             sayTo(player, "Á! Tìm thấy ta rồi hả?! Giỏi quá đi mất~ Nè, phần thưởng cho bạn thân nè!");
             dropWildGift(sl, player, true);
+            return InteractionResult.CONSUME;
+        }
+
+        if (!this.wildWishGranted && this.friendshipScore >= 4 && player instanceof ServerPlayer sp) {
+            this.wildWishGranted = true;
+            this.setWishesLeft(1);
+            sayTo(sp, "Hì hì~ Bạn vui tính quá đi mất! Hôm nay ta đặc cách ban cho bạn thân §e1 điều ước§f nhé!");
+            ModMessages.sendToPlayer(new ClientboundOpenZenoGuiPacket(this.getId(), 1), sp);
             return InteractionResult.CONSUME;
         }
 

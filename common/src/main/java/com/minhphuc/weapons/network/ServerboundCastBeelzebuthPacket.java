@@ -41,9 +41,13 @@ public class ServerboundCastBeelzebuthPacket {
             boolean isWearingDivineArmor = DivineArmorItem.isWearingAnyPiece(player);
             boolean isCreative = player.isCreative();
             boolean hasLordSkills = isTrueDemonLord || isWearingDivineArmor || isInnatePrimordial || isCreative;
+            int selectedSkill = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
+            if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.executePermanentSkill((ServerLevel) player.level(), player, selectedSkill)) {
+                com.minhphuc.weapons.content.tensura.TensuraSkillHelper.syncSkillStateToClient(player);
+                return;
+            }
 
             if (hasLordSkills || isPrimordial) {
-                int selectedSkill = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
                 if (selectedSkill == -1) {
                     return;
                 }

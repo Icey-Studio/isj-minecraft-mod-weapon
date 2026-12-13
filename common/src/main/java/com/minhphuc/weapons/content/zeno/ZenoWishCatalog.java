@@ -51,6 +51,9 @@ public final class ZenoWishCatalog {
     public static final List<WishEntry> WISHES = List.of(
             // === TAB 1: TỐI THƯỢNG (9) ===
             new WishEntry("grant_erase_skill", Category.SUPREME, "★ Tặng Skill: Xóa Sổ", "Nhận 1 lần Skill Xóa Sổ — chỉ định sinh vật biến mất vĩnh viễn"),
+            new WishEntry("learn_zeno_erase_perm", Category.SUPREME, "★ Học Vĩnh Viễn: Toàn Vương Xóa Sổ", "Mở khóa vĩnh viễn Xóa Sổ Đơn & Đa Mục Tiêu trong hệ thống [G]/[Z]"),
+            new WishEntry("learn_size_skill_perm", Category.SUPREME, "★ Học Vĩnh Viễn: Phóng To / Thu Nhỏ Vô Hạn", "Mở khóa vĩnh viễn chỉnh kích thước vô hạn trong hệ thống [G]/[Z]"),
+            new WishEntry("gift_full_mythic_set", Category.ARMAMENT, "★ Full Trang Bị Thần Thoại", "Nhận trọn bộ 4 món Giáp Thần Thoại + Nguyệt Quang Thần Tế Kiếm"),
             new WishEntry("universe_erase", Category.SUPREME, "★ Hủy Diệt Tất Cả", "Zeno bay lên xóa sổ mọi sinh vật quanh vũ trụ (không phá khối)"),
             new WishEntry("grant_destruction_skill", Category.SUPREME, "★ Tặng Skill: Phá Hủy", "Nhận 1 lần Cầu Hakai hủy diệt cực đại cả địa hình & kẻ địch"),
             new WishEntry("true_demon_lord", Category.SUPREME, "Thức Tỉnh Chân Ma Vương", "Kích hoạt trạng thái Chân Ma Vương & Ma Tố bùng nổ"),
@@ -138,6 +141,22 @@ public final class ZenoWishCatalog {
             case "grant_erase_skill" -> {
                 giveItem(player, new ItemStack(ModItems.ZENO_ERASE_SKILL.get()));
                 zeno.sayTo(player, "Đây nè~ Cầm lấy [Skill Xóa Sổ] đi, chỉ định ai là người đó biến mất luôn đó!");
+            }
+            case "learn_zeno_erase_perm" -> {
+                ZenoPermanentSkillManager.unlockZenoErase(player);
+                zeno.sayTo(player, "Hì hì~ Ta dạy luôn cho bạn skill [Toàn Vương: Xóa Sổ] vĩnh viễn nhé!");
+            }
+            case "learn_size_skill_perm" -> {
+                ZenoPermanentSkillManager.unlockSizeSkill(player);
+                zeno.sayTo(player, "Nè~ Dùng skill [Phóng To / Thu Nhỏ Vô Hạn] trong bảng [G]/[Z] vui lắm đó!");
+            }
+            case "gift_full_mythic_set" -> {
+                giveItem(player, new ItemStack(ModItems.DIVINE_HELMET.get()));
+                giveItem(player, new ItemStack(ModItems.DIVINE_CHESTPLATE.get()));
+                giveItem(player, new ItemStack(ModItems.DIVINE_LEGGINGS.get()));
+                giveItem(player, new ItemStack(ModItems.DIVINE_BOOTS.get()));
+                giveItem(player, new ItemStack(ModItems.MOONLIGHT_SWORD.get()));
+                zeno.sayTo(player, "Trọn bộ Trang Bị Thần Thoại nè~ Mặc vào nhìn oách cực kỳ luôn!");
             }
             case "universe_erase" -> {
                 zeno.sayTo(player, "Ừm~ Vậy thì... XÓA SỔ TẤT CẢ ĐI NHÉ!");

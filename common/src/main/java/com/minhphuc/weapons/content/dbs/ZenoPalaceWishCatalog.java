@@ -37,6 +37,9 @@ public final class ZenoPalaceWishCatalog {
     private static List<Wish> build70Wishes() {
         List<Wish> list = new ArrayList<>(70);
         list.add(new Wish("pal_ui", "★ Thức Tỉnh Bản Năng Vô Cực", "Mở khóa vĩnh viễn Ultra Instinct (tự né đòn & phản xạ tối thượng)"));
+        list.add(new Wish("pal_perm_zeno_erase", "★ Học Vĩnh Viễn: Toàn Vương Xóa Sổ", "Mở khóa vĩnh viễn Xóa Sổ Đơn & Đa Mục Tiêu trong hệ thống [G]/[Z]"));
+        list.add(new Wish("pal_perm_size_skill", "★ Học Vĩnh Viễn: Phóng To / Thu Nhỏ Vô Hạn", "Mở khóa vĩnh viễn chỉnh kích thước vô hạn trong hệ thống [G]/[Z]"));
+        list.add(new Wish("pal_full_mythic", "★ Full Trang Bị Thần Thoại", "Nhận trọn bộ 4 món Giáp Thần Thoại + Nguyệt Quang Thần Tế Kiếm"));
         list.add(new Wish("pal_hakai_3", "★ Bộ 3 Quả Cầu Hakai", "Nhận 3 Quả Cầu Hủy Diệt Hakai của Thần Hủy Diệt"));
         list.add(new Wish("pal_whis_staff", "★ Quyền Trượng Thiên Sứ", "Nhận Quyền Trượng của Whis với 4 quyền năng tối cao"));
         list.add(new Wish("pal_zeno_btn", "★ Nút Triệu Hồi Toàn Vương", "Nhận Nút Triệu Hồi Zeno mang theo xuống Trái Đất"));
@@ -142,6 +145,15 @@ public final class ZenoPalaceWishCatalog {
         // 2. Thực thi điều ước
         switch (wishId) {
             case "pal_ui" -> UltraInstinctManager.unlock(player);
+            case "pal_perm_zeno_erase" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockZenoErase(player);
+            case "pal_perm_size_skill" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockSizeSkill(player);
+            case "pal_full_mythic" -> {
+                give(player, new ItemStack(ModItems.DIVINE_HELMET.get()));
+                give(player, new ItemStack(ModItems.DIVINE_CHESTPLATE.get()));
+                give(player, new ItemStack(ModItems.DIVINE_LEGGINGS.get()));
+                give(player, new ItemStack(ModItems.DIVINE_BOOTS.get()));
+                give(player, new ItemStack(ModItems.MOONLIGHT_SWORD.get()));
+            }
             case "pal_hakai_3" -> give(player, new ItemStack(ModItems.HAKAI_ORB.get(), 3));
             case "pal_whis_staff" -> give(player, new ItemStack(ModItems.WHIS_STAFF.get()));
             case "pal_zeno_btn" -> give(player, new ItemStack(ModItems.ZENO_BUTTON.get()));

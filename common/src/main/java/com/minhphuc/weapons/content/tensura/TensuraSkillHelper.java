@@ -218,6 +218,7 @@ public class TensuraSkillHelper {
 
     public static void syncSkillStateToClient(ServerPlayer player) {
         if (player == null) return;
+        com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.syncToClient(player);
         CompoundTag root = EntityDataHelper.getCustomData(player);
         boolean possessing = PrimordialPossessionManager.isPossessing(player);
         boolean safeMode = isSafeMode(player);

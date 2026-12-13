@@ -28,6 +28,21 @@ public class ClientSkillStateHandler {
     private static long maxMagicules = 100_000L;
     private static long ep = 100_000L;
     private static boolean azathothAutoLoot = false;
+    private static boolean hasZenoErase = false;
+    private static boolean hasSizeSkill = false;
+
+    public static void handleZenoPermanentSkills(boolean erase, boolean size) {
+        hasZenoErase = erase;
+        hasSizeSkill = size;
+    }
+
+    public static boolean hasZenoErase() {
+        return hasZenoErase;
+    }
+
+    public static boolean hasSizeSkill() {
+        return hasSizeSkill;
+    }
 
     public static void handleSync(
             boolean safeModeIn,
