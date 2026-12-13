@@ -208,6 +208,7 @@ public class DivineWeaponEvents {
                         }
 
                         ServerLevel sl = (ServerLevel) serverPlayer.level();
+                        com.minhphuc.weapons.content.dbs.OuterSpacePlanetRegistry.onPlayerSkillCast(serverPlayer);
                         if (selectedSkill < lordSkills) {
                             TensuraSkillDispatcher.executeSkill(sl, serverPlayer, selectedSkill, hasCreation);
                         } else if (isPrimordial) {

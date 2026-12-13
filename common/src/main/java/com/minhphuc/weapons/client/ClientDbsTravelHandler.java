@@ -54,14 +54,20 @@ public final class ClientDbsTravelHandler {
         var mc = net.minecraft.client.Minecraft.getInstance();
         Vec3 target = mc.player != null ? mc.player.position().add(0.0D, 1.0D, 0.0D) : startPos.add(0.0D, p * 120.0D, 0.0D);
 
-        // Góc máy thứ 3 quay quanh nhân vật đang bay vút lên giữa Cột Plasma 3D xuyên mây & vũ trụ
-        float camYaw = 25.0F + p * 155.0F;
-        double rad = Math.toRadians(camYaw);
-        double dist = 5.8D + Math.sin(p * Math.PI) * 2.2D;
-        double camX = target.x - Math.sin(rad) * dist;
-        double camZ = target.z + Math.cos(rad) * dist;
-        double camY = target.y - 1.2D + p * 1.8D;
-        return new Pose(new Vec3(camX, camY, camZ), camYaw, -18.0F - p * 12.0F);
+        // Camera lùi sau lưng ~6.2m và cao hơn ~1.5m rồi ngắm thẳng vào nhân vật đang bay vút lên giữa Cột Plasma
+        double orbitRad = Math.toRadians(20.0D + p * 160.0D);
+        double dist = 6.2D + Math.sin(p * Math.PI) * 2.0D;
+        double camX = target.x - Math.sin(orbitRad) * dist;
+        double camZ = target.z + Math.cos(orbitRad) * dist;
+        double camY = target.y + 1.4D + Math.sin(p * Math.PI) * 0.8D;
+
+        double dx = target.x - camX;
+        double dy = target.y - camY;
+        double dz = target.z - camZ;
+        double horiz = Math.hypot(dx, dz);
+        float yaw = (float) (Math.toDegrees(Math.atan2(-dx, dz)));
+        float pitch = (float) (-Math.toDegrees(Math.atan2(dy, horiz)));
+        return new Pose(new Vec3(camX, camY, camZ), yaw, pitch);
     }
 
     public static void stop() {

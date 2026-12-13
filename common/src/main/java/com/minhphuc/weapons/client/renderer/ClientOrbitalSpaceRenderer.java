@@ -389,25 +389,26 @@ public final class ClientOrbitalSpaceRenderer {
             var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             Matrix4f mat = matrices.last().pose();
 
-            // 1. 650 ngôi sao sắc nét không nhấp nháy thô thiển
-            int starCount = 650;
-            double domeRadius = 360.0;
+            // 1. 1800 ngôi sao phân bố ngẫu nhiên đều 360 độ toàn cầu (không bị xếp thành dây)
+            int starCount = 1800;
+            double domeRadius = 355.0;
 
             for (int i = 0; i < starCount; i++) {
-                double seed = fract(i * 0.61803398875);
-                double seed2 = fract(i * 0.38196601125);
-                double seed3 = fract(i * 0.17320508075);
+                double seed = fract(Math.sin(i * 12.9898D + 78.233D) * 43758.5453D);
+                double seed2 = fract(Math.sin(i * 93.989D + 67.345D) * 24634.6345D);
+                double seed3 = fract(Math.sin(i * 45.164D + 19.837D) * 19283.4712D);
 
                 double phi = seed * Math.PI * 2.0;
-                double theta = Math.acos(0.04 + seed2 * 0.96);
+                double theta = Math.acos(-0.98 + seed2 * 1.96);
 
                 double sx = Math.sin(theta) * Math.cos(phi) * domeRadius;
                 double sy = Math.cos(theta) * domeRadius;
                 double sz = Math.sin(theta) * Math.sin(phi) * domeRadius;
 
-                // Các vì sao trong vũ trụ có độ sáng tĩnh ổn định, độ chớp tinh tế
-                float starAlpha = fade * (0.65f + (float) seed * 0.35f);
-                float starSize = 0.8f + (float) seed3 * 2.2f;
+                // Độ sáng tinh tế lấp lánh nhẹ
+                float twinkle = 0.78f + 0.22f * (float) Math.sin(age * 1.4f + i * 0.7f);
+                float starAlpha = fade * (0.55f + (float) seed * 0.45f) * twinkle;
+                float starSize = 0.55f + (float) (seed3 * seed3) * 2.4f;
 
                 // Phân loại quang phổ sao: 65% Trắng xanh, 20% Vàng kim, 15% Đỏ thẫm
                 int r, g, b;

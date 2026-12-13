@@ -70,6 +70,14 @@ public class WeaponsModFabricClient implements ClientModInitializer {
             }
         });
 
+        // 2.5. Render nền bầu trời vũ trụ & hành tinh TRƯỚC thực thể/hiệu ứng skill (không bao giờ che skill!)
+        WorldRenderEvents.BEFORE_ENTITIES.register(context -> {
+            PoseStack matrices = context.matrixStack();
+            Camera camera = context.camera();
+            float tickDelta = context.tickCounter().getGameTimeDeltaPartialTick(false);
+            ClientDbsTravelRenderer.renderSkyAndPlanets(matrices, camera, tickDelta);
+        });
+
         // 3. Render năng lượng OpenGL Additive Blending (Sau khi các hạt và vật thể bán trong suốt đã vẽ xong)
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
             PoseStack matrices = context.matrixStack();
@@ -83,7 +91,7 @@ public class WeaponsModFabricClient implements ClientModInitializer {
             ClientHellflareRenderer.render(matrices, camera, tickDelta);
             ClientCinematicSkillRenderer.render(matrices, camera, tickDelta);
             ClientZenoWorldRenderer.render(matrices, camera, tickDelta);
-            ClientDbsTravelRenderer.render(matrices, camera, tickDelta);
+            ClientDbsTravelRenderer.renderTravelEffects(matrices, camera, tickDelta);
 
             // Render Không gian vũ trụ, Địa Cầu uốn cong & Vệ tinh cho Tuyệt Kỹ Stellar Remote
             if (ClientOrbitalCinematicHandler.isActive()) {

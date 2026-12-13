@@ -695,52 +695,67 @@ public final class DragonBallDimensionManager {
     }
 
     private static void rebuildBeerusPlanetBlocks(ServerLevel sl) {
-        int r = 42;
+        int r = 44;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 double d2 = dx * dx + dz * dz;
                 if (d2 <= r * r) {
-                    for (int dy = 74; dy <= 79; dy++) {
+                    // Đảo nổi nhiều tầng bo tròn tự nhiên phía dưới
+                    double norm = Math.sqrt(d2) / r;
+                    int minDepth = (int) (71 + norm * norm * 8);
+                    for (int dy = minDepth; dy <= 79; dy++) {
                         sl.setBlock(new BlockPos(dx, dy, dz),
-                                dy == 79 ? (d2 > 1400 ? Blocks.MOSS_BLOCK.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState())
-                                        : Blocks.END_STONE.defaultBlockState(), 2);
+                                dy == 79 ? (norm > 0.85 ? Blocks.MOSS_BLOCK.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState())
+                                        : (dy > 76 ? Blocks.DIRT.defaultBlockState() : Blocks.END_STONE.defaultBlockState()), 2);
                     }
-                    if (dx >= 10 && dx <= 22 && dz >= -8 && dz <= 8) {
+                    // Hồ nước uốn cong tự nhiên phía Đông
+                    double lakeDist = (dx - 16) * (dx - 16) / 64.0 + (dz + Math.sin(dx * 0.25) * 3.0) * (dz + Math.sin(dx * 0.25) * 3.0) / 49.0;
+                    if (lakeDist <= 1.0) {
+                        sl.setBlock(new BlockPos(dx, 78, dz), Blocks.SAND.defaultBlockState(), 2);
                         sl.setBlock(new BlockPos(dx, 79, dz), Blocks.WATER.defaultBlockState(), 2);
                     }
                 }
             }
         }
-        // Cây cổ thụ khổng lồ của Beerus
-        for (int y = 80; y <= 108; y++) {
-            for (int dx = -2; dx <= 2; dx++) {
-                for (int dz = 10; dz <= 14; dz++) {
-                    sl.setBlock(new BlockPos(dx, y, dz), Blocks.OAK_WOOD.defaultBlockState(), 2);
-                }
-            }
-        }
-        for (int dx = -12; dx <= 12; dx++) {
-            for (int dz = 0; dz <= 24; dz++) {
-                for (int dy = 102; dy <= 112; dy++) {
-                    if (dx * dx + (dz - 12) * (dz - 12) + (dy - 106) * (dy - 106) * 2 <= 144) {
-                        sl.setBlock(new BlockPos(dx, dy, dz), Blocks.AZALEA_LEAVES.defaultBlockState(), 2);
+        // Cây cổ thụ khổng lồ của Beerus với rễ uốn & 3 tầng tán lá sum suê
+        for (int y = 80; y <= 110; y++) {
+            int thick = (y <= 84) ? 3 : 2;
+            int offsetX = (y > 95) ? (y - 95) / 5 : 0;
+            for (int dx = -thick; dx <= thick; dx++) {
+                for (int dz = 12 - thick; dz <= 12 + thick; dz++) {
+                    if (dx * dx + (dz - 12) * (dz - 12) <= thick * thick + 1) {
+                        sl.setBlock(new BlockPos(dx + offsetX, y, dz), Blocks.OAK_WOOD.defaultBlockState(), 2);
                     }
                 }
             }
         }
-        // Đền thờ Thần Hủy Diệt Beerus
-        for (int tier = 0; tier < 8; tier++) {
-            int half = 8 - tier;
-            for (int dx = -half; dx <= half; dx++) {
-                for (int dz = 28 - half; dz <= 28 + half; dz++) {
-                    sl.setBlock(new BlockPos(dx, 80 + tier, dz),
-                            (tier == 7 || Math.abs(dx) == half || Math.abs(dz - 28) == half)
-                                    ? Blocks.PURPLE_CONCRETE.defaultBlockState()
-                                    : Blocks.CUT_SANDSTONE.defaultBlockState(), 2);
+        int[][] canopies = {{0, 104, 12, 14}, {4, 111, 13, 11}, {-3, 108, 10, 9}};
+        for (int[] c : canopies) {
+            int cr = c[3];
+            for (int dx = -cr; dx <= cr; dx++) {
+                for (int dz = -cr; dz <= cr; dz++) {
+                    for (int dy = -5; dy <= 5; dy++) {
+                        if (dx * dx + dz * dz + dy * dy * 3 <= cr * cr) {
+                            sl.setBlock(new BlockPos(c[0] + dx, c[1] + dy, c[2] + dz), Blocks.AZALEA_LEAVES.defaultBlockState(), 2);
+                        }
+                    }
                 }
             }
         }
-        sl.setBlock(new BlockPos(0, 88, 28), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        // Đền thờ Thần Hủy Diệt Beerus (kim tự tháp + cột vàng + chóp xoắn)
+        for (int tier = 0; tier < 9; tier++) {
+            int half = 9 - tier;
+            for (int dx = -half; dx <= half; dx++) {
+                for (int dz = 28 - half; dz <= 28 + half; dz++) {
+                    boolean border = (tier == 8 || Math.abs(dx) == half || Math.abs(dz - 28) == half);
+                    sl.setBlock(new BlockPos(dx, 80 + tier, dz),
+                            border ? Blocks.PURPLE_CONCRETE.defaultBlockState() : Blocks.CUT_SANDSTONE.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int y = 89; y <= 96; y++) {
+            sl.setBlock(new BlockPos(0, y, 28), (y % 2 == 0) ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.PURPLE_CONCRETE.defaultBlockState(), 2);
+        }
         purgePortalsAround(sl, new BlockPos(0, 80, 0), 40);
     }
 

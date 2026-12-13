@@ -156,6 +156,7 @@ public class ServerboundSkillActionPacket {
         if (selected == -1) {
             return;
         }
+        com.minhphuc.weapons.content.dbs.OuterSpacePlanetRegistry.onPlayerSkillCast(player);
         int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
         int totalSkills = lordSkills + (isPrimordial ? PrimordialPlayerDataHelper.TOTAL_PRIMORDIAL_SKILLS : 0);
         if (selected < 0 || selected >= totalSkills) {

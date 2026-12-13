@@ -56,6 +56,7 @@ public class ServerboundCastBeelzebuthPacket {
                     EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", 0);
                 }
 
+                com.minhphuc.weapons.content.dbs.OuterSpacePlanetRegistry.onPlayerSkillCast(player);
                 if (selectedSkill < lordSkills) {
                     TensuraSkillDispatcher.executeSkill(serverLevel, player, selectedSkill, hasCreation);
                 } else if (isPrimordial) {

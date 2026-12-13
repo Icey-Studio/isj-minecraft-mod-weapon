@@ -64,6 +64,11 @@ public class HakaiItem extends Item {
         );
 
         if (hit == null || !(hit.getEntity() instanceof LivingEntity target)) {
+            if (DragonBallDimensionManager.isOuterSpace(sl)) {
+                OuterSpacePlanetRegistry.onPlayerSkillCast(sp);
+                sp.getCooldowns().addCooldown(this, 40);
+                return InteractionResultHolder.consume(stack);
+            }
             if (sl.dimension().equals(Level.OVERWORLD)) {
                 var blockHit = level.clip(new net.minecraft.world.level.ClipContext(
                         eye, eye.add(look.scale(10.0D)),
