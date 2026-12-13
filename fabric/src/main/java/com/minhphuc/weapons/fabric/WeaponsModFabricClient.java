@@ -73,6 +73,10 @@ public class WeaponsModFabricClient implements ClientModInitializer {
         // 2.5. Render nền bầu trời vũ trụ & hành tinh TRƯỚC thực thể/hiệu ứng skill (không bao giờ che skill!)
         WorldRenderEvents.BEFORE_ENTITIES.register(context -> {
             PoseStack matrices = context.matrixStack();
+            if (matrices == null) {
+                matrices = new PoseStack();
+                matrices.mulPose(context.positionMatrix());
+            }
             Camera camera = context.camera();
             float tickDelta = context.tickCounter().getGameTimeDeltaPartialTick(false);
             ClientDbsTravelRenderer.renderSkyAndPlanets(matrices, camera, tickDelta);
@@ -81,6 +85,9 @@ public class WeaponsModFabricClient implements ClientModInitializer {
         // 3. Render năng lượng OpenGL Additive Blending (Sau khi các hạt và vật thể bán trong suốt đã vẽ xong)
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> {
             PoseStack matrices = context.matrixStack();
+            if (matrices == null) {
+                matrices = new PoseStack();
+            }
             Camera camera = context.camera();
             float tickDelta = context.tickCounter().getGameTimeDeltaPartialTick(false);
             AtomicRenderer.render(matrices, camera, tickDelta);

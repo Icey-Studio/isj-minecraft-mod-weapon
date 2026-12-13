@@ -36,7 +36,7 @@ public final class ClientDbsTravelRenderer {
      */
     public static void renderSkyAndPlanets(PoseStack poseStack, Camera camera, float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (poseStack == null || mc.level == null) return;
         Vec3 camPos = camera.getPosition();
 
         if (ClientDbsTravelHandler.isActive()) {

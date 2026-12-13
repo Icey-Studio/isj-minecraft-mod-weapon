@@ -82,7 +82,7 @@ public final class ClientOrbitalSpaceRenderer {
      */
     public static void renderAmbientSpaceSky(PoseStack matrices, Camera camera, float partialTick, boolean isZenoPalace) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
+        if (matrices == null || mc.level == null) return;
         Vec3 camPos = camera.getPosition();
         float age = (mc.level.getGameTime() + partialTick) * 0.02f;
 
