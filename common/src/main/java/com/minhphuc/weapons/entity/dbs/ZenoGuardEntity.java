@@ -1,6 +1,11 @@
 package com.minhphuc.weapons.entity.dbs;
 
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -17,10 +22,33 @@ import net.minecraft.world.level.Level;
  */
 public class ZenoGuardEntity extends PathfinderMob {
 
+    private int temporaryLifeTicks = -1;
+
     public ZenoGuardEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
         this.setInvulnerable(true);
+    }
+
+    public void setTemporaryEscort(int ticks) {
+        this.temporaryLifeTicks = ticks;
+    }
+
+    public void playArrivalVfx(ServerLevel sl) {
+        sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 16, 0.4, 0.8, 0.4, 0.04);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1.0F, 1.6F);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level() instanceof ServerLevel sl && this.temporaryLifeTicks > 0) {
+            this.temporaryLifeTicks--;
+            if (this.temporaryLifeTicks == 0) {
+                sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 12, 0.3, 0.7, 0.3, 0.04);
+                this.discard();
+            }
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -55,5 +83,19 @@ public class ZenoGuardEntity extends PathfinderMob {
     @Override
     public boolean removeWhenFarAway(double dist) {
         return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("TempLifeTicks", this.temporaryLifeTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("TempLifeTicks")) {
+            this.temporaryLifeTicks = tag.getInt("TempLifeTicks");
+        }
     }
 }

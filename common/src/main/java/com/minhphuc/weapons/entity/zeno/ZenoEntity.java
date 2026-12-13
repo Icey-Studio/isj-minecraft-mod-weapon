@@ -1,9 +1,15 @@
 package com.minhphuc.weapons.entity.zeno;
 
+import com.minhphuc.weapons.content.dbs.HakaiItem;
 import com.minhphuc.weapons.content.tensura.SageManager;
 import com.minhphuc.weapons.content.zeno.ZenoButtonItem;
 import com.minhphuc.weapons.content.zeno.ZenoEraseManager;
 import com.minhphuc.weapons.content.zeno.ZenoWishCatalog;
+import com.minhphuc.weapons.entity.ModEntities;
+import com.minhphuc.weapons.entity.dbs.BeerusEntity;
+import com.minhphuc.weapons.entity.dbs.DaishinkanEntity;
+import com.minhphuc.weapons.entity.dbs.WhisEntity;
+import com.minhphuc.weapons.entity.dbs.ZenoGuardEntity;
 import com.minhphuc.weapons.network.ClientboundOpenZenoGuiPacket;
 import com.minhphuc.weapons.network.ClientboundZenoEffectPacket;
 import com.minhphuc.weapons.network.ModMessages;
@@ -120,6 +126,10 @@ public class ZenoEntity extends PathfinderMob {
     private int hideAndSeekTicks = 0;
     private int hideAndSeekCooldown = 0;
     private int feedCooldown = 0;
+    private boolean triedGuestSummon = false;
+    private int escortPhaseTicks = 0;
+    private boolean stayExtended = false;
+    private int errandCooldown = 360;
     @Nullable
     private UUID hideAndSeekPlayer = null;
 
@@ -573,6 +583,8 @@ public class ZenoEntity extends PathfinderMob {
         tag.putInt("WishesLeft", this.getWishesLeft());
         tag.putInt("WildLifeTicks", this.wildLifeTicks);
         tag.putInt("FriendshipScore", this.friendshipScore);
+        tag.putBoolean("TriedGuestSummon", this.triedGuestSummon);
+        tag.putBoolean("StayExtended", this.stayExtended);
         this.getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
     }
 
@@ -588,9 +600,25 @@ public class ZenoEntity extends PathfinderMob {
         }
         this.wildLifeTicks = tag.getInt("WildLifeTicks");
         this.friendshipScore = tag.getInt("FriendshipScore");
+        this.triedGuestSummon = tag.getBoolean("TriedGuestSummon");
+        this.stayExtended = tag.getBoolean("StayExtended");
         if (tag.hasUUID("OwnerUuid")) {
             this.setOwnerUuid(tag.getUUID("OwnerUuid"));
         }
+    }
+
+    public boolean isAwaitingStayDecision() {
+        return !this.isSummoned() && !this.isPalaceHost() && this.escortPhaseTicks > 0 && !this.stayExtended;
+    }
+
+    public void grantStayExtension(ServerPlayer sp) {
+        if (!isAwaitingStayDecision()) return;
+        this.stayExtended = true;
+        this.escortPhaseTicks = 0;
+        this.wildLifeTicks = 1800; // Ở lại thêm 90 giây
+        this.friendshipScore += 2;
+        sayTo(sp, "Yeay~ Cảm ơn bạn nhé! Nghe lời bạn thân, ta xin ở lại chơi thêm §e90 giây§f nữa nha~");
+        sp.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.0F, 1.7F);
     }
 
     private void sayToNearby(ServerLevel sl, String msg) {
@@ -635,31 +663,186 @@ public class ZenoEntity extends PathfinderMob {
         }
 
         this.wildLifeTicks++;
+
+        // Sau ~35s đi dạo: ~40% tỉ lệ Zeno gọi Beerus / Whis / cả 2 xuống chơi cùng
+        if (!this.triedGuestSummon && this.wildLifeTicks >= 700) {
+            this.triedGuestSummon = true;
+            if (this.random.nextFloat() < 0.40F) {
+                summonWildGuests(sl);
+            }
+        }
+
+        // Sai vặt Beerus / Whis nếu đang ở gần
+        this.errandCooldown--;
+        if (this.errandCooldown <= 0) {
+            this.errandCooldown = 360 + this.random.nextInt(180);
+            runGuestErrand(sl);
+        }
+
+        // Đang chờ quyết định ở lại hay về cùng người đón
+        if (this.escortPhaseTicks > 0) {
+            this.escortPhaseTicks--;
+            if (this.escortPhaseTicks == 0) {
+                finishWildDeparture(sl);
+            }
+            return;
+        }
+
         if (this.wildLifeTicks >= 3600) {
-            if (this.friendshipScore >= 2) {
-                ServerPlayer nearest = null;
-                double bestDist = Double.MAX_VALUE;
-                for (ServerPlayer viewer : sl.players()) {
-                    double d = viewer.distanceToSqr(this);
-                    if (d <= 24.0D * 24.0D) {
-                        viewer.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 3600, 3));
-                        viewer.addEffect(new MobEffectInstance(MobEffects.LUCK, 3600, 2));
-                        viewer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 3600, 1));
-                        if (d < bestDist) {
-                            bestDist = d;
-                            nearest = viewer;
-                        }
+            int roll = this.random.nextInt(100);
+            if (roll < 45) {
+                finishWildDeparture(sl);
+            } else {
+                triggerEscortArrival(sl, roll);
+            }
+        }
+    }
+
+    private void summonWildGuests(ServerLevel sl) {
+        int mode = this.random.nextInt(3); // 0 = Beerus, 1 = Whis, 2 = Cả 2
+        if (mode == 0 || mode == 2) {
+            BeerusEntity beerus = ModEntities.BEERUS.get().create(sl);
+            if (beerus != null) {
+                beerus.moveTo(this.getX() + 3.0D, this.getY(), this.getZ() + 2.0D, this.random.nextFloat() * 360.0F, 0.0F);
+                beerus.setTemporaryGuest(1800);
+                sl.addFreshEntity(beerus);
+                beerus.playArrivalVfx(sl);
+            }
+        }
+        if (mode == 1 || mode == 2) {
+            WhisEntity whis = ModEntities.WHIS.get().create(sl);
+            if (whis != null) {
+                whis.moveTo(this.getX() - 3.0D, this.getY(), this.getZ() + 2.0D, this.random.nextFloat() * 360.0F, 0.0F);
+                whis.setTemporaryGuest(1800);
+                sl.addFreshEntity(whis);
+                whis.playArrivalVfx(sl);
+            }
+        }
+        if (mode == 0) {
+            sayToNearby(sl, "Chán quá đi~ Beerus ơi! Mau xuống đây chơi với ta một lát đi!");
+        } else if (mode == 1) {
+            sayToNearby(sl, "Whis ơi~ Mau mang ít đồ ngọt xuống đây cho ta và bạn nhỏ này đi!");
+        } else {
+            sayToNearby(sl, "Beerus và Whis ơi! Xuống đây đi dạo chung với ta nè~");
+        }
+    }
+
+    private void runGuestErrand(ServerLevel sl) {
+        var beeruses = sl.getEntitiesOfClass(BeerusEntity.class, this.getBoundingBox().inflate(24.0D));
+        if (!beeruses.isEmpty() && this.random.nextBoolean()) {
+            var hostiles = sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(18.0D),
+                    m -> m instanceof Enemy && m.isAlive());
+            if (!hostiles.isEmpty()) {
+                sayToNearby(sl, "Beerus ơi! Bọn quái kia ồn quá, xử lý giúp ta đi~");
+                HakaiItem.executeHakai(sl, hostiles.get(0), beeruses.get(0));
+            } else {
+                sayToNearby(sl, "Beerus! Kiếm cho bạn của ta chút đồ lấp lánh đi nào~");
+                ItemEntity gem = new ItemEntity(sl, beeruses.get(0).getX(), beeruses.get(0).getY() + 0.8D, beeruses.get(0).getZ(),
+                        new ItemStack(this.random.nextBoolean() ? Items.DIAMOND : Items.EMERALD, 2));
+                sl.addFreshEntity(gem);
+            }
+            return;
+        }
+        var whises = sl.getEntitiesOfClass(WhisEntity.class, this.getBoundingBox().inflate(24.0D));
+        if (!whises.isEmpty()) {
+            sayToNearby(sl, "Whis ơi~ Cho bạn nhỏ này ít bánh ngọt và sức mạnh đi!");
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                    viewer.heal(8.0F);
+                    viewer.getFoodData().eat(6, 4.0F);
+                    viewer.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 1));
+                    ItemEntity cake = new ItemEntity(sl, whises.get(0).getX(), whises.get(0).getY() + 0.8D, whises.get(0).getZ(),
+                            new ItemStack(Items.COOKIE, 4));
+                    sl.addFreshEntity(cake);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void triggerEscortArrival(ServerLevel sl, int roll) {
+        if (roll < 70) {
+            WhisEntity whis = ModEntities.WHIS.get().create(sl);
+            if (whis != null) {
+                whis.moveTo(this.getX() + 2.5D, this.getY(), this.getZ() + 1.5D, 0.0F, 0.0F);
+                whis.setTemporaryGuest(200);
+                sl.addFreshEntity(whis);
+                whis.playArrivalVfx(sl);
+            }
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                    viewer.sendSystemMessage(Component.literal("§b§l[Thiên Sứ Whis] §f\"Thưa Ngài Zeno, đã đến giờ dùng trà chiều rồi ạ!\""));
+                }
+            }
+        } else if (roll < 85) {
+            for (int side : new int[]{-2, 2}) {
+                ZenoGuardEntity guard = ModEntities.ZENO_GUARD.get().create(sl);
+                if (guard != null) {
+                    guard.moveTo(this.getX() + side, this.getY(), this.getZ() + 1.5D, 0.0F, 0.0F);
+                    guard.setTemporaryEscort(200);
+                    sl.addFreshEntity(guard);
+                    guard.playArrivalVfx(sl);
+                }
+            }
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                    viewer.sendSystemMessage(Component.literal("§d[Hộ Vệ Toàn Vương] §f\"Thưa Ngài Toàn Vương, xin mời ngài hồi cung!\""));
+                }
+            }
+        } else {
+            DaishinkanEntity daishinkan = ModEntities.DAISHINKAN.get().create(sl);
+            if (daishinkan != null) {
+                daishinkan.moveTo(this.getX() + 2.5D, this.getY(), this.getZ() + 1.5D, 0.0F, 0.0F);
+                daishinkan.setTemporaryEscort(200);
+                sl.addFreshEntity(daishinkan);
+                daishinkan.playArrivalVfx(sl);
+            }
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                    viewer.sendSystemMessage(Component.literal("§b§l[Đại Thiên Sứ Daishinkan] §f\"Thưa Ngài Zeno, đã đến lúc xử lý công việc của 12 Vũ Trụ rồi ạ.\""));
+                }
+            }
+        }
+
+        this.escortPhaseTicks = 160; // 8 giây chờ
+        if (!this.stayExtended) {
+            sayToNearby(sl, "Ưm... Ta chưa muốn về đâu! Ta muốn chơi với bạn này thêm chút nữa cơ~");
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 24.0D * 24.0D) {
+                    SageManager.sendCornerAlert(
+                            viewer,
+                            "Zeno muốn ở lại chơi thêm! Xin cho Toàn Vương ở lại (+90s)? (Nhấn Y)",
+                            0xFFD946EF, 7500, true, ServerboundSageActionPacket.ACTION_DBS_ZENO_STAY
+                    );
+                }
+            }
+        }
+    }
+
+    private void finishWildDeparture(ServerLevel sl) {
+        if (this.friendshipScore >= 2) {
+            ServerPlayer nearest = null;
+            double bestDist = Double.MAX_VALUE;
+            for (ServerPlayer viewer : sl.players()) {
+                double d = viewer.distanceToSqr(this);
+                if (d <= 24.0D * 24.0D) {
+                    viewer.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 3600, 3));
+                    viewer.addEffect(new MobEffectInstance(MobEffects.LUCK, 3600, 2));
+                    viewer.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 3600, 1));
+                    if (d < bestDist) {
+                        bestDist = d;
+                        nearest = viewer;
                     }
                 }
-                if (nearest != null) {
-                    dropWildGift(sl, nearest, true);
-                }
-                sayToNearby(sl, "Hôm nay chơi với bạn thân vui quá trời luôn~ Ta tặng bạn phước lành Toàn Vương trước khi về cung điện nhé!");
-            } else {
-                sayToNearby(sl, "Chơi thế đủ rồi ha~ Ta về cung điện đây, tạm biệt!");
             }
-            startDeparture();
+            if (nearest != null) {
+                dropWildGift(sl, nearest, true);
+            }
+            sayToNearby(sl, "Hôm nay chơi với bạn thân vui quá trời luôn~ Ta tặng bạn phước lành Toàn Vương trước khi về cung điện nhé!");
+        } else {
+            sayToNearby(sl, "Chơi thế đủ rồi ha~ Ta về cung điện đây, tạm biệt!");
         }
+        startDeparture();
     }
 
     private void runRandomWildEvent(ServerLevel sl) {

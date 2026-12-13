@@ -5,6 +5,7 @@ import com.minhphuc.weapons.content.dbs.UltraInstinctManager;
 import com.minhphuc.weapons.content.tensura.SageManager;
 import com.minhphuc.weapons.network.ServerboundSageActionPacket;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,7 +14,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -22,10 +26,12 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -46,6 +52,10 @@ public class WhisEntity extends PathfinderMob {
     );
 
     private int chatCooldown = 200;
+    private int temporaryLifeTicks = -1;
+    private int playerHitCount = 0;
+    private int playerHitResetTicks = 0;
+    private int aggroPullCooldown = 120;
 
     public WhisEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -68,10 +78,36 @@ public class WhisEntity extends PathfinderMob {
         this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
     }
 
+    public void setTemporaryGuest(int ticks) {
+        this.temporaryLifeTicks = ticks;
+    }
+
+    public void playArrivalVfx(ServerLevel sl) {
+        sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 20, 0.4, 0.9, 0.4, 0.06);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.3F, 1.4F);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.NEUTRAL, 0.9F, 1.7F);
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (this.level() instanceof ServerLevel sl) {
+            if (this.playerHitResetTicks > 0) {
+                this.playerHitResetTicks--;
+                if (this.playerHitResetTicks == 0) this.playerHitCount = 0;
+            }
+
+            this.aggroPullCooldown--;
+            if (this.aggroPullCooldown <= 0) {
+                this.aggroPullCooldown = 120;
+                for (Mob mob : sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(12.0D),
+                        m -> m instanceof Enemy && m.isAlive() && m.getTarget() == null)) {
+                    if (this.random.nextFloat() < 0.20F) {
+                        mob.setTarget(this);
+                    }
+                }
+            }
+
             // Nếu có Beerus ở gần thì đi theo cạnh Beerus
             if (this.tickCount % 40 == 0) {
                 var beerusList = sl.getEntitiesOfClass(BeerusEntity.class, new AABB(this.position(), this.position()).inflate(28.0D));
@@ -90,6 +126,15 @@ public class WhisEntity extends PathfinderMob {
                     if (p.distanceToSqr(this) <= 18.0D * 18.0D) {
                         p.sendSystemMessage(Component.literal("§b§l[Thiên Sứ Whis] §f\"" + line + "\""));
                     }
+                }
+            }
+
+            if (this.temporaryLifeTicks > 0) {
+                this.temporaryLifeTicks--;
+                if (this.temporaryLifeTicks == 0) {
+                    sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 16, 0.4, 0.8, 0.4, 0.06);
+                    sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.NEUTRAL, 0.9F, 1.7F);
+                    this.discard();
                 }
             }
         }
@@ -127,6 +172,20 @@ public class WhisEntity extends PathfinderMob {
             return InteractionResult.CONSUME;
         }
 
+        if (this.temporaryLifeTicks > 0 && !sp.isShiftKeyDown()) {
+            sp.setHealth(sp.getMaxHealth());
+            sp.getFoodData().eat(20, 20.0F);
+            sp.removeEffect(MobEffects.POISON);
+            sp.removeEffect(MobEffects.WITHER);
+            sp.removeEffect(MobEffects.WEAKNESS);
+            sp.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+            sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1200, 1));
+            sp.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 1200, 1));
+            sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.5F);
+            sp.sendSystemMessage(Component.literal("§b§l[Thiên Sứ Whis] §f\"Ô hô hô~ Để ta hồi phục và ban phước Thiên Sứ cho ngươi nhé! (Shift+Click để hỏi lên Hành Tinh Beerus)\""));
+            return InteractionResult.CONSUME;
+        }
+
         SageManager.sendCornerAlert(sp, "Whis: \"Ngươi muốn theo ta lên Hành Tinh Thần Hủy Diệt không?\" (Nhấn Y để khởi hành)", 0xFF38BDF8, 7000, true, ServerboundSageActionPacket.ACTION_DBS_GO_BEERUS);
         return InteractionResult.CONSUME;
     }
@@ -146,7 +205,25 @@ public class WhisEntity extends PathfinderMob {
             sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0, this.getZ(), 12, 0.3, 0.5, 0.3, 0.06);
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.NEUTRAL, 0.6F, 1.8F);
             if (source.getEntity() instanceof ServerPlayer sp) {
+                this.playerHitCount++;
+                this.playerHitResetTicks = 200;
+                if (this.playerHitCount >= 3) {
+                    this.playerHitCount = 0;
+                    if (this.random.nextBoolean()) {
+                        sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
+                        sp.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 1));
+                    } else {
+                        sp.push(0.0D, 1.15D, 0.0D);
+                        sp.hurtMarked = true;
+                        sp.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0));
+                    }
+                    sp.sendSystemMessage(Component.literal("§b§l[Thiên Sứ Whis] §f\"Ô hô hô~ Ngươi có vẻ rảnh rỗi quá nhỉ? Nghỉ ngơi một chút đi nhé~\""));
+                    return false;
+                }
                 sp.displayClientMessage(Component.literal("§b§l[Thiên Sứ Whis] §f\"Ô hô~ Chậm quá đấy, đòn đó không chạm nổi vào ta đâu!\""), true);
+            } else if (source.getEntity() instanceof LivingEntity mob && !(mob instanceof BeerusEntity) && !(mob instanceof DaishinkanEntity)) {
+                Vec3 push = mob.position().subtract(this.position()).normalize().scale(2.0D);
+                mob.push(push.x, 0.65D, push.z);
             }
         }
         return false;
@@ -159,5 +236,19 @@ public class WhisEntity extends PathfinderMob {
     @Override
     public boolean removeWhenFarAway(double dist) {
         return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("TempLifeTicks", this.temporaryLifeTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("TempLifeTicks")) {
+            this.temporaryLifeTicks = tag.getInt("TempLifeTicks");
+        }
     }
 }

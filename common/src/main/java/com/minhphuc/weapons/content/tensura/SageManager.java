@@ -627,6 +627,14 @@ public final class SageManager {
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.CompanionType.NONE);
             case ServerboundSageActionPacket.ACTION_DBS_REBUILD_ZENO_PALACE ->
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.rebuildZenoPalace(sp);
+            case ServerboundSageActionPacket.ACTION_DBS_ZENO_STAY -> {
+                var zenos = sl.getEntitiesOfClass(com.minhphuc.weapons.entity.zeno.ZenoEntity.class,
+                        sp.getBoundingBox().inflate(28.0D),
+                        z -> z.isAlive() && z.isAwaitingStayDecision());
+                if (!zenos.isEmpty()) {
+                    zenos.get(0).grantStayExtension(sp);
+                }
+            }
             case ServerboundSageActionPacket.ACTION_DBS_ENTER_ZENO_THRONE ->
                     com.minhphuc.weapons.content.dbs.DragonBallDimensionManager.enterZenoThroneRoom(sp);
             case ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE ->

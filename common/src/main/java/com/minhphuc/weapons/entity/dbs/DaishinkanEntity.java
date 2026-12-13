@@ -3,9 +3,13 @@ package com.minhphuc.weapons.entity.dbs;
 import com.minhphuc.weapons.content.dbs.DragonBallDimensionManager;
 import com.minhphuc.weapons.content.tensura.SageManager;
 import com.minhphuc.weapons.network.ServerboundSageActionPacket;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -28,6 +32,7 @@ public class DaishinkanEntity extends PathfinderMob {
 
     private int corridorWalkTicks = 0;
     private int promptCooldown = 0;
+    private int temporaryLifeTicks = -1;
 
     public DaishinkanEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -42,10 +47,27 @@ public class DaishinkanEntity extends PathfinderMob {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
 
+    public void setTemporaryEscort(int ticks) {
+        this.temporaryLifeTicks = ticks;
+    }
+
+    public void playArrivalVfx(ServerLevel sl) {
+        sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 22, 0.5, 1.0, 0.5, 0.05);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 1.2F, 1.5F);
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (!(this.level() instanceof ServerLevel sl)) return;
+        if (this.temporaryLifeTicks > 0) {
+            this.temporaryLifeTicks--;
+            if (this.temporaryLifeTicks == 0) {
+                sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 14, 0.4, 0.8, 0.4, 0.05);
+                this.discard();
+                return;
+            }
+        }
         if (!sl.dimension().equals(DragonBallDimensionManager.ZENO_PALACE_KEY)) return;
 
         // Khu vực Hành Lang Vô Tận (z từ 110..340)
@@ -135,5 +157,19 @@ public class DaishinkanEntity extends PathfinderMob {
     @Override
     public boolean removeWhenFarAway(double dist) {
         return false;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("TempLifeTicks", this.temporaryLifeTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("TempLifeTicks")) {
+            this.temporaryLifeTicks = tag.getInt("TempLifeTicks");
+        }
     }
 }
