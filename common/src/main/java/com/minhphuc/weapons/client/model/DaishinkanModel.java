@@ -78,9 +78,9 @@ public class DaishinkanModel extends EntityModel<DaishinkanEntity> {
     public void setupAnim(DaishinkanEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F);
         this.head.xRot = headPitch * ((float) Math.PI / 180.0F);
-        // Hai tay chắp sau lưng oai nghiêm khi dẫn đường
-        this.rightArm.xRot = 0.35F;
-        this.leftArm.xRot = 0.35F;
+        // Tay buông tự nhiên đung đưa theo bước đi thay vì cứng đơ ra sau
+        this.rightArm.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.7F * limbSwingAmount;
+        this.leftArm.xRot = Mth.cos(limbSwing * 0.6662F) * 0.7F * limbSwingAmount;
         this.rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 0.85F * limbSwingAmount;
         this.leftLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.85F * limbSwingAmount;
     }

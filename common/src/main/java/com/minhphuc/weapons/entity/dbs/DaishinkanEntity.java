@@ -1,7 +1,9 @@
 package com.minhphuc.weapons.entity.dbs;
 
 import com.minhphuc.weapons.content.dbs.DragonBallDimensionManager;
+import com.minhphuc.weapons.content.tensura.MagiculesManager;
 import com.minhphuc.weapons.content.tensura.SageManager;
+import com.minhphuc.weapons.entity.zeno.ZenoEntity;
 import com.minhphuc.weapons.network.ServerboundSageActionPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -13,14 +15,24 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+
+import java.util.List;
 
 /**
  * Đại Thiên Sứ Daishinkan (Grand Priest):
@@ -30,14 +42,30 @@ import net.minecraft.world.phys.AABB;
  */
 public class DaishinkanEntity extends PathfinderMob {
 
+    private static final List<String> OVERWORLD_LINES = List.of(
+            "Ta là Đại Thiên Sứ Daishinkan, người phụng sự Toàn Vương của 12 Vũ Trụ.",
+            "Sức mạnh của ngươi thật thú vị... Hãy tiếp tục rèn luyện nhé.",
+            "Trật tự của các vũ trụ luôn cần được gìn giữ cẩn trọng."
+    );
+
     private int corridorWalkTicks = 0;
     private int promptCooldown = 0;
     private int temporaryLifeTicks = -1;
+    private int chatCooldown = 220;
+    private int auraCooldown = 240;
 
     public DaishinkanEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
         this.setInvulnerable(true);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new WaterAvoidingRandomStrollGoal(this, 0.75D));
+        this.goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 10.0F));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -68,10 +96,34 @@ public class DaishinkanEntity extends PathfinderMob {
                 return;
             }
         }
-        if (!sl.dimension().equals(DragonBallDimensionManager.ZENO_PALACE_KEY)) return;
+        if (!sl.dimension().equals(DragonBallDimensionManager.ZENO_PALACE_KEY)) {
+            this.chatCooldown--;
+            if (this.chatCooldown <= 0) {
+                this.chatCooldown = 320 + this.random.nextInt(220);
+                String line = pickContextualLine(sl);
+                for (ServerPlayer p : sl.players()) {
+                    if (p.distanceToSqr(this) <= 20.0D * 20.0D) {
+                        p.sendSystemMessage(Component.literal("§b§l[Đại Thiên Sứ Daishinkan] §f\"" + line + "\""));
+                    }
+                }
+            }
+
+            this.auraCooldown--;
+            if (this.auraCooldown <= 0) {
+                this.auraCooldown = 300;
+                var hostiles = sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(8.0D),
+                        m -> m instanceof Enemy && m.isAlive());
+                for (Mob m : hostiles) {
+                    m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
+                    m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                }
+            }
+            return;
+        }
 
         // Khu vực Hành Lang Vô Tận (z từ 110..340)
         if (this.getZ() >= 110.0D && this.getZ() <= 340.0D) {
+            this.getNavigation().stop();
             this.setYRot(0.0F);
             this.yBodyRot = 0.0F;
             this.yHeadRot = 0.0F;
@@ -135,9 +187,40 @@ public class DaishinkanEntity extends PathfinderMob {
                 sp.sendSystemMessage(Component.literal("§b§l[Đại Thiên Sứ Daishinkan] §f\"Chào mừng tới Cung Điện Toàn Vương. Xin mời bước qua cổng để vào Hành Lang.\""));
             }
         } else {
-            sp.sendSystemMessage(Component.literal("§b§l[Đại Thiên Sứ Daishinkan] §f\"Toàn Vương Zeno đang chờ ở Cung Điện của Ngài.\""));
+            if (sp.isShiftKeyDown()) {
+                SageManager.sendCornerAlert(
+                        sp,
+                        "Đại Thiên Sứ: \"Ngươi muốn theo ta lên Cung Điện Toàn Vương Zeno không?\" (Nhấn Y để đi)",
+                        0xFF38BDF8, 7000, true, ServerboundSageActionPacket.ACTION_DBS_GO_ZENO_WHIS
+                );
+            } else {
+                sp.setHealth(sp.getMaxHealth());
+                sp.getFoodData().eat(10, 10.0F);
+                sp.removeEffect(MobEffects.POISON);
+                sp.removeEffect(MobEffects.WITHER);
+                sp.removeEffect(MobEffects.WEAKNESS);
+                sp.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                MagiculesManager.restoreMagicules(sp, MagiculesManager.getMaxMagicules(sp));
+                sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8F, 1.6F);
+                sp.sendSystemMessage(Component.literal("§b§l[Đại Thiên Sứ Daishinkan] §f\"Ta đã giải trừ mọi bất ổn và hồi phục toàn bộ Ma Tố cho ngươi. (Shift+Click để lên Cung Điện Toàn Vương)\""));
+            }
         }
         return InteractionResult.CONSUME;
+    }
+
+    private String pickContextualLine(ServerLevel sl) {
+        if (!sl.getEntitiesOfClass(ZenoEntity.class, this.getBoundingBox().inflate(24.0D)).isEmpty()) {
+            return this.random.nextBoolean()
+                    ? "Ngài Zeno hôm nay có vẻ rất vui khi đi cùng bạn đấy."
+                    : "Xin hãy giữ lễ nghi, nhưng cũng đừng quá căng thẳng trước mặt Ngài Zeno.";
+        }
+        if (!sl.getEntitiesOfClass(WhisEntity.class, this.getBoundingBox().inflate(24.0D)).isEmpty()
+                || !sl.getEntitiesOfClass(BeerusEntity.class, this.getBoundingBox().inflate(24.0D)).isEmpty()) {
+            return this.random.nextBoolean()
+                    ? "Whis, con nhớ trông chừng Thần Hủy Diệt Beerus cẩn thận đấy."
+                    : "Thần Hủy Diệt Beerus, xin hãy giữ trật tự khi đi cùng chúng ta.";
+        }
+        return OVERWORLD_LINES.get(this.random.nextInt(OVERWORLD_LINES.size()));
     }
 
     @Override
@@ -147,6 +230,19 @@ public class DaishinkanEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (this.level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0D, this.getZ(), 10, 0.3, 0.5, 0.3, 0.04);
+            if (source.getEntity() instanceof ServerPlayer sp) {
+                sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4));
+                sp.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 60, 2));
+                sp.sendSystemMessage(Component.literal("§b§l[Đại Thiên Sứ Daishinkan] §f\"Xin thứ lỗi, hành động đó không thể chạm tới ta đâu.\""));
+            } else if (source.getEntity() instanceof LivingEntity mob && !(mob instanceof ZenoEntity) && !(mob instanceof WhisEntity) && !(mob instanceof BeerusEntity)) {
+                mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 9));
+                if (mob instanceof Enemy) {
+                    mob.discard();
+                }
+            }
+        }
         return false;
     }
 

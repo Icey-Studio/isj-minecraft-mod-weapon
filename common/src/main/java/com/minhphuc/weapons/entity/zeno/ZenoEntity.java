@@ -131,6 +131,7 @@ public class ZenoEntity extends PathfinderMob {
     private boolean stayExtended = false;
     private int errandCooldown = 360;
     private int rescueCooldown = 0;
+    private int twinPlayCooldown = 220;
     @Nullable
     private UUID hideAndSeekPlayer = null;
 
@@ -666,6 +667,31 @@ public class ZenoEntity extends PathfinderMob {
                 }
                 this.hideAndSeekCooldown = 600;
                 this.hideAndSeekPlayer = null;
+            }
+        }
+
+        // Tương tác khi có 2 Zeno (Hiện Tại & Tương Lai) đứng gần nhau
+        this.twinPlayCooldown--;
+        if (this.twinPlayCooldown <= 0) {
+            this.twinPlayCooldown = 260 + this.random.nextInt(140);
+            var twins = sl.getEntitiesOfClass(ZenoEntity.class, this.getBoundingBox().inflate(24.0D),
+                    z -> z != this && z.isAlive());
+            if (!twins.isEmpty()) {
+                ZenoEntity other = twins.get(0);
+                if (this.distanceToSqr(other) > 9.0D) {
+                    this.getNavigation().moveTo(other, 1.0D);
+                } else {
+                    this.jumpFromGround();
+                    other.jumpFromGround();
+                }
+                if (this.getId() < other.getId()) {
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.getX(), this.getY() + 1.0D, this.getZ(), 8, 0.4, 0.4, 0.4, 0.04);
+                    sayToNearby(sl, this.random.nextBoolean()
+                            ? "Ồ! Một Toàn Vương nữa kìa! Chúng ta chơi cùng nhau nhé~"
+                            : "Hì hì~ Có hai Toàn Vương thì vui gấp đôi luôn nè!");
+                    // Tăng tốc sự kiện vui vẻ gấp đôi khi có 2 Zeno
+                    this.wildEventCooldown = Math.min(this.wildEventCooldown, 120);
+                }
             }
         }
 
