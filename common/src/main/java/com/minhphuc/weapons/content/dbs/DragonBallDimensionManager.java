@@ -196,7 +196,7 @@ public final class DragonBallDimensionManager {
         } catch (IllegalArgumentException ignored) {
         }
         spawnPalaceCompanion(sl, player, comp, 3.0D, 496.0D);
-        player.displayClientMessage(Component.literal("§d§l[Phòng Ngai Vàng] §fToàn Vương Zeno đang ngồi trên ngai vàng phía trước!"), false);
+        player.displayClientMessage(Component.literal("§d§l[Phòng Ngai Vàng] §fNgài Zeno đang ngồi trên ngai vàng phía trước!"), false);
     }
 
     public static void exitZenoThroneToCourtyard(ServerPlayer player) {
@@ -210,7 +210,7 @@ public final class DragonBallDimensionManager {
         }
         if (comp == CompanionType.NONE) {
             SageManager.sendCornerAlert(player,
-                    "Bạn đã ra trước cổng Cung Điện. Quay về Trái Đất ngay?",
+                    "Bạn đã ra trước cổng Cung Điện. Quay về Trái Đất?",
                     0xFF38BDF8, 8000, true, ServerboundSageActionPacket.ACTION_DBS_RETURN_EARTH);
         } else {
             spawnPalaceCompanion(sl, player, comp, 2.5D, -8.0D);
@@ -365,7 +365,7 @@ public final class DragonBallDimensionManager {
                         sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                                 SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.6F, 1.8F);
                         sp.displayClientMessage(Component.literal(
-                                "§b§l[Thiên Sứ Whis] §f\"Chà chà, chỗ của Ngài Beerus bị phá rồi sao~ Để ta Đảo Ngược Thời Gian phục hồi lại nguyên vẹn nhé!\""), false);
+                                "§b§l[Thiên Sứ Whis] §f\"Chà chà, lại nữa rồi lúc nào tôi cũng phải dọn dẹp mớ hỗn độn của Ngài Beerus cả~ Để tôi Đảo Ngược Thời Gian phục hồi lại nguyên vẹn nhé!\""), false);
                     }
                 }
             }
@@ -420,7 +420,7 @@ public final class DragonBallDimensionManager {
             // Bước qua cổng trước cửa (z >= 24 && z < 40) -> Dịch chuyển vào Hành Lang Vô Tận (z = 120)
             if (sp.getZ() >= 24.0D && sp.getZ() < 45.0D && Math.abs(sp.getX()) < 10.0D) {
                 sp.teleportTo(sl, 0.5D, 81.0D, 120.0D, 0.0F, 0.0F);
-                sp.displayClientMessage(Component.literal("§b§l[Đại Thiên Sứ] §f\"Xin mời đi theo sau ta dọc theo Hành Lang tới Phòng Ngai Vàng.\""), false);
+                sp.displayClientMessage(Component.literal("§b§l[Đại Thiên Sứ] §f\"Xin mời đi theo ta.\""), false);
             }
 
             // Chống tuyệt đối Ruined Portal / Nether Portal trong Cung Điện Zeno
@@ -559,21 +559,8 @@ public final class DragonBallDimensionManager {
         boolean baseExists = !sl.getBlockState(new BlockPos(0, 79, 0)).isAir();
         if (!baseExists) {
 
-        // Khu vực 1: Sân trước & Cổng Cung Điện hình chữ 全 (z = -24..30)
-        for (int dx = -18; dx <= 18; dx++) {
-            for (int dz = -24; dz <= 30; dz++) {
-                sl.setBlock(new BlockPos(dx, 79, dz), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
-            }
-        }
-        // Cổng Cung Điện + viền vàng
-        for (int y = 80; y <= 92; y++) {
-            sl.setBlock(new BlockPos(-5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-            sl.setBlock(new BlockPos(5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-        }
-        for (int dx = -7; dx <= 7; dx++) {
-            sl.setBlock(new BlockPos(dx, 92, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-            sl.setBlock(new BlockPos(dx, 93, 24), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
-        }
+        // Khu vực 1: Gò tròn xanh ngọc viền cam & Ngôi Đền Toàn Vương 3 tầng mái đen chóp vàng
+        buildZenoPalaceExterior(sl);
 
         // Khu vực 2: Hành Lang Vô Tận (z = 110..290)
         for (int dz = 110; dz <= 290; dz++) {
@@ -652,6 +639,110 @@ public final class DragonBallDimensionManager {
                         sl.setBlock(new BlockPos(p[0] + dx, y, p[1] + dz),
                                 cap ? Blocks.GOLD_BLOCK.defaultBlockState() : Blocks.QUARTZ_PILLAR.defaultBlockState(), 2);
                     }
+                }
+            }
+        }
+    }
+
+    private static void buildZenoPalaceExterior(ServerLevel sl) {
+        int centerZ = 10;
+        for (int y = 60; y <= 79; y++) {
+            int depth = 79 - y;
+            double radius = 32.0D + depth * 0.75D;
+            int rInt = (int) Math.ceil(radius);
+            for (int dx = -rInt; dx <= rInt; dx++) {
+                for (int dz = -rInt; dz <= rInt; dz++) {
+                    double dist = Math.sqrt(dx * dx + dz * dz);
+                    if (y == 79) {
+                        if (dist <= radius) {
+                            var state = (dist >= radius - 1.3D)
+                                    ? Blocks.ORANGE_TERRACOTTA.defaultBlockState()
+                                    : Blocks.DARK_PRISMARINE.defaultBlockState();
+                            sl.setBlock(new BlockPos(dx, y, centerZ + dz), state, 2);
+                        }
+                    } else if (dist <= radius && dist >= radius - 2.2D) {
+                        boolean orangeRib = (depth % 2 == 1) && ((dx + dz) % 2 == 0);
+                        sl.setBlock(new BlockPos(dx, y, centerZ + dz),
+                                orangeRib ? Blocks.ORANGE_TERRACOTTA.defaultBlockState() : Blocks.DARK_PRISMARINE.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+
+        for (int y = 80; y <= 116; y++) {
+            for (int dx = -18; dx <= 18; dx++) {
+                for (int dz = 10; dz <= 40; dz++) {
+                    sl.setBlock(new BlockPos(dx, y, dz), Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+
+        buildTempleTier(sl, -12, 12, 18, 34, 80, 85);
+        buildTempleTier(sl, -9, 9, 20, 32, 86, 91);
+        buildTempleTier(sl, -7, 7, 21, 31, 92, 97);
+
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int y = 80; y <= 84; y++) {
+                for (int dz = 16; dz <= 25; dz++) {
+                    if (y == 84) {
+                        sl.setBlock(new BlockPos(dx, y, dz), Blocks.BLACKSTONE.defaultBlockState(), 2);
+                    } else if (Math.abs(dx) == 3 && dz == 17) {
+                        sl.setBlock(new BlockPos(dx, y, dz), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+                    } else if (Math.abs(dx) <= 2) {
+                        sl.setBlock(new BlockPos(dx, y, dz), Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+            if (Math.abs(dx) <= 1) {
+                for (int dz = 14; dz <= 26; dz++) {
+                    sl.setBlock(new BlockPos(dx, 79, dz), Blocks.RED_WOOL.defaultBlockState(), 2);
+                }
+            }
+        }
+        for (int dx = -4; dx <= 4; dx++) {
+            sl.setBlock(new BlockPos(dx, 85, 17), Blocks.BLACK_CONCRETE.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(dx, 85, 18), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        }
+
+        for (int step = 0; step <= 11; step++) {
+            int y = 98 + step;
+            int halfW = 15 - step;
+            int minZ = 15 + (step / 2);
+            int maxZ = 37 - (step / 2);
+            for (int dx = -halfW; dx <= halfW; dx++) {
+                for (int dz = minZ; dz <= maxZ; dz++) {
+                    boolean edgeX = Math.abs(dx) == halfW;
+                    boolean edgeZ = (dz == minZ || dz == maxZ);
+                    if (step == 0 && (edgeX || edgeZ)) {
+                        sl.setBlock(new BlockPos(dx, y, dz), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
+                    } else if (edgeX || edgeZ || step >= 10) {
+                        sl.setBlock(new BlockPos(dx, y, dz), Blocks.BLACK_CONCRETE.defaultBlockState(), 2);
+                    } else if (dz == minZ + 1 && Math.abs(dx) % 2 == 0) {
+                        sl.setBlock(new BlockPos(dx, y, dz), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        for (int side : new int[]{-2, 2}) {
+            sl.setBlock(new BlockPos(side, 110, 26), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(side, 111, 26), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(side, 112, 26), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(side + (side > 0 ? 1 : -1), 112, 26), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        }
+    }
+
+    private static void buildTempleTier(ServerLevel sl, int minX, int maxX, int minZ, int maxZ, int minY, int maxY) {
+        for (int y = minY; y <= maxY; y++) {
+            for (int dx = minX; dx <= maxX; dx++) {
+                for (int dz = minZ; dz <= maxZ; dz++) {
+                    boolean onPerimeter = (dx == minX || dx == maxX || dz == minZ || dz == maxZ);
+                    if (!onPerimeter) continue;
+                    boolean isTrim = (y == minY || y == maxY);
+                    boolean isWindow = !isTrim && ((dx + dz) % 2 == 0);
+                    var state = isTrim
+                            ? Blocks.ORANGE_CONCRETE.defaultBlockState()
+                            : (isWindow ? Blocks.DARK_OAK_PLANKS.defaultBlockState() : Blocks.QUARTZ_BLOCK.defaultBlockState());
+                    sl.setBlock(new BlockPos(dx, y, dz), state, 2);
                 }
             }
         }
@@ -776,20 +867,8 @@ public final class DragonBallDimensionManager {
 
     public static void rebuildZenoPalace(ServerPlayer sp) {
         if (sp == null || !(sp.level() instanceof ServerLevel sl) || !isZenoPalace(sl)) return;
-        // Tái tạo Sân Trước & Cổng
-        for (int dx = -18; dx <= 18; dx++) {
-            for (int dz = -24; dz <= 30; dz++) {
-                sl.setBlock(new BlockPos(dx, 79, dz), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
-            }
-        }
-        for (int y = 80; y <= 92; y++) {
-            sl.setBlock(new BlockPos(-5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-            sl.setBlock(new BlockPos(5, y, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-        }
-        for (int dx = -7; dx <= 7; dx++) {
-            sl.setBlock(new BlockPos(dx, 92, 24), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-            sl.setBlock(new BlockPos(dx, 93, 24), Blocks.QUARTZ_BLOCK.defaultBlockState(), 2);
-        }
+        // Tái tạo Gò tròn & Ngôi Đền Toàn Vương 3 tầng
+        buildZenoPalaceExterior(sl);
         // Tái tạo Hành Lang Vô Tận
         for (int dz = 110; dz <= 290; dz++) {
             for (int dx = -8; dx <= 8; dx++) {
@@ -836,6 +915,6 @@ public final class DragonBallDimensionManager {
         purgePortalsAround(sl, new BlockPos(0, 80, 510), 40);
         purgePortalsAround(sl, new BlockPos(0, 80, 180), 40);
         sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 1.2F);
-        sp.displayClientMessage(Component.literal("§d§l[Thông Tuệ Vương Raphael] §fĐã tái tạo nguyên trạng Cung Điện Toàn Vương Zeno!"), true);
+        sp.displayClientMessage(Component.literal("§d§l[Thông Tuệ Vương Raphael] §fĐã tái tạo nguyên trạng Cung Điện của Ngài Zeno!"), true);
     }
 }

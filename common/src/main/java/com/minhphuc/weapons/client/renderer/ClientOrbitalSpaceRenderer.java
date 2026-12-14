@@ -138,12 +138,32 @@ public final class ClientOrbitalSpaceRenderer {
     }
 
     private static void addSpaceDomeVertex(VertexConsumer mesh, Matrix4f mat, Vec3 p, double cosT, double phi, boolean isZenoPalace) {
+        if (isZenoPalace) {
+            float side = (float) (0.5 + 0.5 * Math.sin(phi));
+            float wave = (float) (0.5 + 0.5 * Math.sin(phi * 3.0 + cosT * 3.0));
+            if (cosT < -0.10) {
+                float lower = (float) Math.min(1.0, (-cosT - 0.10) / 0.55);
+                int cr = (int) (185 + lower * 65);
+                int cg = (int) (75 + lower * 85 - wave * 20);
+                int cb = (int) (130 - lower * 95);
+                mesh.addVertex(mat, (float) p.x, (float) p.y, (float) p.z)
+                        .setColor(Math.clamp(cr, 0, 255), Math.clamp(cg, 0, 255), Math.clamp(cb, 0, 255), 255);
+            } else {
+                // Chuyển sắc xanh dương rực <-> tím <-> hồng cánh sen như Cung Điện Toàn Vương
+                int cr = (int) (20 + side * 215 + wave * 20);
+                int cg = (int) (175 - side * 130 + wave * 25);
+                int cb = (int) (250 - side * 35);
+                mesh.addVertex(mat, (float) p.x, (float) p.y, (float) p.z)
+                        .setColor(Math.clamp(cr, 0, 255), Math.clamp(cg, 0, 255), Math.clamp(cb, 0, 255), 255);
+            }
+            return;
+        }
         float band = (float) Math.max(0.0, 1.0 - Math.abs(cosT) * 1.25);
         float wave1 = (float) (0.5 + 0.5 * Math.sin(phi * 2.0 + cosT * 2.5));
         float wave2 = (float) (0.5 + 0.5 * Math.cos(phi * 3.0 - cosT * 2.0));
-        int cr = isZenoPalace ? (int) (10 + band * (55 + wave1 * 65)) : (int) (6 + band * (30 + wave1 * 38));
-        int cg = isZenoPalace ? (int) (8 + band * (45 + wave2 * 55)) : (int) (8 + band * (28 + wave2 * 40));
-        int cb = isZenoPalace ? (int) (26 + band * (105 + wave1 * 35)) : (int) (24 + band * (90 + wave2 * 45));
+        int cr = (int) (6 + band * (30 + wave1 * 38));
+        int cg = (int) (8 + band * (28 + wave2 * 40));
+        int cb = (int) (24 + band * (90 + wave2 * 45));
         mesh.addVertex(mat, (float) p.x, (float) p.y, (float) p.z)
                 .setColor(Math.min(255, cr), Math.min(255, cg), Math.min(255, cb), 255);
     }
@@ -157,12 +177,15 @@ public final class ClientOrbitalSpaceRenderer {
 
         Vec3 camPos = camera.getPosition();
         float age = 10.0f + orbitalProgress * 18.0f;
-        float spaceFade = 1.0f;
+        float cosmosFade = 1.0f - Math.clamp((orbitalProgress - 0.62f) / 0.30f, 0.0f, 1.0f);
 
         AtomicRenderer.ensureEnergyTexture();
-        renderCosmicVoidAndMilkyWay(matrices, camPos, spaceFade, age);
-        renderStarsAndSun(matrices, camPos, spaceFade, age);
-        renderHyperRealisticEarth(matrices, camPos, targetPos, spaceFade, age);
+        renderCosmicVoidAndMilkyWay(matrices, camPos, 1.0f, age);
+        if (cosmosFade > 0.02f) {
+            renderStarsAndSun(matrices, camPos, cosmosFade, age);
+            render3DSpiralGalaxiesAndPlanets(matrices, orbitalProgress, age, cosmosFade);
+            renderHyperRealisticEarth(matrices, camPos, targetPos, cosmosFade, age);
+        }
 
         // Vẽ cầu sáng & vòng xung kích Xóa Sổ bùng phát từ tâm Trái Đất (y = targetPos.y + 110)
         RenderSystem.enableBlend();
@@ -199,6 +222,119 @@ public final class ClientOrbitalSpaceRenderer {
             if (built != null) {
                 BufferUploader.drawWithShader(built);
             }
+
+            // Pha 3: Toàn bộ vũ trụ chìm vào khoảng không trắng tinh khiết
+            if (orbitalProgress > 0.70f) {
+                float whiteT = Math.clamp((orbitalProgress - 0.70f) / 0.28f, 0.0f, 1.0f);
+                int wAlpha = Math.clamp(Math.round(whiteT * 245.0f), 0, 255);
+                var voidMesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                double vr = 330.0;
+                for (int r = 0; r < 12; r++) {
+                    double t1 = Math.PI * r / 12;
+                    double t2 = Math.PI * (r + 1) / 12;
+                    for (int s = 0; s < 24; s++) {
+                        double p1 = Math.PI * 2.0 * s / 24;
+                        double p2 = Math.PI * 2.0 * (s + 1) / 24;
+                        Vec3 v1 = new Vec3(vr * Math.sin(t1) * Math.cos(p1), vr * Math.cos(t1), vr * Math.sin(t1) * Math.sin(p1));
+                        Vec3 v2 = new Vec3(vr * Math.sin(t1) * Math.cos(p2), vr * Math.cos(t1), vr * Math.sin(t1) * Math.sin(p2));
+                        Vec3 v3 = new Vec3(vr * Math.sin(t2) * Math.cos(p2), vr * Math.cos(t2), vr * Math.sin(t2) * Math.sin(p2));
+                        Vec3 v4 = new Vec3(vr * Math.sin(t2) * Math.cos(p1), vr * Math.cos(t2), vr * Math.sin(t2) * Math.sin(p1));
+                        addColoredQuad(voidMesh, mat, v1, v2, v3, v4, 240, 252, 255, wAlpha);
+                    }
+                }
+                var voidBuilt = voidMesh.build();
+                if (voidBuilt != null) {
+                    BufferUploader.drawWithShader(voidBuilt);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            matrices.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static void render3DSpiralGalaxiesAndPlanets(PoseStack matrices, float orbitalProgress, float age, float fade) {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        matrices.pushPose();
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = matrices.last().pose();
+
+            // 6 Thiên hà xoắn ốc 3D nghiêng trong vũ trụ
+            for (int g = 0; g < 6; g++) {
+                double yaw = g * (Math.PI / 3.0) + 0.35;
+                double pitch = (g % 2 == 0 ? 0.32 : -0.25);
+                double dist = 235.0 + (g % 3) * 24.0;
+                float gx = (float) (Math.cos(pitch) * Math.cos(yaw) * dist);
+                float gy = (float) (Math.sin(pitch) * dist + 25.0);
+                float gz = (float) (Math.cos(pitch) * Math.sin(yaw) * dist);
+
+                float dissolve = Math.clamp((orbitalProgress - (0.35f + g * 0.06f)) / 0.22f, 0.0f, 1.0f);
+                float gFade = fade * (1.0f - dissolve);
+                if (gFade <= 0.02f) continue;
+
+                int coreAlpha = Math.clamp(Math.round(230 * gFade), 0, 255);
+                int rCol = (g % 3 == 0) ? 140 : (g % 3 == 1 ? 230 : 95);
+                int gCol = (g % 3 == 0) ? 210 : (g % 3 == 1 ? 130 : 235);
+                int bCol = 255;
+
+                // Lõi thiên hà + 2 nhánh xoắn ốc 3D
+                float coreSz = 5.5f + dissolve * 12.0f;
+                Vec3 c = new Vec3(gx, gy, gz);
+                addColoredQuad(mesh, mat, c.add(-coreSz, -coreSz, 0), c.add(coreSz, -coreSz, 0),
+                        c.add(coreSz, coreSz, 0), c.add(-coreSz, coreSz, 0), 255, 250, 255, coreAlpha);
+
+                for (int arm = 0; arm < 2; arm++) {
+                    for (int step = 1; step <= 14; step++) {
+                        float t = step / 14.0f;
+                        double a = arm * Math.PI + t * 3.8 + age * 0.05;
+                        float rad = 6.0f + t * 32.0f * (1.0f + dissolve * 0.8f);
+                        float sx = gx + (float) (Math.cos(a) * rad);
+                        float sy = gy + (float) (Math.sin(a) * rad * 0.45f);
+                        float sz = gz + (float) (Math.sin(a) * rad * 0.85f);
+                        float ptSz = (1.0f - t * 0.55f) * 3.2f;
+                        int aAlpha = Math.clamp(Math.round((1.0f - t * 0.65f) * 185 * gFade), 0, 255);
+                        Vec3 sp = new Vec3(sx, sy, sz);
+                        addColoredQuad(mesh, mat, sp.add(-ptSz, -ptSz, 0), sp.add(ptSz, -ptSz, 0),
+                                sp.add(ptSz, ptSz, 0), sp.add(-ptSz, ptSz, 0), rCol, gCol, bCol, aAlpha);
+                    }
+                }
+            }
+
+            // 8 Hành tinh xa xôi trong vũ trụ bị sóng Xóa Sổ nuốt chửng
+            for (int p = 0; p < 8; p++) {
+                double ang = p * (Math.PI / 4.0) + 0.18;
+                double pd = 190.0 + (p % 3) * 28.0;
+                float px = (float) (Math.cos(ang) * pd);
+                float py = (float) (((p % 2 == 0) ? 1 : -1) * (35.0 + (p % 3) * 20.0));
+                float pz = (float) (Math.sin(ang) * pd);
+                float dissolve = Math.clamp((orbitalProgress - (0.30f + p * 0.05f)) / 0.20f, 0.0f, 1.0f);
+                float pFade = fade * (1.0f - dissolve);
+                if (pFade <= 0.02f) continue;
+                float pr = (8.0f + (p % 3) * 3.5f) * (1.0f + dissolve * 0.4f);
+                int pAlpha = Math.clamp(Math.round(210 * pFade), 0, 255);
+                int prC = dissolve > 0.25f ? 225 : (80 + (p * 37) % 160);
+                int pgC = dissolve > 0.25f ? 248 : (90 + (p * 53) % 150);
+                int pbC = 255;
+                Vec3 pc = new Vec3(px, py, pz);
+                addColoredQuad(mesh, mat, pc.add(-pr, -pr, 0), pc.add(pr, -pr, 0),
+                        pc.add(pr, pr, 0), pc.add(-pr, pr, 0), prC, pgC, pbC, pAlpha);
+                addColoredQuad(mesh, mat, pc.add(0, -pr, -pr), pc.add(0, -pr, pr),
+                        pc.add(0, pr, pr), pc.add(0, pr, -pr), prC, pgC, pbC, pAlpha);
+            }
+
+            var built = mesh.build();
+            if (built != null) BufferUploader.drawWithShader(built);
         } catch (Exception ignored) {
         } finally {
             matrices.popPose();

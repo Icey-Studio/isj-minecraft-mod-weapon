@@ -258,6 +258,11 @@ public class ModMessages {
                 ServerboundSetScalePacket::encode,
                 ServerboundSetScalePacket::new,
                 ServerboundSetScalePacket::handle);
+
+        CHANNEL.register(ServerboundGuideBookGiftPacket.class,
+                ServerboundGuideBookGiftPacket::encode,
+                ServerboundGuideBookGiftPacket::new,
+                ServerboundGuideBookGiftPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

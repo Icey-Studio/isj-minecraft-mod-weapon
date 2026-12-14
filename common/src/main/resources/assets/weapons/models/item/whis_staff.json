@@ -1,6 +1,174 @@
 {
-  "parent": "minecraft:item/generated",
+  "credit": "Whis Angel Staff 3D Model",
   "textures": {
-    "layer0": "weapons:item/whis_staff"
+    "shaft": "minecraft:block/dark_oak_log",
+    "gold": "minecraft:block/gold_block",
+    "orb": "minecraft:block/obsidian",
+    "ring": "minecraft:block/diamond_block",
+    "particle": "minecraft:block/diamond_block"
+  },
+  "elements": [
+    {
+      "name": "pommel",
+      "from": [7.2, 0.0, 7.2],
+      "to": [8.8, 1.5, 8.8],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#gold"}
+      }
+    },
+    {
+      "name": "shaft_lower",
+      "from": [7.4, 1.5, 7.4],
+      "to": [8.6, 14.0, 8.6],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#shaft"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#shaft"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#shaft"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#shaft"}
+      }
+    },
+    {
+      "name": "shaft_upper",
+      "from": [7.4, 14.0, 7.4],
+      "to": [8.6, 25.0, 8.6],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#shaft"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#shaft"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#shaft"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#shaft"}
+      }
+    },
+    {
+      "name": "collar_base",
+      "from": [6.9, 24.5, 6.9],
+      "to": [9.1, 26.2, 9.1],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#gold"}
+      }
+    },
+    {
+      "name": "collar_flare",
+      "from": [6.4, 26.2, 6.4],
+      "to": [9.6, 27.4, 9.6],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#gold"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#gold"}
+      }
+    },
+    {
+      "name": "orb_core",
+      "from": [6.8, 28.4, 6.8],
+      "to": [9.2, 30.8, 9.2],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#orb"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#orb"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#orb"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#orb"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#orb"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#orb"}
+      }
+    },
+    {
+      "name": "halo_front",
+      "from": [4.6, 29.2, 4.6],
+      "to": [11.4, 30.0, 5.4],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [8.0, 29.6, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#ring"}
+      }
+    },
+    {
+      "name": "halo_back",
+      "from": [4.6, 29.2, 10.6],
+      "to": [11.4, 30.0, 11.4],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [8.0, 29.6, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#ring"}
+      }
+    },
+    {
+      "name": "halo_left",
+      "from": [4.6, 29.2, 5.4],
+      "to": [5.4, 30.0, 10.6],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [8.0, 29.6, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#ring"}
+      }
+    },
+    {
+      "name": "halo_right",
+      "from": [10.6, 29.2, 5.4],
+      "to": [11.4, 30.0, 10.6],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [8.0, 29.6, 8.0]},
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "east": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "west": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "up": {"uv": [0, 0, 16, 16], "texture": "#ring"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#ring"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -2, 1],
+      "scale": [0.85, 0.85, 0.85]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -2, 1],
+      "scale": [0.85, 0.85, 0.85]
+    },
+    "firstperson_righthand": {
+      "rotation": [-12, 0, 4],
+      "translation": [1.5, -3, 0],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "firstperson_lefthand": {
+      "rotation": [-12, 0, -4],
+      "translation": [1.5, -3, 0],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "gui": {
+      "rotation": [20, -35, -35],
+      "translation": [-1, -4, 0],
+      "scale": [0.52, 0.52, 0.52]
+    },
+    "ground": {
+      "rotation": [45, 0, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.5, 0.5, 0.5]
+    }
   }
 }

@@ -25,7 +25,7 @@ public class GuideBookScreen extends Screen {
 
     private int currentPage = 0;
     private int scrollOffset = 0;
-    private static final int TOTAL_PAGES = 32;
+    private static final int TOTAL_PAGES = 33;
     private static final int PAGE_TOC = 1;
     private static final int PAGE_ARMOR = 4;
     private static final int PAGE_AUTHOR = TOTAL_PAGES - 1;
@@ -63,6 +63,7 @@ public class GuideBookScreen extends Screen {
     // Nút trang Tác Giả
     private Button openGithubBtn;
     private Button copyGithubBtn;
+    private Button randomGiftBtn;
     private static final String GITHUB_URL = "https://github.com/MinhPhuc00ne/isj-minecraft-mod-weapon";
 
     private ItemStack hoveredTooltipStack = null;
@@ -192,16 +193,19 @@ public class GuideBookScreen extends Screen {
         addTocButton(left, top, bookW, 10, "12 · Thái Tuế Tinh Quân & Thị Nhục", 11);
         addTocButton(left, top, bookW, 11, "15 · Súng Hoàng Kim Carrera", 14);
         addTocButton(left, top, bookW, 12, "16 · Thất Thủy Tổ, Thể Xác & Nhập Xác", 15);
-        addTocButton(left, top, bookW, 13, "30 · Kẻ Tham Lam & Cố Vấn 1-Chạm", 29);
+        addTocButton(left, top, bookW, 13, "32 · Dragon Ball Super & Toàn Vương Zeno", 31);
 
-        // Nút Tác Giả & GitHub
+        // Nút Tác Giả, GitHub & Quà Ngẫu Nhiên (xếp gọn 1 hàng, không tràn viền)
         int authorBtnY = top + bookH - 52;
+        int btnGap = 6;
+        int btnW = (bookW - 32 - btnGap * 2) / 3;
+        int bx0 = left + 16;
         openGithubBtn = Button.builder(Component.translatable("gui.weapons.guide.btn.open_github"), b -> {
             try {
                 Util.getPlatform().openUri(URI.create(GITHUB_URL));
             } catch (Exception ignored) {
             }
-        }).bounds(left + bookW / 2 - 135, authorBtnY, 130, 18).build();
+        }).bounds(bx0, authorBtnY, btnW, 18).build();
 
         copyGithubBtn = Button.builder(Component.translatable("gui.weapons.guide.btn.copy_github"), b -> {
             if (this.minecraft != null) {
@@ -213,10 +217,16 @@ public class GuideBookScreen extends Screen {
                     );
                 }
             }
-        }).bounds(left + bookW / 2 + 5, authorBtnY, 130, 18).build();
+        }).bounds(bx0 + btnW + btnGap, authorBtnY, btnW, 18).build();
+
+        randomGiftBtn = Button.builder(Component.literal("§6✦ Quà Ngẫu Nhiên"), b -> {
+            com.minhphuc.weapons.network.ModMessages.sendToServer(
+                    new com.minhphuc.weapons.network.ServerboundGuideBookGiftPacket());
+        }).bounds(bx0 + (btnW + btnGap) * 2, authorBtnY, btnW, 18).build();
 
         this.addRenderableWidget(openGithubBtn);
         this.addRenderableWidget(copyGithubBtn);
+        this.addRenderableWidget(randomGiftBtn);
 
         updateButtonState();
     }
@@ -257,6 +267,7 @@ public class GuideBookScreen extends Screen {
         boolean isAuthorPage = (currentPage == PAGE_AUTHOR);
         if (openGithubBtn != null) openGithubBtn.visible = isAuthorPage;
         if (copyGithubBtn != null) copyGithubBtn.visible = isAuthorPage;
+        if (randomGiftBtn != null) randomGiftBtn.visible = isAuthorPage;
     }
 
     private void setPage(int page) {
@@ -282,14 +293,24 @@ public class GuideBookScreen extends Screen {
 
         hoveredTooltipStack = null;
 
-        // Nền bìa sách & giấy cổ
-        guiGraphics.fill(left - 3, top - 3, left + bookW + 3, top + bookH + 3, 0xFF140D05);
-        guiGraphics.fill(left - 1, top - 1, left + bookW + 1, top + bookH + 1, 0xFFD4AF37);
-        guiGraphics.fill(left, top, left + bookW, top + bookH, 0xFF1B1622);
+        // Nền bìa sách & giấy cổ với viền vàng chạm góc
+        guiGraphics.fill(left - 4, top - 4, left + bookW + 4, top + bookH + 4, 0xFF0E0914);
+        guiGraphics.fill(left - 2, top - 2, left + bookW + 2, top + bookH + 2, 0xFFD4AF37);
+        guiGraphics.fill(left, top, left + bookW, top + bookH, 0xFF171322);
+        // Góc trang trí vàng nổi
+        guiGraphics.fill(left - 2, top - 2, left + 10, top + 2, 0xFFFFE066);
+        guiGraphics.fill(left - 2, top - 2, left + 2, top + 10, 0xFFFFE066);
+        guiGraphics.fill(left + bookW - 10, top - 2, left + bookW + 2, top + 2, 0xFFFFE066);
+        guiGraphics.fill(left + bookW - 2, top - 2, left + bookW + 2, top + 10, 0xFFFFE066);
+        guiGraphics.fill(left - 2, top + bookH - 2, left + 10, top + bookH + 2, 0xFFFFE066);
+        guiGraphics.fill(left - 2, top + bookH - 10, left + 2, top + bookH + 2, 0xFFFFE066);
+        guiGraphics.fill(left + bookW - 10, top + bookH - 2, left + bookW + 2, top + bookH + 2, 0xFFFFE066);
+        guiGraphics.fill(left + bookW - 2, top + bookH - 10, left + bookW + 2, top + bookH + 2, 0xFFFFE066);
 
-        // Thanh tiêu đề trên
-        guiGraphics.fill(left + 8, top + 6, left + bookW - 8, top + 26, 0xFF282033);
-        guiGraphics.fill(left + 8, top + 25, left + bookW - 8, top + 26, 0xFFD4AF37);
+        // Thanh tiêu đề trên (chuyển sắc nhẹ) & thanh đáy
+        guiGraphics.fillGradient(left + 6, top + 5, left + bookW - 6, top + 26, 0xFF332648, 0xFF211830);
+        guiGraphics.fill(left + 6, top + 25, left + bookW - 6, top + 26, 0xFFD4AF37);
+        guiGraphics.fill(left + 6, top + bookH - 29, left + bookW - 6, top + bookH - 28, 0x55D4AF37);
 
         // Vẽ nút widget sau nền (tránh đè nền che chữ nút)
         super.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -333,11 +354,15 @@ public class GuideBookScreen extends Screen {
             case 28 -> renderPageTempestAndLabyrinth(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
             case 29 -> renderPageGreedAndTacticalCoPilot(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
             case 30 -> renderPageMahoragaWheel(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
-            case 31 -> renderPageAuthor(guiGraphics, left, top, bookW, contentMaxY, fullW);
+            case 31 -> renderPageDbsZeno(guiGraphics, left, top, bookW, contentMaxY, fullW, mouseX, adjMouseY);
+            case 32 -> renderPageAuthor(guiGraphics, left, top, bookW, contentMaxY, fullW);
         }
 
         guiGraphics.pose().popPose();
         guiGraphics.disableScissor();
+
+        // Vẽ lại tiêu đề trang nằm ngoài scissor để không bị cắt mất khi cuộn chuột
+        drawHeaderBarOverlay(guiGraphics, left, top, bookW);
 
         if (hoveredTooltipStack != null && !hoveredTooltipStack.isEmpty()) {
             guiGraphics.renderTooltip(font, hoveredTooltipStack, mouseX, mouseY);
@@ -348,16 +373,25 @@ public class GuideBookScreen extends Screen {
     // HELPERS: CHỮ TỰ XUỐNG DÒNG, CĂN HÀNG & KHÔNG BAO GIỜ TRÀN KHUNG
     // =========================================================================
 
+    private String lastHeaderTitle = "";
+    private int lastHeaderColor = 0xFFFFFFFF;
+
     private void drawHeaderTitle(GuiGraphics g, int left, int top, int bookW, String title, int color) {
+        this.lastHeaderTitle = title;
+        this.lastHeaderColor = color;
+    }
+
+    private void drawHeaderBarOverlay(GuiGraphics g, int left, int top, int bookW) {
         String pageStr = Component.translatable("gui.weapons.guide.page_indicator", currentPage + 1, TOTAL_PAGES).getString();
         int pageW = font.width(pageStr);
-        g.drawString(font, "§7" + pageStr, left + bookW - pageW - 14, top + 11, 0xFFFFFFFF, false);
+        g.fill(left + bookW - pageW - 22, top + 8, left + bookW - 10, top + 22, 0xAA140D22);
+        g.drawString(font, "§e" + pageStr, left + bookW - pageW - 16, top + 11, 0xFFFFFFFF, false);
 
-        int maxTitleW = Math.max(80, bookW - pageW - 36);
-        String safeTitle = font.width(title) > maxTitleW
-                ? font.plainSubstrByWidth(title, Math.max(20, maxTitleW - font.width("..."))) + "..."
-                : title;
-        g.drawString(font, safeTitle, left + 14, top + 11, color, false);
+        int maxTitleW = Math.max(80, bookW - pageW - 42);
+        String safeTitle = font.width(lastHeaderTitle) > maxTitleW
+                ? font.plainSubstrByWidth(lastHeaderTitle, Math.max(20, maxTitleW - font.width("..."))) + "..."
+                : lastHeaderTitle;
+        g.drawString(font, safeTitle, left + 14, top + 11, lastHeaderColor, false);
     }
 
     private int drawWrapped(GuiGraphics g, String text, int x, int y, int maxWidth, int maxY) {
@@ -1114,6 +1148,32 @@ public class GuideBookScreen extends Screen {
             y = drawWrapped(g, "   §7" + node.id() + ". §f" + node.name() + "§7: " + node.summary(), left + 16, y, fullW, maxY);
         }
         drawWrapped(g, " §7(Giữ Pháp Luân trong túi, tiêu 15 Ma tố/s; Chân Ma Vương giữ tiến độ vòng xoay vĩnh viễn!)", left + 16, y, fullW, maxY);
+    }
+
+    private void renderPageDbsZeno(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW, int mouseX, int mouseY) {
+        drawHeaderTitle(g, left, top, bookW, "§d§l✦ DRAGON BALL SUPER & TOÀN VƯƠNG ZENO", 0xFFFF66FF);
+
+        int iconY = top + 30;
+        drawIconRow(g, left + 16, iconY, mouseX, mouseY,
+                new ItemStack(ModItems.ZENO_BUTTON.get()),
+                new ItemStack(ModItems.WHIS_STAFF.get()),
+                new ItemStack(ModItems.HAKAI_ORB.get()),
+                new ItemStack(ModItems.DRAGON_RADAR.get()),
+                new ItemStack(ModItems.ZENO_ERASE_SKILL.get()));
+        drawWrapped(g, "§d[Ngọc Rồng · Hành Tinh Beerus · Cung Điện Zeno · Kỹ Năng Vĩnh Viễn]", left + 126, iconY + 5, Math.max(80, bookW - 142), maxY);
+
+        int y = top + 54;
+        y = drawWrapped(g, " §d1. Toàn Vương Zeno (Triệu Hồi & Hoang Dã):", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §eNút Zeno: §7Triệu hồi Zeno ban 3 điều ước (56 lựa chọn). Zeno hoang dã đi dạo, chơi Trốn Tìm, thích ăn đồ ăn, cứu bạn khi bị quái đánh & đạt §aThân Thiện >= 4 §7sẽ ban 1 điều ước!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §bKhách mời & Đón về: §7Zeno có thể gọi Beerus/Whis tới chơi cùng; khi hết giờ, Đại Thiên Sứ/Whis/Hộ Vệ tới đón (bấm §a[Y] §7xin ở lại +90s).", left + 16, y, fullW, maxY);
+        y += 2;
+        y = drawWrapped(g, " §52. Thần Hủy Diệt Beerus, Whis & Đại Thiên Sứ:", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §5Beerus: §7Tặng đồ ăn ngon nhận Quyền Năng Hakai; Shift+Click nhờ bảo kê dọn quái 45s. Đừng đánh ngài 3 lần!", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §bWhis & Đại Thiên Sứ: §7Huấn luyện Bản Năng Vô Cực, du hành tới Hành Tinh Beerus & Cung Điện Zeno (70 điều ước tối cao!). Ở Hành Tinh Beerus nếu vắng Beerus, Raphael sẽ hỏi [Y] triệu hồi.", left + 16, y, fullW, maxY);
+        y += 2;
+        y = drawWrapped(g, " §e3. Kỹ Năng Vĩnh Viễn Mới ([G] Chọn · [Z] Đổi · Chuột Phải Dùng):", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §f• §dToàn Vương: Xóa Sổ: §7Thường xóa 1 mục tiêu; giữ §eShift §7kích hoạt Xóa Sổ Vũ Trụ 3D!", left + 16, y, fullW, maxY);
+        drawWrapped(g, "   §f• §ePhóng To / §aThu Nhỏ Sinh Vật: §7Nhắm vào sinh vật khác để ×2 / ÷2; giữ §eShift §7để tự nhập kích thước vô hạn (0.01x – 1024x).", left + 16, y, fullW, maxY);
     }
 
     private void renderPageAuthor(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW) {
