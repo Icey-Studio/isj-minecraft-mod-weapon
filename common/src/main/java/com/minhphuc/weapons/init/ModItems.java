@@ -497,6 +497,9 @@ public class ModItems {
     public static final RegistrySupplier<Item> BLACK_FIRE = ITEMS.register("black_fire",
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.BLACK_FIRE.get(), new Item.Properties()));
 
+    public static final RegistrySupplier<Item> WHITE_FIRE = ITEMS.register("white_fire",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.WHITE_FIRE.get(), new Item.Properties()));
+
     // ==========================================
     // MODULE: CHƯỚC NHIỆT LONG VELGRYND (SCORCH DRAGON)
     // ==========================================
