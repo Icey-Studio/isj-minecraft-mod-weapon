@@ -162,17 +162,9 @@ public final class InfinityCastleManager {
                 le.fallDistance = 0.0F;
             }
 
-            // Cửa Shoji 3D bay lơ lửng xoay tròn (GPU zero-lag)
+            // Cửa Shoji 3D rắn bay lơ lửng bằng BlockDisplay
             if (now % 40L == 0L) {
-                ModMessages.sendToPlayer(new ClientboundCinematicSkillPacket(
-                        SkillVisualConfig.SKILL_NAKIME_SHOJI,
-                        sp.getUUID(),
-                        sp.position().add(0.0D, 8.0D, 0.0D),
-                        new Vec3(0, 1, 0),
-                        50,
-                        ClientboundCinematicSkillPacket.ACTION_START,
-                        -1.0F
-                ), sp);
+                NakimeBlockDisplayManager.spawnFloatingDoors(level, sp.position());
             }
         }
     }
@@ -215,43 +207,42 @@ public final class InfinityCastleManager {
         boolean isOrigin = (cellX == 0 && cellZ == 0);
 
         if (isOrigin) {
-            // Sảnh Chính tại (0, 64, 0) + 4 Tháp Góc Cao Tầng bao quanh tạo hẻm vực tráng lệ
-            buildTower(sl, bx + 2, bz + 2, 11, 11, 16, 12, 8, rng, true);
-            buildTower(sl, bx + 19, bz + 2, 11, 11, 24, 11, 8, rng, true);
-            buildTower(sl, bx + 2, bz + 19, 11, 11, 20, 12, 8, rng, true);
-            buildTower(sl, bx + 19, bz + 19, 11, 11, 28, 10, 8, rng, true);
-            // Sảnh mở trung tâm (Y=64) nối 4 tháp
-            buildCentralPlaza(sl, bx + 8, bz + 8, 16, 16, 64);
+            // Sảnh Chính tại (0, 64, 0) + 8 Tháp bao quanh xếp khít chỉ cách nhau 1-2 block
+            buildTower(sl, bx + 0, bz + 0, 10, 10, 12, 13, 8, rng, true);
+            buildTower(sl, bx + 11, bz + 0, 10, 9, 20, 12, 8, rng, true);
+            buildTower(sl, bx + 22, bz + 0, 10, 10, 16, 13, 8, rng, true);
+            buildTower(sl, bx + 0, bz + 22, 10, 10, 16, 13, 8, rng, true);
+            buildTower(sl, bx + 11, bz + 23, 10, 9, 24, 11, 8, rng, true);
+            buildTower(sl, bx + 22, bz + 22, 10, 10, 12, 13, 8, rng, true);
+            buildTower(sl, bx + 0, bz + 11, 9, 10, 20, 11, 8, rng, true);
+            buildTower(sl, bx + 23, bz + 11, 9, 10, 20, 11, 8, rng, true);
+            buildCentralPlaza(sl, bx + 9, bz + 9, 14, 14, 64);
         } else {
-            // 2-3 Quần Thể Tháp Dày Đặc Đa Độ Cao (từ Y=12 đến Y=140)
-            int w1 = 10 + rng.nextInt(4);
-            int d1 = 10 + rng.nextInt(4);
-            int y1 = 14 + rng.nextInt(3) * 8;
-            int stories1 = 7 + rng.nextInt(4);
-            buildTower(sl, bx + 2, bz + 2, w1, d1, y1, stories1, 8, rng, false);
+            // Xếp khít 8-9 khối tháp mỗi ô 32x32 (chỉ chừa hẻm hẹp 1-2 block!)
+            buildTower(sl, bx + 0, bz + 0, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 11, bz + 0, 10, 10, 20 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 0, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
 
-            int w2 = 9 + rng.nextInt(4);
-            int d2 = 9 + rng.nextInt(4);
-            int y2 = 22 + rng.nextInt(4) * 8;
-            int stories2 = 6 + rng.nextInt(4);
-            buildTower(sl, bx + 18, bz + 17, w2, d2, y2, stories2, 8, rng, false);
+            buildTower(sl, bx + 0, bz + 11, 10, 10, 28 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 11, 10, 10, 16 + rng.nextInt(4) * 8, 9 + rng.nextInt(4), 8, rng, false);
 
-            if (rng.nextBoolean()) {
-                int y3 = 48 + rng.nextInt(4) * 8;
-                buildTower(sl, bx + 18, bz + 3, 10, 9, y3, 5 + rng.nextInt(3), 8, rng, false);
-            } else {
-                int y4 = 36 + rng.nextInt(4) * 8;
-                buildTower(sl, bx + 3, bz + 18, 9, 10, y4, 5 + rng.nextInt(3), 8, rng, false);
-            }
+            buildTower(sl, bx + 0, bz + 22, 10, 10, 16 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 11, bz + 22, 10, 10, 24 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 22, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+
+            buildTower(sl, bx + 11, bz + 11, 10, 10, 14 + rng.nextInt(3) * 16, 6 + rng.nextInt(4), 8, rng, false);
         }
 
-        // Cầu gỗ có lan can & đèn lồng bắc ngang ở nhiều độ cao (Y=32, 64, 96)
-        buildBridge(sl, bx, bz, 32, rng);
+        // Dầm gỗ & Cầu nối đan chéo ở nhiều độ cao (Y=24, 48, 64, 88, 112)
+        buildBridge(sl, bx, bz, 24, rng);
+        buildBridge(sl, bx, bz, 48, rng);
         buildBridge(sl, bx, bz, 64, rng);
-        buildBridge(sl, bx, bz, 96, rng);
+        buildBridge(sl, bx, bz, 88, rng);
+        buildBridge(sl, bx, bz, 112, rng);
 
-        // Phòng lộn ngược treo trên cao (Y=128..142) với mái ngói úp ngược & đèn Shoji
-        buildUpsideDownRoom(sl, bx + 9 + rng.nextInt(6), bz + 9 + rng.nextInt(6), 11, 11, 134);
+        // Phòng lộn ngược treo trên cao (Y=136..148)
+        buildUpsideDownRoom(sl, bx + 4 + rng.nextInt(4), bz + 4 + rng.nextInt(4), 10, 10, 142);
+        buildUpsideDownRoom(sl, bx + 18 + rng.nextInt(3), bz + 18 + rng.nextInt(3), 10, 10, 146);
 
         // Marker nhận diện ô đã dựng
         sl.setBlock(new BlockPos(bx + 2, 64, bz + 2), ModBlocks.CASTLE_GOLD_TRIM.get().defaultBlockState(), 2);
