@@ -357,6 +357,7 @@ public final class ClientCinematicSkillRenderer {
                 case SkillVisualConfig.SKILL_DEMON_LORD_HAKI -> renderDemonLordHaki(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_VELDORA_TEMPEST_CANNON -> renderVeldoraTempestCannon(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_CHAOS_STAR_BUSTER -> renderChaosStarBuster(mesh, mat, skill, age);
+                case SkillVisualConfig.SKILL_WHITE_FLAME -> renderWhiteFlame(mesh, mat, skill, age);
             }
 
             var built = mesh.build();
@@ -2843,5 +2844,69 @@ public final class ClientCinematicSkillRenderer {
             energyVertex(v, m, center.add(dir2.scale(rOut)), color, opacity, 0.875f, 0.5f);
             energyVertex(v, m, center.add(dir2.scale(rIn)), color, opacity, 0.875f, 0.5f);
         }
+    }
+
+    /**
+     * LỬA TRẮNG (WHITE FLAME): Cầu/Tia sáng trắng-xanh nhạt + vòng ma trận xoay + xoáy lửa trắng 3D
+     */
+    private static void renderWhiteFlame(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = (float) Math.sin(t * Math.PI);
+        if (alpha <= 0.02f) return;
+
+        float scale = Math.max(1.0f, skill.powerMultiplier());
+        float maxRadius = 6.2f * scale;
+        Vec3 dir = skill.direction();
+        if (dir == null || dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        Vec3 up = right.cross(dir).normalize();
+
+        // 1) Tia dẫn hỏa trắng-xanh nhạt bắn vào tâm nổ (0..0.35)
+        if (t < 0.35f) {
+            float beamAlpha = alpha * (1.0f - t / 0.35f);
+            Vec3 origin = dir.scale(-12.0 * scale);
+            stroke(v, m, origin, Vec3.ZERO, 0.42f * scale, beamAlpha, 0xFFFFFFFF);
+            stroke(v, m, origin, Vec3.ZERO, 0.72f * scale, beamAlpha * 0.65f, 0xFFB2EBF2);
+            billboardDisc(v, m, Vec3.ZERO, (1.4f + t * 2.5f) * scale, 0xFFFFFFFF, beamAlpha);
+        }
+
+        // 2) Vòng ma trận Lửa Trắng xoay dưới điểm nổ
+        float circleR = (1.8f + Math.min(1.0f, t * 2.2f) * (maxRadius - 1.8f));
+        ring(v, m, 0.12f, circleR, 0.34f * scale, 0xFFFFFFFF, alpha * 0.92f);
+        ring(v, m, 0.18f, circleR * 0.72f, 0.22f * scale, 0xFFA5F3FC, alpha * 0.85f);
+
+        // Các tia rune hướng tâm xoay tròn
+        for (int i = 0; i < 8; i++) {
+            double a = i * (Math.PI / 4.0) + age * 0.14;
+            Vec3 inner = new Vec3(Math.cos(a) * circleR * 0.35, 0.15, Math.sin(a) * circleR * 0.35);
+            Vec3 outer = new Vec3(Math.cos(a) * circleR, 0.15, Math.sin(a) * circleR);
+            stroke(v, m, inner, outer, 0.14f * scale, alpha * 0.78f, (i % 2 == 0) ? 0xFFFFFFFF : 0xFFE0F7FA);
+        }
+
+        // 3) Xoáy trụ Lửa Trắng bốc lên cao (6 dải xoắn ốc)
+        float vortexH = (6.5f + t * 4.5f) * scale;
+        for (int strand = 0; strand < 6; strand++) {
+            double baseAng = strand * (Math.PI / 3.0) + age * 0.28;
+            int steps = 10;
+            for (int s = 0; s < steps; s++) {
+                float p0 = s / (float) steps;
+                float p1 = (s + 1) / (float) steps;
+                double a0 = baseAng + p0 * Math.PI * 2.4;
+                double a1 = baseAng + p1 * Math.PI * 2.4;
+                float r0 = (0.7f + (1.0f - p0 * 0.55f) * circleR * 0.55f);
+                float r1 = (0.7f + (1.0f - p1 * 0.55f) * circleR * 0.55f);
+                Vec3 pt0 = new Vec3(Math.cos(a0) * r0, p0 * vortexH, Math.sin(a0) * r0);
+                Vec3 pt1 = new Vec3(Math.cos(a1) * r1, p1 * vortexH, Math.sin(a1) * r1);
+                int col = (strand % 2 == 0) ? 0xFFFFFFFF : 0xFFBAE6FD;
+                stroke(v, m, pt0, pt1, 0.24f * scale * (1.0f - p0 * 0.4f), alpha * 0.88f, col);
+            }
+        }
+
+        // 4) Quả cầu lõi Lửa Trắng ở tâm
+        billboardDisc(v, m, new Vec3(0, 1.0f * scale, 0), (1.3f + (float) Math.sin(t * Math.PI) * 1.1f) * scale, 0xFFFFFFFF, alpha * 0.85f);
+        ringAt(v, m, new Vec3(0, 1.0f * scale, 0), dir, right, up, (1.5f + t * 2.5f) * scale, 0.18f * scale, 0xFFE0F7FA, alpha * 0.75f);
     }
 }

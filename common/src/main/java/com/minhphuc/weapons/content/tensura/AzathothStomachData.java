@@ -428,6 +428,7 @@ public final class AzathothStomachData {
         int before = data.getInt("TensuraCollectedSouls");
         int after = before + gained;
         data.putInt("TensuraCollectedSouls", after);
+        TensuraEvents.applySeedSoulMilestoneBonuses(player);
 
         if (PrimordialPlayerDataHelper.isPrimordial(player) && !PrimordialPlayerDataHelper.hasPhysicalBody(player) && after >= 40) {
             PrimordialPlayerDataHelper.setPhysicalBody(player, true);

@@ -89,10 +89,16 @@ public class TensuraEvents {
         InteractionEvent.INTERACT_ENTITY.register(TensuraEvents::onInteractEntity);
         dev.architectury.event.events.common.PlayerEvent.PLAYER_JOIN.register(player -> {
             TensuraEvents.onPlayerJoin(player);
+            if (player instanceof ServerPlayer sp) {
+                applySeedSoulMilestoneBonuses(sp);
+            }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerLoginOrSync(player);
         });
         dev.architectury.event.events.common.PlayerEvent.PLAYER_CLONE.register((oldPlayer, newPlayer, wonGame) -> {
             MagiculesManager.onPlayerRespawn(oldPlayer, newPlayer);
+            if (newPlayer instanceof ServerPlayer sp) {
+                applySeedSoulMilestoneBonuses(sp);
+            }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerClone(oldPlayer, newPlayer, wonGame);
         });
         dev.architectury.event.events.common.PlayerEvent.CHANGE_DIMENSION.register((player, oldLevel, newLevel) ->
@@ -118,6 +124,7 @@ public class TensuraEvents {
             com.minhphuc.weapons.content.tensura.MultilayerBarrierAbility.tick(level);
             com.minhphuc.weapons.content.tensura.HellflareAbility.tickHellflares(level);
             com.minhphuc.weapons.content.tensura.DarkFlameShotAbility.tick(level);
+            com.minhphuc.weapons.content.tensura.WhiteFlameAbility.tick(level);
             com.minhphuc.weapons.content.tensura.NihilityCollapseAbility.tickCollapses(level);
             com.minhphuc.weapons.content.tensura.SupernovaAbility.tickSupernovas(level);
             com.minhphuc.weapons.content.tensura.AzathothAbility.tick(level);
@@ -619,6 +626,44 @@ public class TensuraEvents {
         }
     }
 
+    public static void applySeedSoulMilestoneBonuses(ServerPlayer player) {
+        if (player == null) return;
+        CompoundTag data = EntityDataHelper.getCustomData(player);
+        boolean isTrueDemonLord = data.getBoolean("TensuraTrueDemonLord");
+        boolean hasSeed = data.getBoolean("TensuraHasSeed");
+        int collected = data.getInt("TensuraCollectedSouls");
+        int milestones = (!isTrueDemonLord && hasSeed) ? Math.min(10, Math.max(0, collected / 32)) : 0;
+
+        var hpId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("weapons", "seed_soul_hp_bonus");
+        var armorId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("weapons", "seed_soul_armor_bonus");
+        var atkId = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("weapons", "seed_soul_atk_bonus");
+
+        var hpAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (hpAttr != null) {
+            hpAttr.removeModifier(hpId);
+            if (milestones > 0) {
+                hpAttr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        hpId, milestones * 4.0D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+        var armorAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        if (armorAttr != null) {
+            armorAttr.removeModifier(armorId);
+            if (milestones > 0) {
+                armorAttr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        armorId, milestones * 1.5D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+        var atkAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        if (atkAttr != null) {
+            atkAttr.removeModifier(atkId);
+            if (milestones > 0) {
+                atkAttr.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                        atkId, milestones * 1.5D, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+    }
+
     public static void onPlayerWakeUp(Player rawPlayer) {
         if (rawPlayer.level().isClientSide()) return;
         if (!(rawPlayer instanceof ServerPlayer player)) return;
@@ -735,6 +780,39 @@ public class TensuraEvents {
                 && amount > 0.0F) {
             float maxHp = playerVictim.getMaxHealth();
             float curHp = playerVictim.getHealth();
+
+            // Đại Hiền Giả Hộ Mệnh (giai đoạn trước Chân Ma Vương): chặn đòn chí mạng (cooldown 60s), hồi 35% HP & đẩy lùi quái
+            CompoundTag vData = EntityDataHelper.getCustomData(playerVictim);
+            boolean vTrueDemonLord = vData.getBoolean("TensuraTrueDemonLord");
+            if (!vTrueDemonLord && curHp - amount <= 0.0F && playerVictim.level() instanceof ServerLevel sl) {
+                long now = sl.getGameTime();
+                long lastWard = vData.getLong("GreatSageEmergencyWardTick");
+                if (now - lastWard >= 1200L) {
+                    vData.putLong("GreatSageEmergencyWardTick", now);
+                    playerVictim.setHealth(Math.max(6.0F, maxHp * 0.35F));
+                    playerVictim.invulnerableTime = 35;
+                    playerVictim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100, 1, false, false, true));
+                    playerVictim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 100, 1, false, false, true));
+                    playerVictim.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION, 100, 1, false, false, true));
+
+                    for (LivingEntity nearby : sl.getEntitiesOfClass(LivingEntity.class, playerVictim.getBoundingBox().inflate(6.0D),
+                            e -> e != playerVictim && e.isAlive())) {
+                        Vec3 push = nearby.position().subtract(playerVictim.position());
+                        if (push.lengthSqr() > 1e-4) {
+                            push = push.normalize().scale(1.2D);
+                            nearby.push(push.x, 0.35D, push.z);
+                        }
+                    }
+
+                    sl.playSound(null, playerVictim.getX(), playerVictim.getY(), playerVictim.getZ(),
+                            SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.1F, 1.3F);
+                    sl.sendParticles(ParticleTypes.END_ROD, playerVictim.getX(), playerVictim.getY() + 1.0D, playerVictim.getZ(), 28, 0.8D, 0.8D, 0.8D, 0.1D);
+                    SageManager.sendCornerAlert(playerVictim,
+                            "« ĐẠI HIỀN GIẢ HỘ MỆNH »: Kết giới khẩn cấp đã chặn đòn chí mạng! Hồi phục 35% sinh lực & đẩy lùi kẻ địch (Hồi chiêu 60s).",
+                            0xFF22D3EE, 5000, false);
+                    return EventResult.interruptFalse();
+                }
+            }
 
             // Giới hạn sát thương tối đa trong 1 hit của Boss: 65% Max HP
             float cappedAmount = Math.min(amount, Math.max(10.0F, maxHp * 0.65F));

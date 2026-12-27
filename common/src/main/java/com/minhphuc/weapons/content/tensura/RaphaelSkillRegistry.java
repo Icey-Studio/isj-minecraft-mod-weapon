@@ -404,6 +404,7 @@ public final class RaphaelSkillRegistry {
                 SageManager.sendCornerAlert(sp, "Khải Huyền Thống Lĩnh (Overdrive): Kích hoạt 5 Buff Tối Cao suốt 20 giây!", 0xFFFFD700, 5500, false);
             }
             case 50 -> SpatialTeleportAbility.castMassArmyTeleport(level, sp, -1);
+            case 51 -> WhiteFlameAbility.cast(level, sp);
         }
         level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7F, 1.6F);
     }
