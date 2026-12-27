@@ -106,10 +106,14 @@ public class NakimeBiwaItem extends Item {
                 Vec3 end = eye.add(look.scale(28.0D * rangeMult));
                 BlockHitResult hit = sl.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp));
                 Vec3 dest = (hit.getType() != HitResult.Type.MISS) ? hit.getLocation().subtract(look.scale(1.2D)) : end;
-                sendShojiEffect(sl, sp, sp.position().add(0, 1.0, 0), look, 20, 1.1F);
+                NakimeBlockDisplayManager.spawnDisplay(sl, sp.position().add(look.scale(1.2)),
+                        com.minhphuc.weapons.init.ModBlocks.SHOJI_WALL.get().defaultBlockState(),
+                        new org.joml.Vector3f(2.4f, 3.6f, 0.3f), (float) Math.atan2(-look.x, look.z), Vec3.ZERO, 24);
                 sp.teleportTo(dest.x, dest.y + 0.2D, dest.z);
                 sp.fallDistance = 0.0F;
-                sendShojiEffect(sl, sp, dest.add(0, 1.0, 0), look, 20, 1.1F);
+                NakimeBlockDisplayManager.spawnDisplay(sl, dest.add(look.scale(1.2)),
+                        com.minhphuc.weapons.init.ModBlocks.SHOJI_LANTERN_WALL.get().defaultBlockState(),
+                        new org.joml.Vector3f(2.4f, 3.6f, 0.3f), (float) Math.atan2(-look.x, look.z), Vec3.ZERO, 24);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(4.5D), t -> isValidTarget(sp, t))) {
                     Vec3 push = e.position().subtract(sp.position());
                     if (push.lengthSqr() > 1e-4) {
@@ -122,7 +126,7 @@ public class NakimeBiwaItem extends Item {
             case 1 -> { // 2. Hai Tường Ép Nát (Room Crush)
                 InfinityCastleManager.playBiwaStrum(sl, sp.position(), 0.78F);
                 Vec3 center = findAimPoint(sl, sp, 26.0D * rangeMult);
-                sendShojiEffect(sl, sp, center, look, 28, 1.5F);
+                NakimeBlockDisplayManager.spawnRoomCrush(sl, center, look);
                 sl.sendParticles(AMBER_DUST, center.x, center.y + 1.0, center.z, 26, 2.5, 1.2, 2.5, 0.05);
                 double rad = 5.5D * rangeMult;
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(rad), t -> isValidTarget(sp, t))) {
@@ -135,7 +139,9 @@ public class NakimeBiwaItem extends Item {
             case 2 -> { // 3. Đảo Lộn Trọng Lực (Gravity Flip)
                 InfinityCastleManager.playBiwaStrum(sl, sp.position(), 0.85F);
                 double rad = 14.0D * rangeMult;
-                sendShojiEffect(sl, sp, sp.position().add(0, 1.0, 0), look, 24, 1.6F);
+                NakimeBlockDisplayManager.spawnDisplay(sl, sp.position(),
+                        com.minhphuc.weapons.init.ModBlocks.TATAMI_MAT.get().defaultBlockState(),
+                        new org.joml.Vector3f(6.0f, 0.35f, 6.0f), 0.0F, new Vec3(0, 0.45D, 0), 22);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(rad), t -> isValidTarget(sp, t))) {
                     e.push(0.0D, 1.6D * mult, 0.0D);
                     e.hurtMarked = true;
@@ -145,7 +151,7 @@ public class NakimeBiwaItem extends Item {
             case 3 -> { // 4. Loạt Cửa Trượt Xuyên Phá (Shoji Barrage)
                 InfinityCastleManager.playBiwaStrum(sl, sp.position(), 1.20F);
                 double range = 30.0D * rangeMult;
-                sendShojiEffect(sl, sp, eye.add(look.scale(2.0)), look, 24, 1.3F);
+                NakimeBlockDisplayManager.spawnShojiBarrage(sl, eye, look);
                 AABB box = new AABB(eye, eye.add(look.scale(range))).inflate(2.8D);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, t -> isValidTarget(sp, t))) {
                     e.hurt(sl.damageSources().indirectMagic(sp, sp), 36.0F * mult);
@@ -181,7 +187,7 @@ public class NakimeBiwaItem extends Item {
             }
             case 6 -> { // 7. Lồng Phòng Ngự Shoji (Tatami Dome)
                 InfinityCastleManager.playBiwaStrum(sl, sp.position(), 0.92F);
-                sendShojiEffect(sl, sp, sp.position().add(0, 1.2, 0), look, 50, 1.7F);
+                NakimeBlockDisplayManager.spawnShojiDome(sl, sp.position());
                 for (Projectile p : sl.getEntitiesOfClass(Projectile.class, sp.getBoundingBox().inflate(8.0D), pr -> pr.isAlive() && pr.getOwner() != sp)) {
                     p.discard();
                 }
@@ -197,7 +203,7 @@ public class NakimeBiwaItem extends Item {
             case 7 -> { // 8. Xoay Chuyển Hành Lang (Corridor Rotation)
                 InfinityCastleManager.playBiwaStrum(sl, sp.position(), 0.70F);
                 double rad = 12.0D * rangeMult;
-                sendShojiEffect(sl, sp, sp.position().add(0, 1.0, 0), look, 26, -1.5F);
+                NakimeBlockDisplayManager.spawnShojiDome(sl, sp.position());
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(rad), t -> isValidTarget(sp, t))) {
                     e.setYRot(e.getYRot() + 180.0F);
                     e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
@@ -208,7 +214,7 @@ public class NakimeBiwaItem extends Item {
             case 8 -> { // 9. Tuyệt Kỹ: Vô Hạn Sụp Đổ (Castle Collapse)
                 InfinityCastleManager.playBiwaStrum(sl, sp.position(), 0.58F);
                 Vec3 center = findAimPoint(sl, sp, 32.0D * rangeMult);
-                sendShojiEffect(sl, sp, center, look, 40, 2.5F);
+                NakimeBlockDisplayManager.spawnCastleCollapse(sl, center);
                 double rad = 16.0D * rangeMult;
                 sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1.0, center.z, 2, 0.5, 0.5, 0.5, 0);
                 sl.sendParticles(AMBER_DUST, center.x, center.y + 1.5, center.z, 45, 5.0, 3.0, 5.0, 0.08);
