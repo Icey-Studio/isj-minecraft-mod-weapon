@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "weapons:severed_heart"
+    },
+    {
+      "item": "weapons:severed_brain"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    }
+  ],
+  "result": {
+    "id": "weapons:blood_god_elixir",
+    "count": 1
+  }
+}
