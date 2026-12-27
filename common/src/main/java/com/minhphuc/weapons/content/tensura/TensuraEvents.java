@@ -92,6 +92,7 @@ public class TensuraEvents {
             if (player instanceof ServerPlayer sp) {
                 applySeedSoulMilestoneBonuses(sp);
                 com.minhphuc.weapons.entity.sakamoto.TakamuraEntity.applyMasteryBonuses(sp);
+                com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.applyOrganPermanentBonuses(sp);
             }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerLoginOrSync(player);
         });
@@ -100,6 +101,7 @@ public class TensuraEvents {
             if (newPlayer instanceof ServerPlayer sp) {
                 applySeedSoulMilestoneBonuses(sp);
                 com.minhphuc.weapons.entity.sakamoto.TakamuraEntity.applyMasteryBonuses(sp);
+                com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.applyOrganPermanentBonuses(sp);
             }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerClone(oldPlayer, newPlayer, wonGame);
         });
@@ -140,6 +142,7 @@ public class TensuraEvents {
             tickEvokerWitchDemonSummons(level);
             tickAutonomousSpiritAndTempest(level);
             MobMeleeSkillSystem.tickWorldMobs(level);
+            com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.tickBioAllies(level);
             com.minhphuc.weapons.content.tensura.GreedAbility.tickPuppets(level);
         });
     }

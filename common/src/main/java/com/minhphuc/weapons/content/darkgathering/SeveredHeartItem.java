@@ -62,7 +62,8 @@ public class SeveredHeartItem extends Item {
         tooltip.add(Component.literal(""));
         tooltip.add(Component.literal("§c⚠️ Sinh vật mất tim sẽ tử vong sau §420 giây §c(người chơi) hoặc §47 giây §c(quái vật)"));
         tooltip.add(Component.literal("§cnếu không được điều trị bằng Thánh Quang hoặc Thị Thực!"));
-        tooltip.add(Component.literal("§e✦ Chuột phải khi cầm trên tay để tự cấy ghép lại tim và hóa giải án tử! ✨"));
+        tooltip.add(Component.literal("§e✦ Chuột Phải: §fTự cấy ghép hóa giải án tử, HOẶC hấp thụ tinh hoa (+40% HP, Buff Kháng/Hồi 60s; Tim Boss: +2 Max HP vĩnh viễn tới +40 HP)."));
+        tooltip.add(Component.literal("§d✦ Shift + Chuột Phải (tay phụ cầm Bộ Não): §fDung hợp triệu hồi Đồng Minh Sinh Học chiến đấu 2 phút!"));
     }
 
     @Override
@@ -88,7 +89,43 @@ public class SeveredHeartItem extends Item {
             }
             return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
         }
-        return super.use(level, player, hand);
+
+        if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            ServerLevel sl = (ServerLevel) level;
+            ItemStack offhand = sp.getOffhandItem();
+            if (sp.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND && offhand.is(ModItems.SEVERED_BRAIN.get())) {
+                SeveredOrganHelper.summonBioAlly(sl, sp, held, offhand);
+                return InteractionResultHolder.sidedSuccess(held, false);
+            }
+
+            // Hấp thụ tinh hoa Trái Tim
+            sp.heal(sp.getMaxHealth() * 0.40F);
+            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 1200, 1));
+            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 1200, 1));
+
+            String typeId = ItemStackDataHelper.getString(held, "EntityType");
+            boolean isBoss = SeveredOrganHelper.isBossType(typeId);
+            String bonusMsg = "";
+            if (isBoss) {
+                var data = com.minhphuc.weapons.data.EntityDataHelper.getCustomData(sp);
+                int cur = data.getInt(SeveredOrganHelper.TAG_BOSS_HEARTS);
+                if (cur < SeveredOrganHelper.MAX_BOSS_ORGANS) {
+                    data.putInt(SeveredOrganHelper.TAG_BOSS_HEARTS, cur + 1);
+                    SeveredOrganHelper.applyOrganPermanentBonuses(sp);
+                    bonusMsg = " §6[+2 Max HP Vĩnh Viễn (" + (cur + 1) + "/" + SeveredOrganHelper.MAX_BOSS_ORGANS + ")]";
+                }
+            }
+
+            sl.sendParticles(ParticleTypes.HEART, sp.getX(), sp.getY() + 1.0D, sp.getZ(), 18, 0.4D, 0.5D, 0.4D, 0.08D);
+            sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.0F, 1.0F);
+            sp.displayClientMessage(Component.literal("§c§l[HẤP THỤ TRÁI TIM] §aHồi 40% HP + Buff Kháng/Hồi 60s!" + bonusMsg), true);
+
+            if (!sp.getAbilities().instabuild) {
+                held.shrink(1);
+            }
+            return InteractionResultHolder.sidedSuccess(held, false);
+        }
+        return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
     }
 
     public static ItemStack createForEntity(LivingEntity entity) {

@@ -266,6 +266,9 @@ public class ModItems {
     public static final RegistrySupplier<Item> SEVERED_BRAIN = ITEMS.register("severed_brain",
             () -> new com.minhphuc.weapons.content.darkgathering.SeveredBrainItem(new Item.Properties()));
 
+    public static final RegistrySupplier<Item> BLOOD_GOD_ELIXIR = ITEMS.register("blood_god_elixir",
+            () -> new com.minhphuc.weapons.content.darkgathering.BloodGodElixirItem(new Item.Properties()));
+
     public static final RegistrySupplier<Item> THIEN_MA_KATANA = ITEMS.register("thien_ma_katana",
             () -> new com.minhphuc.weapons.content.divine.ThienMaSwordItem(new Item.Properties()));
 
@@ -705,6 +708,7 @@ public class ModItems {
                         output.accept(THIEN_MA_KATANA.get());
                         output.accept(SEVERED_HEART.get());
                         output.accept(SEVERED_BRAIN.get());
+                        output.accept(BLOOD_GOD_ELIXIR.get());
                         output.accept(SEER_FLESH_EYE.get());
                         output.accept(SEER_FLESH_ARM.get());
                         output.accept(EXTINCTION_STAR.get());

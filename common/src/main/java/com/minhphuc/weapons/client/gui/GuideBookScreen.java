@@ -859,6 +859,8 @@ public class GuideBookScreen extends Screen {
         y = drawWrapped(g, " §52. Móng Vuốt Huyền Thoại (Thủy Tổ Noir / Sáng Tạo Vật Chất):", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §dVuốt Hắc Ám Tuyệt Vọng §f& §5Vuốt Hư Vô Tai Ương§f sở hữu 3 chiêu tối thượng (§e[Shift + Chuột Phải]§f hoặc §e[Z]§f để đổi):", left + 16, y, fullW, maxY);
         drawWrapped(g, "   §f• [1] Tử Hắc Ma Trụ Vực Thẳm  • [2] Hư Không Trảo Hồn  • [3] Hắc Hạch Bạo Diệt (Nổ khu vực).", left + 16, y, fullW, maxY);
+        y += 14;
+        drawWrapped(g, " §c3. Tận Dụng Tim & Não Bị Cắt: §f[Chuột Phải] hấp thụ (+HP/EXP/EP; Tim/Não Boss cộng chỉ số vĩnh viễn), [Shift+Chuột Phải] dung hợp Tim+Não gọi Đồng Minh 2p, hoặc craft §cHuyết Thần Đan§f (Tim+Não+Vàng+Chai).", left + 16, y, fullW, maxY);
     }
 
     private void renderPagePossessionAndGovernance(GuiGraphics g, int left, int top, int bookW, int maxY, int fullW, int mouseX, int mouseY) {

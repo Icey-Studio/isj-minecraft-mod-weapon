@@ -61,7 +61,7 @@ public class SeveredBrainItem extends Item {
         tooltip.add(Component.literal(""));
         tooltip.add(Component.literal("§c⚠️ Sinh vật mất não sẽ tử vong sau §415 giây §c(người chơi) hoặc §47 giây §c(quái vật)"));
         tooltip.add(Component.literal("§cnếu không được điều trị bằng Bí Mật Của Đức Tin hoặc Thị Thực!"));
-        tooltip.add(Component.literal("§e✦ Chuột phải khi cầm trên tay để tự cấy ghép lại não và hóa giải án tử! ✨"));
+        tooltip.add(Component.literal("§e✦ Chuột Phải: §fTự cấy ghép hóa giải án tử, HOẶC hấp thụ tri thức (+EXP, +EP Ma Tố, Buff Sát Thương 60s; Não Boss: +1.0 DMG vĩnh viễn tới +20)."));
     }
 
     @Override
@@ -87,7 +87,39 @@ public class SeveredBrainItem extends Item {
             }
             return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
         }
-        return super.use(level, player, hand);
+
+        if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            ServerLevel sl = (ServerLevel) level;
+            String typeId = ItemStackDataHelper.getString(held, "EntityType");
+            boolean isBoss = SeveredOrganHelper.isBossType(typeId);
+
+            int expGain = isBoss ? 1500 : 100;
+            long epGain = isBoss ? 350_000L : 45_000L;
+            sp.giveExperiencePoints(expGain);
+            com.minhphuc.weapons.content.tensura.MagiculesManager.addAzathothConversion(sp, epGain, isBoss);
+            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, 1200, isBoss ? 2 : 1));
+
+            String bonusMsg = "";
+            if (isBoss) {
+                var data = com.minhphuc.weapons.data.EntityDataHelper.getCustomData(sp);
+                int cur = data.getInt(SeveredOrganHelper.TAG_BOSS_BRAINS);
+                if (cur < SeveredOrganHelper.MAX_BOSS_ORGANS) {
+                    data.putInt(SeveredOrganHelper.TAG_BOSS_BRAINS, cur + 1);
+                    SeveredOrganHelper.applyOrganPermanentBonuses(sp);
+                    bonusMsg = " §6[+1.0 Sát Thương Vĩnh Viễn (" + (cur + 1) + "/" + SeveredOrganHelper.MAX_BOSS_ORGANS + ")]";
+                }
+            }
+
+            sl.sendParticles(ParticleTypes.ENCHANT, sp.getX(), sp.getY() + 1.2D, sp.getZ(), 28, 0.5D, 0.5D, 0.5D, 0.1D);
+            sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.2F, 1.2F);
+            sp.displayClientMessage(Component.literal("§d§l[PHÂN TÍCH BỘ NÃO] §a+" + expGain + " EXP, +" + (epGain / 1000) + "K EP & Buff Sát Thương 60s!" + bonusMsg), true);
+
+            if (!sp.getAbilities().instabuild) {
+                held.shrink(1);
+            }
+            return InteractionResultHolder.sidedSuccess(held, false);
+        }
+        return InteractionResultHolder.sidedSuccess(held, level.isClientSide());
     }
 
     public static ItemStack createForEntity(LivingEntity entity) {

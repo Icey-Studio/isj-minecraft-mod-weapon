@@ -687,9 +687,15 @@ public final class AzathothStomachData {
             }
             CompoundTag slot = new CompoundTag();
             ItemStack saved = stack.copy();
+            long baseEp = 25000L;
+            if (saved.is(com.minhphuc.weapons.init.ModItems.SEVERED_HEART.get())
+                    || saved.is(com.minhphuc.weapons.init.ModItems.SEVERED_BRAIN.get())) {
+                String eType = com.minhphuc.weapons.data.ItemStackDataHelper.getString(saved, "EntityType");
+                baseEp = com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.isBossType(eType) ? 750_000L : 120_000L;
+            }
             slot.putString("Name", saved.getHoverName().getString() + " x" + saved.getCount());
             slot.putString("Kind", "ITEM");
-            slot.putLong("Ep", 25000L * saved.getCount());
+            slot.putLong("Ep", baseEp * saved.getCount());
             slot.putString("Skill", "Vật Phẩm Cách Ly Không Gian Ảo");
             slot.put("ItemTag", saved.save(registryAccess));
             list.add(slot);
