@@ -123,7 +123,8 @@ public class ClientboundCinematicSkillPacket {
                         && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_WHITE_FLAME
                         && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_UZUMAKI
                         && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_TAKAMURA_SLASH
-                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_MAHITO_DOMAIN) {
+                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_MAHITO_DOMAIN
+                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_NAKIME_SHOJI) {
                     com.minhphuc.weapons.client.ClientCinematicSkillHandler.startCinematic(
                             this.skillId, this.casterUuid, pos, dir, this.totalTicks, this.powerMultiplier
                      );

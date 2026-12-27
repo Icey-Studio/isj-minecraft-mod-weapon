@@ -1,0 +1,12 @@
+{
+  "type": "weapons:infinity_castle",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "minecraft:crimson_forest",
+      "features": false,
+      "lakes": false,
+      "layers": []
+    }
+  }
+}

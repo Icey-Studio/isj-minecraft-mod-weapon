@@ -242,6 +242,9 @@ public class DemonicGateManager {
             chest.setItem(3, new ItemStack(Items.DIAMOND, 1 + level.random.nextInt(2)));
             chest.setItem(4, new ItemStack(ModItems.MOB_SOUL.get(), 1));
             chest.setItem(5, new ItemStack(Items.ENDER_PEARL, 2 + level.random.nextInt(3)));
+            if (level.random.nextFloat() < 0.25F) {
+                chest.setItem(6, new ItemStack(ModItems.NAKIME_BIWA.get(), 1));
+            }
         }
     }
 

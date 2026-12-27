@@ -58,6 +58,9 @@ public class ServerboundCycleSkillPacket {
             ItemStack swordStack = mainHand.getItem() instanceof MoonlightSwordItem
                     ? mainHand
                     : (offHand.getItem() instanceof MoonlightSwordItem ? offHand : ItemStack.EMPTY);
+            ItemStack biwaStack = mainHand.getItem() instanceof com.minhphuc.weapons.content.kny.NakimeBiwaItem
+                    ? mainHand
+                    : (offHand.getItem() instanceof com.minhphuc.weapons.content.kny.NakimeBiwaItem ? offHand : ItemStack.EMPTY);
 
             if (!clawStack.isEmpty()) {
                 // Chuyển đổi skill cho Móng Vuốt Vực Thẳm / Hư Không
@@ -68,6 +71,8 @@ public class ServerboundCycleSkillPacket {
             } else if (!swordStack.isEmpty()) {
                 // 1. Chuyển đổi skill cho Nguyệt Quang Thần Tế Kiếm (Chỉ có 2 skill)
                 MoonlightSwordItem.cycleSkill(player, swordStack);
+            } else if (!biwaStack.isEmpty()) {
+                com.minhphuc.weapons.content.kny.NakimeBiwaItem.cycleSkill(player, biwaStack, this.reverse);
             } else {
                 // 2. Chuyển đổi skill cho Chân Ma Vương & Thần Linh Vũ Trang & Thủy Tổ Ác Ma / Bộ Giáp Thủy Tổ
                 boolean isTrueDemonLord = EntityDataHelper.getCustomData(player).getBoolean("TensuraTrueDemonLord");

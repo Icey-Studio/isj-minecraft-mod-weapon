@@ -108,6 +108,46 @@ public class ModBlocks {
                             .sound(SoundType.AMETHYST)
             ));
 
+    // ==========================================
+    // MODULE: VÔ HẠN THÀNH (INFINITY CASTLE - NAKIME)
+    // ==========================================
+    public static final RegistrySupplier<Block> TATAMI_MAT = BLOCKS.register("tatami_mat",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)));
+
+    public static final RegistrySupplier<Block> SHOJI_WALL = BLOCKS.register("shoji_wall",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ)
+                    .strength(1.5F, 4.0F)
+                    .sound(SoundType.WOOD)));
+
+    public static final RegistrySupplier<Block> SHOJI_LANTERN_WALL = BLOCKS.register("shoji_lantern_wall",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5F, 4.0F)
+                    .lightLevel(state -> 10)
+                    .sound(SoundType.WOOD)));
+
+    public static final RegistrySupplier<Block> CASTLE_DARK_PILLAR = BLOCKS.register("castle_dark_pillar",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(3.0F, 12.0F)
+                    .sound(SoundType.WOOD)));
+
+    public static final RegistrySupplier<Block> CASTLE_GOLD_TRIM = BLOCKS.register("castle_gold_trim",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(3.5F, 15.0F)
+                    .sound(SoundType.METAL)));
+
+    public static final RegistrySupplier<Block> CASTLE_ROOF_TILE = BLOCKS.register("castle_roof_tile",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(3.0F, 12.0F)
+                    .sound(SoundType.DEEPSLATE)));
+
     public static void register() {
         BLOCKS.register();
     }

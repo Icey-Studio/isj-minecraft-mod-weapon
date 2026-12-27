@@ -484,5 +484,12 @@
   "item.weapons.takamura_spawn_egg": "Trứng Triệu Hồi Takamura",
   "item.weapons.idle_transfiguration_core": "Hạt Nhân Vô Vi (Vô Vi Chuyển Biến)",
   "item.weapons.mahito_spawn_egg": "Trứng Triệu Hồi Mahito",
-  "item.weapons.blood_god_elixir": "Huyết Thần Đan (Blood God Elixir)"
+  "item.weapons.blood_god_elixir": "Huyết Thần Đan (Blood God Elixir)",
+  "item.weapons.nakime_biwa": "Cây Đàn Biwa của Nakime",
+  "block.weapons.tatami_mat": "Chiếu Tatami Vô Hạn Thành",
+  "block.weapons.shoji_wall": "Vách Cửa Trượt Shoji",
+  "block.weapons.shoji_lantern_wall": "Vách Shoji Phát Sáng Hổ Phách",
+  "block.weapons.castle_dark_pillar": "Cột Gỗ Sơn Mài Vô Hạn Thành",
+  "block.weapons.castle_gold_trim": "Chân Cột Viền Vàng Vô Hạn Thành",
+  "block.weapons.castle_roof_tile": "Ngói Mái Nhật Vô Hạn Thành"
 }

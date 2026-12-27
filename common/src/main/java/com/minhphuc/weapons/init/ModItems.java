@@ -552,6 +552,25 @@ public class ModItems {
             () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.MAHITO, 0x9EB8CA, 0x222438, new Item.Properties()));
 
     // ==========================================
+    // MODULE: CÂY ĐÀN BIWA CỦA NAKIME & VÔ HẠN THÀNH
+    // ==========================================
+    public static final RegistrySupplier<Item> NAKIME_BIWA = ITEMS.register("nakime_biwa",
+            () -> new com.minhphuc.weapons.content.kny.NakimeBiwaItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
+
+    public static final RegistrySupplier<Item> TATAMI_MAT_ITEM = ITEMS.register("tatami_mat",
+            () -> new net.minecraft.world.item.BlockItem(com.minhphuc.weapons.init.ModBlocks.TATAMI_MAT.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> SHOJI_WALL_ITEM = ITEMS.register("shoji_wall",
+            () -> new net.minecraft.world.item.BlockItem(com.minhphuc.weapons.init.ModBlocks.SHOJI_WALL.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> SHOJI_LANTERN_WALL_ITEM = ITEMS.register("shoji_lantern_wall",
+            () -> new net.minecraft.world.item.BlockItem(com.minhphuc.weapons.init.ModBlocks.SHOJI_LANTERN_WALL.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> CASTLE_DARK_PILLAR_ITEM = ITEMS.register("castle_dark_pillar",
+            () -> new net.minecraft.world.item.BlockItem(com.minhphuc.weapons.init.ModBlocks.CASTLE_DARK_PILLAR.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> CASTLE_GOLD_TRIM_ITEM = ITEMS.register("castle_gold_trim",
+            () -> new net.minecraft.world.item.BlockItem(com.minhphuc.weapons.init.ModBlocks.CASTLE_GOLD_TRIM.get(), new Item.Properties()));
+    public static final RegistrySupplier<Item> CASTLE_ROOF_TILE_ITEM = ITEMS.register("castle_roof_tile",
+            () -> new net.minecraft.world.item.BlockItem(com.minhphuc.weapons.init.ModBlocks.CASTLE_ROOF_TILE.get(), new Item.Properties()));
+
+    // ==========================================
     // MODULE: THE SHOOTING STAR (THE STELLAR REMOTE)
     // ==========================================
     public static final RegistrySupplier<Item> STELLAR_REMOTE = ITEMS.register("stellar_remote",
@@ -806,6 +825,13 @@ public class ModItems {
                         output.accept(TAKAMURA_SPAWN_EGG.get());
                         output.accept(IDLE_TRANSFIGURATION_CORE.get());
                         output.accept(MAHITO_SPAWN_EGG.get());
+                        output.accept(NAKIME_BIWA.get());
+                        output.accept(TATAMI_MAT_ITEM.get());
+                        output.accept(SHOJI_WALL_ITEM.get());
+                        output.accept(SHOJI_LANTERN_WALL_ITEM.get());
+                        output.accept(CASTLE_DARK_PILLAR_ITEM.get());
+                        output.accept(CASTLE_GOLD_TRIM_ITEM.get());
+                        output.accept(CASTLE_ROOF_TILE_ITEM.get());
 
                         // Hệ Sinh Thái Dragon Ball Super
                         output.accept(DRAGON_RADAR.get());

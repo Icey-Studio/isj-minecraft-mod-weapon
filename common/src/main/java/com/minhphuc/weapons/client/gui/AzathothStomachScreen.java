@@ -129,11 +129,17 @@ public class AzathothStomachScreen extends Screen {
                     ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_RECALL_OR_REVIVE_VELDORA, 0));
                 }).bounds(bx, top + 168, bw, 18).build());
 
-        addRenderableWidget(Button.builder(Component.literal("§e⚒ Tái Tạo Hang Động Veldora"),
+        addRenderableWidget(Button.builder(Component.literal("§e⚒ Hang Veldora"),
                 b -> {
                     onClose();
                     ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_REBUILD_VELDORA_CAVE, 0));
-                }).bounds(bx, top + 188, bw, 18).build());
+                }).bounds(bx, top + 188, 91, 18).build());
+
+        addRenderableWidget(Button.builder(Component.literal("§6🏯 Hồi Vô Hạn Thành"),
+                b -> {
+                    onClose();
+                    ModMessages.sendToServer(new ServerboundAzathothActionPacket(ServerboundAzathothActionPacket.ACTION_REBUILD_INFINITY_CASTLE, 0));
+                }).bounds(bx + 95, top + 188, 91, 18).build());
 
         addRenderableWidget(Button.builder(Component.literal("§5§l🌀 Cực Phiên: Uzumaki"),
                 b -> {

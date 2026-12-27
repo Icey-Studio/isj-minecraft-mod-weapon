@@ -143,6 +143,7 @@ public class TensuraEvents {
             tickAutonomousSpiritAndTempest(level);
             MobMeleeSkillSystem.tickWorldMobs(level);
             com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.tickBioAllies(level);
+            com.minhphuc.weapons.content.kny.InfinityCastleManager.tickDimension(level);
             com.minhphuc.weapons.content.tensura.GreedAbility.tickPuppets(level);
         });
     }

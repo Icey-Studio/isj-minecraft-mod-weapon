@@ -362,6 +362,7 @@ public final class ClientCinematicSkillRenderer {
                 case SkillVisualConfig.SKILL_UZUMAKI -> renderUzumaki(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_TAKAMURA_SLASH -> renderTakamuraSlash(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_MAHITO_DOMAIN -> renderMahitoDomain(mesh, mat, skill, age);
+                case SkillVisualConfig.SKILL_NAKIME_SHOJI -> renderNakimeShoji(mesh, mat, skill, age);
             }
 
             var built = mesh.build();
@@ -3103,5 +3104,76 @@ public final class ClientCinematicSkillRenderer {
                 stroke(v, m, palm, tip, 0.16f, alpha * 0.88f, 0xFFE2E8F0);
             }
         }
+    }
+
+    /**
+     * ĐÀN BIWA NAKIME & VÔ HẠN THÀNH: Cửa trượt Shoji 3D xoay tròn / Ép Tường / Sụp Đổ Thành
+     */
+    private static void renderNakimeShoji(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = (float) Math.sin(t * Math.PI);
+        if (alpha <= 0.02f) return;
+
+        float power = skill.powerMultiplier();
+        if (power < 0.0f) {
+            // Cửa Shoji bay lơ lửng xoay tròn trong Vô Hạn Thành
+            int doors = 8;
+            for (int i = 0; i < doors; i++) {
+                double ang = i * (Math.PI * 2.0 / doors) + age * 0.02;
+                double dist = 10.0 + (i % 3) * 5.0;
+                double dy = Math.sin(age * 0.04 + i * 1.3) * 3.5;
+                Vec3 c = new Vec3(Math.cos(ang) * dist, dy, Math.sin(ang) * dist);
+                drawShojiDoor3D(v, m, c, (float) (ang + age * 0.03), 1.8f, 3.0f, alpha * 0.72f);
+            }
+            return;
+        }
+
+        // Vòng sóng âm Biwa dưới chân/tâm
+        ring(v, m, 0.15f, (1.5f + t * 5.5f) * power, 0.25f, 0xFFF59E0B, alpha * 0.85f);
+        ring(v, m, 0.22f, (1.0f + t * 3.8f) * power, 0.18f, 0xFFFEF3C7, alpha * 0.8f);
+
+        if (power >= 2.0f) {
+            // Tuyệt Kỹ Vô Hạn Sụp Đổ: Cột gỗ & Cửa Shoji khổng lồ giáng xuống
+            float dropY = (1.0f - Math.min(1.0f, t * 2.2f)) * 18.0f;
+            for (int i = 0; i < 6; i++) {
+                double a = i * (Math.PI / 3.0) + 0.3;
+                Vec3 p = new Vec3(Math.cos(a) * 6.5, dropY, Math.sin(a) * 6.5);
+                stroke(v, m, p, p.add(0, 10.0, 0), 0.75f, alpha * 0.9f, 0xFF78350F);
+                drawShojiDoor3D(v, m, p.add(0, 4.0, 0), (float) a, 2.4f, 4.2f, alpha * 0.85f);
+            }
+        } else {
+            // 2-4 Cửa Shoji 3D khép/xoay quanh mục tiêu
+            int count = 4;
+            float spread = Math.max(0.8f, (1.0f - t) * 4.5f) * power;
+            for (int i = 0; i < count; i++) {
+                double a = i * (Math.PI * 0.5) + age * 0.08;
+                Vec3 dc = new Vec3(Math.cos(a) * spread, 1.5, Math.sin(a) * spread);
+                drawShojiDoor3D(v, m, dc, (float) a, 1.5f, 2.8f, alpha * 0.88f);
+            }
+        }
+    }
+
+    private static void drawShojiDoor3D(VertexConsumer v, Matrix4f m, Vec3 center, float yaw, float halfW, float halfH, float alpha) {
+        Vec3 right = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+        Vec3 up = new Vec3(0, 1, 0);
+        // Khung gỗ tối & giấy hổ phách ấm
+        stroke(v, m, center.subtract(right.scale(halfW)).subtract(up.scale(halfH)),
+                center.add(right.scale(halfW)).subtract(up.scale(halfH)), 0.14f, alpha, 0xFF451A03);
+        stroke(v, m, center.subtract(right.scale(halfW)).add(up.scale(halfH)),
+                center.add(right.scale(halfW)).add(up.scale(halfH)), 0.14f, alpha, 0xFF451A03);
+        stroke(v, m, center.subtract(right.scale(halfW)).subtract(up.scale(halfH)),
+                center.subtract(right.scale(halfW)).add(up.scale(halfH)), 0.14f, alpha, 0xFF451A03);
+        stroke(v, m, center.add(right.scale(halfW)).subtract(up.scale(halfH)),
+                center.add(right.scale(halfW)).add(up.scale(halfH)), 0.14f, alpha, 0xFF451A03);
+        // Lõi giấy Shoji phát sáng hổ phách
+        int op = Math.clamp(Math.round(alpha * 145.0f), 0, 255);
+        Vec3 bl = center.subtract(right.scale(halfW)).subtract(up.scale(halfH));
+        Vec3 br = center.add(right.scale(halfW)).subtract(up.scale(halfH));
+        Vec3 tr = center.add(right.scale(halfW)).add(up.scale(halfH));
+        Vec3 tl = center.subtract(right.scale(halfW)).add(up.scale(halfH));
+        energyVertex(v, m, bl, 0xFFFDE68A, op, 0.0f, 0.0f);
+        energyVertex(v, m, br, 0xFFFDE68A, op, 1.0f, 0.0f);
+        energyVertex(v, m, tr, 0xFFF59E0B, op, 1.0f, 1.0f);
+        energyVertex(v, m, tl, 0xFFF59E0B, op, 0.0f, 1.0f);
     }
 }
