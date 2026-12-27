@@ -187,15 +187,37 @@ public class MahitoEntity extends Monster {
         // Lãnh Địa Tự Bế Viên Đốn Khỏa đang duy trì
         if (this.domainTicks > 0 && this.domainCenter != null) {
             this.domainTicks--;
-            if (this.domainTicks % 15 == 0) {
-                AABB domBox = new AABB(this.domainCenter, this.domainCenter).inflate(16.0D);
-                for (LivingEntity le : sl.getEntitiesOfClass(LivingEntity.class, domBox,
-                        e -> e != this && e.isAlive() && !e.getTags().contains("MahitoTransfigured"))) {
-                    if (le.position().distanceToSqr(this.domainCenter) <= 16.0D * 16.0D) {
-                        le.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2));
-                        le.hurt(sl.damageSources().indirectMagic(this, this), isPhase2() ? 18.0F : 12.0F);
-                        sl.sendParticles(SOUL_CYAN_DUST, le.getX(), le.getEyeY(), le.getZ(), 5, 0.3, 0.3, 0.3, 0.02);
+            // Hiệu ứng sương tím & lửa linh hồn bên trong lãnh địa mỗi 2 ticks
+            if (this.domainTicks % 2 == 0) {
+                for (int p = 0; p < 5; p++) {
+                    double ang = this.random.nextDouble() * Math.PI * 2.0D;
+                    double rad = 2.0D + this.random.nextDouble() * 13.0D;
+                    double px = this.domainCenter.x + Math.cos(ang) * rad;
+                    double pz = this.domainCenter.z + Math.sin(ang) * rad;
+                    double py = this.domainCenter.y + 0.3D + this.random.nextDouble() * 4.5D;
+                    sl.sendParticles(CURSE_PURPLE_DUST, px, py, pz, 1, 0.25D, 0.35D, 0.25D, 0.02D);
+                    if (p == 0) {
+                        sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, px, this.domainCenter.y + 0.2D, pz, 1, 0.15D, 0.4D, 0.15D, 0.02D);
                     }
+                }
+            }
+            // Khóa vùng & xung Vô Vi Chuyển Biến lên mọi kẻ địch bị nhốt bên trong
+            AABB domBox = new AABB(this.domainCenter, this.domainCenter).inflate(16.5D);
+            for (LivingEntity le : sl.getEntitiesOfClass(LivingEntity.class, domBox,
+                    e -> e != this && e.isAlive() && !e.getTags().contains("MahitoTransfigured"))) {
+                double distSq = le.position().distanceToSqr(this.domainCenter);
+                if (distSq > 14.5D * 14.5D && distSq <= 16.5D * 16.5D) {
+                    Vec3 pullIn = this.domainCenter.subtract(le.position()).normalize().scale(0.38D);
+                    le.push(pullIn.x, 0.05D, pullIn.z);
+                }
+                if (this.domainTicks % 12 == 0 && distSq <= 16.0D * 16.0D) {
+                    le.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 3));
+                    le.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 1));
+                    le.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 30, 0));
+                    le.hurt(sl.damageSources().indirectMagic(this, this), isPhase2() ? 20.0F : 13.0F);
+                    sl.sendParticles(SOUL_CYAN_DUST, le.getX(), le.getEyeY(), le.getZ(), 8, 0.35, 0.35, 0.35, 0.03);
+                    sl.sendParticles(CURSE_PURPLE_DUST, le.getX(), le.getY() + 0.8D, le.getZ(), 6, 0.4, 0.5, 0.4, 0.02);
+                    sl.playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.HOSTILE, 0.7F, 0.75F);
                 }
             }
         }

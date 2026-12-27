@@ -104,8 +104,9 @@ public final class BlackLightningTempestAbility {
                         double r = level.random.nextDouble() * tempest.radius * 0.9D;
                         double cx = tempest.center.x + Math.cos(a) * r;
                         double cz = tempest.center.z + Math.sin(a) * r;
-                        level.sendParticles(BLACK_SPARK_DUST, cx, tempest.center.y + 18.0D, cz, 2, 1.0D, 0.5D, 1.0D, 0.02D);
-                        level.sendParticles(VIOLET_SPARK_DUST, cx, tempest.center.y + 17.5D, cz, 1, 1.0D, 0.5D, 1.0D, 0.02D);
+                        level.sendParticles(BLACK_SPARK_DUST, cx, tempest.center.y + 22.0D, cz, 3, 1.4D, 0.7D, 1.4D, 0.02D);
+                        level.sendParticles(VIOLET_SPARK_DUST, cx, tempest.center.y + 21.0D, cz, 2, 1.4D, 0.6D, 1.4D, 0.02D);
+                        level.sendParticles(ParticleTypes.SQUID_INK, cx, tempest.center.y + 23.0D, cz, 2, 1.5D, 0.5D, 1.5D, 0.01D);
                     }
                 }
 
@@ -137,6 +138,8 @@ public final class BlackLightningTempestAbility {
                     ));
 
                     level.playSound(null, strikePos.x, strikePos.y, strikePos.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 1.6F, 0.75F);
+                    level.sendParticles(ParticleTypes.FLASH, strikePos.x, strikePos.y + 1.2D, strikePos.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    level.sendParticles(ParticleTypes.SQUID_INK, strikePos.x, strikePos.y + 1.0D, strikePos.z, 12, 0.8D, 1.8D, 0.8D, 0.08D);
                     level.sendParticles(BLACK_SPARK_DUST, strikePos.x, strikePos.y + 0.8D, strikePos.z, 18, 1.2D, 1.5D, 1.2D, 0.1D);
                     level.sendParticles(ParticleTypes.ELECTRIC_SPARK, strikePos.x, strikePos.y + 1.0D, strikePos.z, 14, 1.0D, 1.0D, 1.0D, 0.15D);
 

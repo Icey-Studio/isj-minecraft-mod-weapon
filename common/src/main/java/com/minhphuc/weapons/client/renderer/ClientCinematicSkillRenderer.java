@@ -374,6 +374,22 @@ public final class ClientCinematicSkillRenderer {
             if (built != null) {
                 BufferUploader.drawWithShader(built);
             }
+
+            // Pass 2: Non-additive (GL_ONE_MINUS_SRC_ALPHA) cho lõi đen tuyền của Hắc Lôi Giông & vòm/bàn tay đặc của Lãnh Địa Mahito
+            if (skill.skillId() == SkillVisualConfig.SKILL_BLACK_LIGHTNING
+                    || skill.skillId() == SkillVisualConfig.SKILL_MAHITO_DOMAIN) {
+                RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                var solidMesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+                if (skill.skillId() == SkillVisualConfig.SKILL_BLACK_LIGHTNING) {
+                    renderBlackLightningSolid(solidMesh, mat, skill, age);
+                } else {
+                    renderMahitoDomainSolid(solidMesh, mat, skill, age);
+                }
+                var solidBuilt = solidMesh.build();
+                if (solidBuilt != null) {
+                    BufferUploader.drawWithShader(solidBuilt);
+                }
+            }
         } finally {
             matrices.popPose();
             RenderSystem.defaultBlendFunc();
@@ -2874,50 +2890,25 @@ public final class ClientCinematicSkillRenderer {
         right = right.normalize();
         Vec3 up = right.cross(dir).normalize();
 
-        // 1) Tia dẫn hỏa trắng-xanh nhạt bắn vào tâm nổ (0..0.35)
-        if (t < 0.35f) {
-            float beamAlpha = alpha * (1.0f - t / 0.35f);
+        // 1) Tia dẫn hỏa trắng-xanh nhạt bắn vào tâm nổ (0..0.28)
+        if (t < 0.28f) {
+            float beamAlpha = alpha * (1.0f - t / 0.28f);
             Vec3 origin = dir.scale(-12.0 * scale);
-            stroke(v, m, origin, Vec3.ZERO, 0.42f * scale, beamAlpha, 0xFFFFFFFF);
-            stroke(v, m, origin, Vec3.ZERO, 0.72f * scale, beamAlpha * 0.65f, 0xFFB2EBF2);
-            billboardDisc(v, m, Vec3.ZERO, (1.4f + t * 2.5f) * scale, 0xFFFFFFFF, beamAlpha);
+            stroke(v, m, origin, Vec3.ZERO, 0.34f * scale, beamAlpha, 0xFFFFFFFF);
+            stroke(v, m, origin, Vec3.ZERO, 0.58f * scale, beamAlpha * 0.55f, 0xFFCFFAFE);
+            billboardDisc(v, m, Vec3.ZERO, (1.1f + t * 2.0f) * scale, 0xFFFFFFFF, beamAlpha);
         }
 
-        // 2) Vòng ma trận Lửa Trắng xoay dưới điểm nổ
-        float circleR = (1.8f + Math.min(1.0f, t * 2.2f) * (maxRadius - 1.8f));
-        ring(v, m, 0.12f, circleR, 0.34f * scale, 0xFFFFFFFF, alpha * 0.92f);
-        ring(v, m, 0.18f, circleR * 0.72f, 0.22f * scale, 0xFFA5F3FC, alpha * 0.85f);
+        // 2) Sóng xung kích Lửa Trắng mượt trên mặt đất (không vẽ vòng gai rối mắt)
+        float circleR = 1.6f + (float) Math.sqrt(t) * (maxRadius - 1.6f);
+        ring(v, m, 0.12f, circleR, 0.28f * scale, 0xFFFFFFFF, alpha * 0.72f);
+        ring(v, m, 0.18f, circleR * 0.68f, 0.18f * scale, 0xFFCFFAFE, alpha * 0.55f);
 
-        // Các tia rune hướng tâm xoay tròn
-        for (int i = 0; i < 8; i++) {
-            double a = i * (Math.PI / 4.0) + age * 0.14;
-            Vec3 inner = new Vec3(Math.cos(a) * circleR * 0.35, 0.15, Math.sin(a) * circleR * 0.35);
-            Vec3 outer = new Vec3(Math.cos(a) * circleR, 0.15, Math.sin(a) * circleR);
-            stroke(v, m, inner, outer, 0.14f * scale, alpha * 0.78f, (i % 2 == 0) ? 0xFFFFFFFF : 0xFFE0F7FA);
+        // 3) Chớp sáng lõi mềm lúc mới kích hoạt
+        if (t < 0.45f) {
+            float flashA = alpha * (1.0f - t / 0.45f);
+            billboardDisc(v, m, new Vec3(0, 0.85f * scale, 0), (1.4f + t * 1.8f) * scale, 0xFFFFFFFF, flashA * 0.75f);
         }
-
-        // 3) Xoáy trụ Lửa Trắng bốc lên cao (6 dải xoắn ốc)
-        float vortexH = (6.5f + t * 4.5f) * scale;
-        for (int strand = 0; strand < 6; strand++) {
-            double baseAng = strand * (Math.PI / 3.0) + age * 0.28;
-            int steps = 10;
-            for (int s = 0; s < steps; s++) {
-                float p0 = s / (float) steps;
-                float p1 = (s + 1) / (float) steps;
-                double a0 = baseAng + p0 * Math.PI * 2.4;
-                double a1 = baseAng + p1 * Math.PI * 2.4;
-                float r0 = (0.7f + (1.0f - p0 * 0.55f) * circleR * 0.55f);
-                float r1 = (0.7f + (1.0f - p1 * 0.55f) * circleR * 0.55f);
-                Vec3 pt0 = new Vec3(Math.cos(a0) * r0, p0 * vortexH, Math.sin(a0) * r0);
-                Vec3 pt1 = new Vec3(Math.cos(a1) * r1, p1 * vortexH, Math.sin(a1) * r1);
-                int col = (strand % 2 == 0) ? 0xFFFFFFFF : 0xFFBAE6FD;
-                stroke(v, m, pt0, pt1, 0.24f * scale * (1.0f - p0 * 0.4f), alpha * 0.88f, col);
-            }
-        }
-
-        // 4) Quả cầu lõi Lửa Trắng ở tâm
-        billboardDisc(v, m, new Vec3(0, 1.0f * scale, 0), (1.3f + (float) Math.sin(t * Math.PI) * 1.1f) * scale, 0xFFFFFFFF, alpha * 0.85f);
-        ringAt(v, m, new Vec3(0, 1.0f * scale, 0), dir, right, up, (1.5f + t * 2.5f) * scale, 0.18f * scale, 0xFFE0F7FA, alpha * 0.75f);
     }
 
     /**
@@ -3088,26 +3079,95 @@ public final class ClientCinematicSkillRenderer {
         float alpha = Math.min(1.0f, t * 5.0f) * Math.min(1.0f, (1.0f - t) * 5.0f);
         if (alpha <= 0.02f) return;
 
-        float radius = 15.5f * Math.min(1.0f, t * 4.0f);
-        // Vòng kết giới nền + vòm tối tím-xanh linh hồn
-        ring(v, m, 0.15f, radius, 0.45f, 0xFF6B21A8, alpha * 0.85f);
-        ring(v, m, 4.0f, radius * 0.92f, 0.28f, 0xFF22D3EE, alpha * 0.65f);
-        ring(v, m, 8.5f, radius * 0.72f, 0.24f, 0xFF9333EA, alpha * 0.60f);
-        ring(v, m, 12.5f, radius * 0.42f, 0.20f, 0xFF22D3EE, alpha * 0.55f);
+        float radius = 15.8f * Math.min(1.0f, t * 4.5f);
+        // Đường viền kết giới linh hồn phát sáng tím-xanh nhẹ ở đáy & đỉnh vòm
+        ring(v, m, 0.12f, radius, 0.35f, 0xFF9333EA, alpha * 0.75f);
+        ring(v, m, 0.20f, radius * 0.65f, 0.18f, 0xFF22D3EE, alpha * 0.42f);
+        ring(v, m, 11.5f, radius * 0.48f, 0.20f, 0xFF7E22CE, alpha * 0.45f);
+    }
 
-        // 16 Bàn tay 3D khổng lồ mọc quanh vòm vươn vào trung tâm
-        for (int h = 0; h < 16; h++) {
-            double ang = h * (Math.PI * 2.0 / 16.0) + age * 0.015;
-            float baseR = radius * 0.88f;
-            Vec3 wrist = new Vec3(Math.cos(ang) * baseR, 0.5 + (h % 3) * 1.4, Math.sin(ang) * baseR);
-            Vec3 palm = new Vec3(Math.cos(ang) * (baseR * 0.58), 3.4 + Math.sin(age * 0.08 + h) * 0.6, Math.sin(ang) * (baseR * 0.58));
-            stroke(v, m, wrist, palm, 0.48f, alpha * 0.82f, (h % 2 == 0) ? 0xFFCBD5E1 : 0xFF7E22CE);
-            // 4 ngón tay vươn dài từ lòng bàn tay
-            for (int f = -2; f <= 1; f++) {
-                double fang = ang + f * 0.16;
-                Vec3 tip = palm.add(-Math.cos(fang) * 2.2, 1.8 + (f % 2) * 0.4, -Math.sin(fang) * 2.2);
-                stroke(v, m, palm, tip, 0.16f, alpha * 0.88f, 0xFFE2E8F0);
+    /**
+     * LÃNH ĐỊA MAHITO (PASS 2 - NON-ADDITIVE): Vòm kết giới đen-tím kín + Bàn tay 3D 5 ngón khớp gập chi tiết
+     */
+    private static void renderMahitoDomainSolid(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = Math.min(1.0f, t * 5.0f) * Math.min(1.0f, (1.0f - t) * 5.0f);
+        if (alpha <= 0.02f) return;
+
+        float radius = 15.8f * Math.min(1.0f, t * 4.5f);
+
+        // 1) Vòm kết giới đen-tím kín (14 múi ngang x 5 tầng cao)
+        int azSegs = 14;
+        int elSegs = 5;
+        int domeOp = Math.clamp(Math.round(alpha * 195.0f), 0, 255);
+        for (int e = 0; e < elSegs; e++) {
+            double phi0 = (e / (double) elSegs) * (Math.PI * 0.5);
+            double phi1 = ((e + 1) / (double) elSegs) * (Math.PI * 0.5);
+            float y0 = (float) (Math.sin(phi0) * radius * 0.85f);
+            float y1 = (float) (Math.sin(phi1) * radius * 0.85f);
+            float r0 = (float) (Math.cos(phi0) * radius);
+            float r1 = (float) (Math.cos(phi1) * radius);
+            int col = (e % 2 == 0) ? 0xFF0D0418 : 0xFF17082B;
+
+            for (int a = 0; a < azSegs; a++) {
+                double th0 = a * (Math.PI * 2.0 / azSegs);
+                double th1 = (a + 1) * (Math.PI * 2.0 / azSegs);
+                Vec3 p00 = new Vec3(Math.cos(th0) * r0, y0, Math.sin(th0) * r0);
+                Vec3 p10 = new Vec3(Math.cos(th1) * r0, y0, Math.sin(th1) * r0);
+                Vec3 p11 = new Vec3(Math.cos(th1) * r1, y1, Math.sin(th1) * r1);
+                Vec3 p01 = new Vec3(Math.cos(th0) * r1, y1, Math.sin(th0) * r1);
+                energyVertex(v, m, p00, col, domeOp, 0.875f, 0.5f);
+                energyVertex(v, m, p10, col, domeOp, 0.875f, 0.5f);
+                energyVertex(v, m, p11, 0xFF1E0B36, domeOp, 0.875f, 0.5f);
+                energyVertex(v, m, p01, 0xFF1E0B36, domeOp, 0.875f, 0.5f);
             }
+        }
+
+        // 2) 12 Bàn tay 3D chi tiết mọc quanh chu vi vòm vươn vào tâm
+        for (int h = 0; h < 12; h++) {
+            double ang = h * (Math.PI * 2.0 / 12.0) + age * 0.012;
+            float baseR = radius * 0.86f;
+            float sway = (float) Math.sin(age * 0.07 + h * 1.1) * 0.45f;
+            Vec3 wrist = new Vec3(Math.cos(ang) * baseR, 0.4 + (h % 3) * 1.2, Math.sin(ang) * baseR);
+            Vec3 palm = new Vec3(Math.cos(ang) * (baseR * 0.66), 3.4 + sway, Math.sin(ang) * (baseR * 0.66));
+            drawDetailedHand3D(v, m, wrist, palm, (float) ang, 1.0f, alpha * 0.94f);
+        }
+
+        // 3) 10 Bàn tay nhợt nhạt mọc từ mặt sàn bên trong vươn lên
+        for (int ih = 0; ih < 10; ih++) {
+            double ang = ih * (Math.PI * 2.0 / 10.0) + 0.4 - age * 0.015;
+            double r = 3.2 + (ih % 3) * 2.4;
+            Vec3 wrist = new Vec3(Math.cos(ang) * r, 0.0, Math.sin(ang) * r);
+            Vec3 palm = wrist.add(-Math.cos(ang) * 0.6, 1.9 + Math.sin(age * 0.09 + ih) * 0.35, -Math.sin(ang) * 0.6);
+            drawDetailedHand3D(v, m, wrist, palm, (float) ang, 0.55f, alpha * 0.90f);
+        }
+    }
+
+    private static void drawDetailedHand3D(VertexConsumer v, Matrix4f m, Vec3 wrist, Vec3 palm, float ang, float scale, float alpha) {
+        Vec3 tan = new Vec3(-Math.sin(ang), 0, Math.cos(ang));
+        Vec3 inDir = new Vec3(-Math.cos(ang), 0.25, -Math.sin(ang)).normalize();
+        // Cẳng tay & lòng bàn tay (tông da nhợt + viền khâu tím tối)
+        stroke(v, m, wrist, palm, 0.30f * scale, alpha, 0xFF3B2440);
+        stroke(v, m, wrist, palm, 0.23f * scale, alpha, 0xFFD6C7C7);
+        Vec3 palmL = palm.subtract(tan.scale(0.38 * scale));
+        Vec3 palmR = palm.add(tan.scale(0.38 * scale));
+        stroke(v, m, palmL, palmR, 0.22f * scale, alpha, 0xFFE2D4D4);
+
+        // 5 Ngón tay có khớp gập 2 đốt tự nhiên
+        for (int f = -2; f <= 2; f++) {
+            double spread = f * 0.24;
+            Vec3 knuckle = palm.add(tan.scale(f * 0.17 * scale)).add(0, (f == -2 ? -0.18 : 0.12) * scale, 0);
+            Vec3 fingerDir = inDir.add(tan.scale(spread)).add(0, 0.42, 0).normalize();
+            float len1 = (f == -2 ? 0.65f : 0.95f) * scale;
+            float len2 = (f == -2 ? 0.50f : 0.80f) * scale;
+            Vec3 mid = knuckle.add(fingerDir.scale(len1));
+            Vec3 curlDir = inDir.add(tan.scale(spread * 0.5)).add(0, -0.35, 0).normalize();
+            Vec3 tip = mid.add(curlDir.scale(len2));
+
+            stroke(v, m, knuckle, mid, 0.095f * scale, alpha, 0xFF4A344D);
+            stroke(v, m, knuckle, mid, 0.072f * scale, alpha, 0xFFE8DADA);
+            stroke(v, m, mid, tip, 0.075f * scale, alpha, 0xFF4A344D);
+            stroke(v, m, mid, tip, 0.055f * scale, alpha, 0xFFF1E6E6);
         }
     }
 
@@ -3183,7 +3243,7 @@ public final class ClientCinematicSkillRenderer {
     }
 
     /**
-     * HẮC LÔI GIÔNG: Cột sét đen lõi mực tím thẫm giáng từ tầng mây xuống kèm tia nhánh & sóng xung kích mặt đất
+     * HẮC LÔI GIÔNG (PASS 1 - ADDITIVE): Hào quang tím điện & sóng xung kích mặt đất
      */
     private static void renderBlackLightning(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
         float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
@@ -3193,29 +3253,56 @@ public final class ClientCinematicSkillRenderer {
         float power = Math.max(0.6f, skill.powerMultiplier());
         int seed = Float.floatToRawIntBits((float) skill.center().x) * 31 + Float.floatToRawIntBits((float) skill.center().z);
 
-        // Sóng xung kích mặt đất (vòng tím + trắng-tím)
-        ring(v, m, 0.15f, (0.8f + t * 3.8f) * power, 0.25f, 0xFF9333EA, alpha * 0.9f);
-        ring(v, m, 0.25f, (0.4f + t * 2.4f) * power, 0.15f, 0xFFE0E7FF, alpha * 0.75f);
+        // Sóng xung kích mặt đất (tím điện mảnh)
+        ring(v, m, 0.15f, (0.6f + t * 3.4f) * power, 0.18f, 0xFF9333EA, alpha * 0.82f);
+        ring(v, m, 0.22f, (0.3f + t * 2.0f) * power, 0.10f, 0xFFC084FC, alpha * 0.55f);
 
-        // Cột sét chính giáng từ y=22 xuống y=0 với các khúc gãy ziczac
-        int segs = 9;
-        Vec3 prev = new Vec3(0, 22.0, 0);
+        // Viền điện tím mảnh quanh tia sét chính
+        int segs = 22;
+        Vec3 prev = new Vec3(0, 24.0, 0);
         for (int i = 1; i <= segs; i++) {
-            float fy = 22.0f * (1.0f - i / (float) segs);
-            double jitterX = (i == segs) ? 0.0 : Math.sin(seed * 0.13 + i * 2.7 + age * 0.45) * 1.15;
-            double jitterZ = (i == segs) ? 0.0 : Math.cos(seed * 0.17 + i * 3.1 - age * 0.38) * 1.15;
-            Vec3 next = new Vec3(jitterX, fy, jitterZ);
+            float fy = 24.0f * (1.0f - i / (float) segs);
+            double jx = (i == segs) ? 0.0 : Math.sin(seed * 0.19 + i * 3.7 + age * 0.65) * 0.85 + Math.cos(i * 7.3 + seed) * 0.35;
+            double jz = (i == segs) ? 0.0 : Math.cos(seed * 0.23 + i * 4.1 - age * 0.55) * 0.85 + Math.sin(i * 6.9 - seed) * 0.35;
+            Vec3 next = new Vec3(jx, fy, jz);
+            stroke(v, m, prev, next, 0.30f * power, alpha * 0.48f, 0xFF7E22CE);
+            prev = next;
+        }
+    }
 
-            // Hào quang tím & lõi đen tuyền
-            stroke(v, m, prev, next, 0.55f * power, alpha * 0.55f, 0xFF9333EA);
-            stroke(v, m, prev, next, 0.32f * power, alpha * 0.85f, 0xFFE0E7FF);
-            stroke(v, m, prev, next, 0.18f * power, alpha * 0.98f, 0xFF0A0614);
+    /**
+     * HẮC LÔI GIÔNG (PASS 2 - NON-ADDITIVE): Lõi sét đen tuyền thật sự (#05020A) + 22 khúc gãy + tia nhánh & mây giông
+     */
+    private static void renderBlackLightningSolid(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = (float) Math.sin(t * Math.PI);
+        if (alpha <= 0.02f) return;
 
-            // Tia nhánh phụ
-            if (i >= 2 && i <= segs - 2 && (i + Math.abs(seed)) % 2 == 0) {
-                Vec3 branchEnd = next.add(jitterX * 2.1, -2.4, jitterZ * 2.1);
-                stroke(v, m, next, branchEnd, 0.18f * power, alpha * 0.7f, 0xFF7E22CE);
-                stroke(v, m, next, branchEnd, 0.08f * power, alpha * 0.95f, 0xFF0A0614);
+        float power = Math.max(0.6f, skill.powerMultiplier());
+        int seed = Float.floatToRawIntBits((float) skill.center().x) * 31 + Float.floatToRawIntBits((float) skill.center().z);
+
+        // Vòng mây giông đen tím trên cao
+        ring(v, m, 23.5f, 3.2f * power, 1.4f, 0xFF120820, alpha * 0.78f);
+
+        int segs = 22;
+        Vec3 prev = new Vec3(0, 24.0, 0);
+        for (int i = 1; i <= segs; i++) {
+            float fy = 24.0f * (1.0f - i / (float) segs);
+            double jx = (i == segs) ? 0.0 : Math.sin(seed * 0.19 + i * 3.7 + age * 0.65) * 0.85 + Math.cos(i * 7.3 + seed) * 0.35;
+            double jz = (i == segs) ? 0.0 : Math.cos(seed * 0.23 + i * 4.1 - age * 0.55) * 0.85 + Math.sin(i * 6.9 - seed) * 0.35;
+            Vec3 next = new Vec3(jx, fy, jz);
+
+            // Lõi đen tuyền thật sự & viền tím đậm
+            stroke(v, m, prev, next, 0.19f * power, alpha * 0.90f, 0xFF3B0764);
+            stroke(v, m, prev, next, 0.11f * power, alpha * 0.98f, 0xFF05020A);
+
+            // Tia nhánh phụ ziczac 2 khúc
+            if (i >= 3 && i <= segs - 3 && (i + Math.abs(seed)) % 3 == 0) {
+                Vec3 mid = next.add(jx * 1.4, -1.6, jz * 1.4);
+                Vec3 end = mid.add(jx * 1.2 + Math.cos(i * 2.1) * 0.7, -1.8, jz * 1.2 + Math.sin(i * 2.5) * 0.7);
+                stroke(v, m, next, mid, 0.08f * power, alpha * 0.88f, 0xFF3B0764);
+                stroke(v, m, next, mid, 0.05f * power, alpha * 0.96f, 0xFF05020A);
+                stroke(v, m, mid, end, 0.04f * power, alpha * 0.85f, 0xFF05020A);
             }
             prev = next;
         }
