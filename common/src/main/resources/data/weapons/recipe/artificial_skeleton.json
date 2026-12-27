@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IBI",
+    "BMB",
+    "IBI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "minecraft:bone_block"
+    },
+    "M": {
+      "item": "weapons:mob_soul"
+    }
+  },
+  "result": {
+    "id": "weapons:artificial_skeleton",
+    "count": 1
+  }
+}
