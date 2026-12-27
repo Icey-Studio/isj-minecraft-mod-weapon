@@ -306,6 +306,11 @@ public final class ClientCinematicSkillRenderer {
                 }
             }
 
+            if (instance.skillId() == SkillVisualConfig.SKILL_NAKIME_SHOJI) {
+                ClientNakimeShojiRenderer.render(matrices, camPos, instance, age);
+                continue;
+            }
+
             renderSingleSkill(matrices, camPos, instance, age);
         }
     }
@@ -362,7 +367,6 @@ public final class ClientCinematicSkillRenderer {
                 case SkillVisualConfig.SKILL_UZUMAKI -> renderUzumaki(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_TAKAMURA_SLASH -> renderTakamuraSlash(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_MAHITO_DOMAIN -> renderMahitoDomain(mesh, mat, skill, age);
-                case SkillVisualConfig.SKILL_NAKIME_SHOJI -> renderNakimeShoji(mesh, mat, skill, age);
             }
 
             var built = mesh.build();
