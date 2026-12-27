@@ -854,6 +854,7 @@ public class GuideBookScreen extends Screen {
         int y = top + 56;
         y = drawWrapped(g, " §b1. Ban Thể Xác Vật Lý Trực Tiếp (Không cần Bồn Ấp):", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §fCầm §eXương§f (hoặc §7Khung Xương Ma Thiết§f) §e[Chuột Phải] §fvào Ác Ma đã thuần phục để ban ngay §eThể Xác Vật Lý§f! Ác ma hoang dã cũng có thể hấp thụ Dân Làng hoặc xác mob chết.", left + 16, y, fullW, maxY);
+        y = drawWrapped(g, "   §a• Công thức Khung Xương: §f4 Phôi Sắt (4 góc) + 4 Khối Xương (chữ thập) + §b1 Linh Hồn Quái Vật §f(tâm).", left + 16, y, fullW, maxY);
         y += 3;
         y = drawWrapped(g, " §52. Móng Vuốt Huyền Thoại (Thủy Tổ Noir / Sáng Tạo Vật Chất):", left + 16, y, fullW, maxY);
         y = drawWrapped(g, "   §dVuốt Hắc Ám Tuyệt Vọng §f& §5Vuốt Hư Vô Tai Ương§f sở hữu 3 chiêu tối thượng (§e[Shift + Chuột Phải]§f hoặc §e[Z]§f để đổi):", left + 16, y, fullW, maxY);
