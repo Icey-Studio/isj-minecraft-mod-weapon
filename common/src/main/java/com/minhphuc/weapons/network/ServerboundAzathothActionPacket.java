@@ -26,6 +26,7 @@ public class ServerboundAzathothActionPacket {
     public static final int ACTION_REBUILD_VELDORA_CAVE = 12;
     public static final int ACTION_CONVERT_ALL = 13;
     public static final int ACTION_CAST_UZUMAKI = 14;
+    public static final int ACTION_REBUILD_INFINITY_CASTLE = 15;
 
     private final int action;
     private final int index;
@@ -98,6 +99,7 @@ public class ServerboundAzathothActionPacket {
                     sendOpenGui(sp);
                 }
                 case ACTION_REBUILD_VELDORA_CAVE -> com.minhphuc.weapons.world.VeldoraWorldData.rebuildCaveForPlayer(level.getServer(), sp);
+                case ACTION_REBUILD_INFINITY_CASTLE -> com.minhphuc.weapons.content.kny.InfinityCastleManager.rebuildCastle(sp);
             }
         });
     }

@@ -485,5 +485,12 @@
   "item.weapons.takamura_spawn_egg": "Takamura Spawn Egg",
   "item.weapons.idle_transfiguration_core": "Idle Transfiguration Core",
   "item.weapons.mahito_spawn_egg": "Mahito Spawn Egg",
-  "item.weapons.blood_god_elixir": "Blood God Elixir"
+  "item.weapons.blood_god_elixir": "Blood God Elixir",
+  "item.weapons.nakime_biwa": "Nakime's Biwa",
+  "block.weapons.tatami_mat": "Infinity Castle Tatami Mat",
+  "block.weapons.shoji_wall": "Shoji Sliding Wall",
+  "block.weapons.shoji_lantern_wall": "Amber Shoji Lantern Wall",
+  "block.weapons.castle_dark_pillar": "Infinity Castle Dark Pillar",
+  "block.weapons.castle_gold_trim": "Infinity Castle Gold Trim Pillar",
+  "block.weapons.castle_roof_tile": "Infinity Castle Roof Tile"
 }
