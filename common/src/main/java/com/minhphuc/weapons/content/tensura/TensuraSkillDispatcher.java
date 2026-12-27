@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 public class TensuraSkillDispatcher {
 
     public static int getSkillCount(boolean hasCreation) {
-        return hasCreation ? 40 : 39;
+        return hasCreation ? 41 : 40;
     }
 
     public static String getSkillName(ServerPlayer player, int index, boolean hasCreation) {
@@ -78,6 +78,7 @@ public class TensuraSkillDispatcher {
             case 37 -> "§d§l" + displayNum + ". Kẻ Tham Lam (Greedy One)";
             case 38 -> "§5§l" + displayNum + ". Hư Vô Phóng Thích: Chung Cực Hắc Quang (Void Discharge)";
             case 39 -> "§f§l" + displayNum + ". Lửa Trắng (White Flame)";
+            case 40 -> "§5§l" + displayNum + ". Hắc Lôi Giông (Black Lightning Tempest)";
             default -> "§7Chưa chọn";
         };
     }
@@ -246,6 +247,7 @@ public class TensuraSkillDispatcher {
                     }
                     case 38 -> AzathothVoidDischargeAbility.cast(level, player);
                     case 39 -> WhiteFlameAbility.cast(level, player);
+                    case 40 -> BlackLightningTempestAbility.cast(level, player);
                 }
             } else {
                 switch (index) {
@@ -315,6 +317,7 @@ public class TensuraSkillDispatcher {
                     }
                     case 37 -> AzathothVoidDischargeAbility.cast(level, player);
                     case 38 -> WhiteFlameAbility.cast(level, player);
+                    case 39 -> BlackLightningTempestAbility.cast(level, player);
                 }
             }
         } catch (Throwable t) {

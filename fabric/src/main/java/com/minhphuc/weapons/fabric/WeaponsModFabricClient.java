@@ -41,6 +41,8 @@ public class WeaponsModFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         com.minhphuc.weapons.client.WeaponsModClient.initClient();
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.WHITE_FIRE.get(), RenderType.cutout());
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.BLACK_FIRE.get(), RenderType.cutout());
         ClientOrbitalCinematicHandler.init();
         ClientHellflareCinematicHandler.init();
         ClientCinematicSkillHandler.init();

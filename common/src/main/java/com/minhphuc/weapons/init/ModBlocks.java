@@ -89,6 +89,18 @@ public class ModBlocks {
                             .noOcclusion()
             ));
 
+    public static final RegistrySupplier<Block> WHITE_FIRE = BLOCKS.register("white_fire",
+            () -> new com.minhphuc.weapons.content.tensura.BlackFireBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.SNOW)
+                            .noCollission()
+                            .instabreak()
+                            .lightLevel(state -> 12)
+                            .sound(SoundType.WOOL)
+                            .noLootTable()
+                            .noOcclusion()
+            ));
+
     public static final RegistrySupplier<Block> SPIRIT_SHRINE = BLOCKS.register("spirit_shrine",
             () -> new com.minhphuc.weapons.content.tensura.SpiritShrineBlock(
                     BlockBehaviour.Properties.of()

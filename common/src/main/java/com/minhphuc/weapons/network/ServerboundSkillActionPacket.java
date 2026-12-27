@@ -128,12 +128,13 @@ public class ServerboundSkillActionPacket {
             return;
         }
         if (!(hasLordSkills || isPrimordial)) {
-            if (hasSeed && skillId >= -1 && skillId <= 2) {
+            if (hasSeed && skillId >= -1 && skillId <= 3) {
                 EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", skillId);
                 String seedName = switch (skillId) {
                     case 0 -> "§f§l1. Lửa Trắng (White Flame)";
                     case 1 -> "§b§l2. Đa Trùng Kết Giới (Multilayer Barrier)";
                     case 2 -> "§a§l3. Siêu Hồi Phục Tế Bào (Cell Regeneration)";
+                    case 3 -> "§5§l4. Hắc Lôi Giông (Black Lightning Tempest)";
                     default -> "0. Tay Không";
                 };
                 player.displayClientMessage(Component.literal("§3§l[HẠT GIỐNG MA VƯƠNG] §f" + seedName), true);
@@ -175,10 +176,11 @@ public class ServerboundSkillActionPacket {
         }
         if (!(hasLordSkills || isPrimordial)) {
             if (hasSeed && selected != -1) {
-                switch (Math.floorMod(selected, 3)) {
+                switch (Math.floorMod(selected, 4)) {
                     case 0 -> com.minhphuc.weapons.content.tensura.WhiteFlameAbility.cast(level, player);
                     case 1 -> com.minhphuc.weapons.content.tensura.MultilayerBarrierAbility.cast(level, player);
                     case 2 -> com.minhphuc.weapons.content.tensura.RaphaelSkillRegistry.execute(level, player, 10);
+                    case 3 -> com.minhphuc.weapons.content.tensura.BlackLightningTempestAbility.cast(level, player);
                 }
             }
             return;

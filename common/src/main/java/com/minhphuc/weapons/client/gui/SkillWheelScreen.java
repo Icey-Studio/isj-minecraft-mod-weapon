@@ -111,7 +111,7 @@ public class SkillWheelScreen extends Screen {
                 list.add(new SkillItem(-1, "0. Tay Không (Tương Tác Thường)", Category.SPATIAL, "lord_none", 0xE2E8F0));
                 if (hasLordSkills) {
                     addLordSkillItems(list, hasCreation);
-                    offset = hasCreation ? 40 : 39;
+                    offset = hasCreation ? 41 : 40;
                 }
                 if (ClientSkillStateHandler.isPrimordial() || armorDemon != null) {
                     DemonType dtype = armorDemon != null ? armorDemon : ClientSkillStateHandler.getDemonType();
@@ -220,6 +220,7 @@ public class SkillWheelScreen extends Screen {
         list.add(new SkillItem(36 + off, "Kẻ Tham Lam (Greedy One)", Category.ULTIMATE, "lord_" + (36 + off), 0xF43F5E));
         list.add(new SkillItem(37 + off, "Hư Vô Phóng Thích (Void Discharge)", Category.ULTIMATE, "lord_" + (37 + off), 0x9333EA));
         list.add(new SkillItem(38 + off, "Lửa Trắng (White Flame)", Category.ATTACK, "lord_" + (38 + off), 0xFFE0F7FA));
+        list.add(new SkillItem(39 + off, "Hắc Lôi Giông (Black Lightning)", Category.ULTIMATE, "lord_" + (39 + off), 0x9333EA));
     }
 
     private List<SkillItem> getFilteredSkills(List<SkillItem> all) {

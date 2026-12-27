@@ -306,6 +306,11 @@ public final class ClientCinematicSkillRenderer {
                 }
             }
 
+            if (instance.skillId() == SkillVisualConfig.SKILL_NAKIME_SHOJI) {
+                ClientNakimeShojiRenderer.render(matrices, camPos, instance, age);
+                continue;
+            }
+
             renderSingleSkill(matrices, camPos, instance, age);
         }
     }
@@ -362,7 +367,7 @@ public final class ClientCinematicSkillRenderer {
                 case SkillVisualConfig.SKILL_UZUMAKI -> renderUzumaki(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_TAKAMURA_SLASH -> renderTakamuraSlash(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_MAHITO_DOMAIN -> renderMahitoDomain(mesh, mat, skill, age);
-                case SkillVisualConfig.SKILL_NAKIME_SHOJI -> renderNakimeShoji(mesh, mat, skill, age);
+                case SkillVisualConfig.SKILL_BLACK_LIGHTNING -> renderBlackLightning(mesh, mat, skill, age);
             }
 
             var built = mesh.build();
@@ -3175,5 +3180,44 @@ public final class ClientCinematicSkillRenderer {
         energyVertex(v, m, br, 0xFFFDE68A, op, 1.0f, 0.0f);
         energyVertex(v, m, tr, 0xFFF59E0B, op, 1.0f, 1.0f);
         energyVertex(v, m, tl, 0xFFF59E0B, op, 0.0f, 1.0f);
+    }
+
+    /**
+     * HẮC LÔI GIÔNG: Cột sét đen lõi mực tím thẫm giáng từ tầng mây xuống kèm tia nhánh & sóng xung kích mặt đất
+     */
+    private static void renderBlackLightning(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = (float) Math.sin(t * Math.PI);
+        if (alpha <= 0.02f) return;
+
+        float power = Math.max(0.6f, skill.powerMultiplier());
+        int seed = Float.floatToRawIntBits((float) skill.center().x) * 31 + Float.floatToRawIntBits((float) skill.center().z);
+
+        // Sóng xung kích mặt đất (vòng tím + trắng-tím)
+        ring(v, m, 0.15f, (0.8f + t * 3.8f) * power, 0.25f, 0xFF9333EA, alpha * 0.9f);
+        ring(v, m, 0.25f, (0.4f + t * 2.4f) * power, 0.15f, 0xFFE0E7FF, alpha * 0.75f);
+
+        // Cột sét chính giáng từ y=22 xuống y=0 với các khúc gãy ziczac
+        int segs = 9;
+        Vec3 prev = new Vec3(0, 22.0, 0);
+        for (int i = 1; i <= segs; i++) {
+            float fy = 22.0f * (1.0f - i / (float) segs);
+            double jitterX = (i == segs) ? 0.0 : Math.sin(seed * 0.13 + i * 2.7 + age * 0.45) * 1.15;
+            double jitterZ = (i == segs) ? 0.0 : Math.cos(seed * 0.17 + i * 3.1 - age * 0.38) * 1.15;
+            Vec3 next = new Vec3(jitterX, fy, jitterZ);
+
+            // Hào quang tím & lõi đen tuyền
+            stroke(v, m, prev, next, 0.55f * power, alpha * 0.55f, 0xFF9333EA);
+            stroke(v, m, prev, next, 0.32f * power, alpha * 0.85f, 0xFFE0E7FF);
+            stroke(v, m, prev, next, 0.18f * power, alpha * 0.98f, 0xFF0A0614);
+
+            // Tia nhánh phụ
+            if (i >= 2 && i <= segs - 2 && (i + Math.abs(seed)) % 2 == 0) {
+                Vec3 branchEnd = next.add(jitterX * 2.1, -2.4, jitterZ * 2.1);
+                stroke(v, m, next, branchEnd, 0.18f * power, alpha * 0.7f, 0xFF7E22CE);
+                stroke(v, m, next, branchEnd, 0.08f * power, alpha * 0.95f, 0xFF0A0614);
+            }
+            prev = next;
+        }
     }
 }

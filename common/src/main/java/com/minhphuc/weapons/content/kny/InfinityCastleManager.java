@@ -162,17 +162,9 @@ public final class InfinityCastleManager {
                 le.fallDistance = 0.0F;
             }
 
-            // Cửa Shoji 3D bay lơ lửng xoay tròn (GPU zero-lag)
+            // Cửa Shoji 3D rắn bay lơ lửng bằng BlockDisplay
             if (now % 40L == 0L) {
-                ModMessages.sendToPlayer(new ClientboundCinematicSkillPacket(
-                        SkillVisualConfig.SKILL_NAKIME_SHOJI,
-                        sp.getUUID(),
-                        sp.position().add(0.0D, 8.0D, 0.0D),
-                        new Vec3(0, 1, 0),
-                        50,
-                        ClientboundCinematicSkillPacket.ACTION_START,
-                        -1.0F
-                ), sp);
+                NakimeBlockDisplayManager.spawnFloatingDoors(level, sp.position());
             }
         }
     }
@@ -212,79 +204,226 @@ public final class InfinityCastleManager {
         int bx = cellX * 32;
         int bz = cellZ * 32;
         Random rng = new Random(cellX * 73428767L ^ cellZ * 912931L ^ 0x4E414B49L);
+        boolean isOrigin = (cellX == 0 && cellZ == 0);
 
+        if (isOrigin) {
+            // Sảnh Chính tại (0, 64, 0) + 8 Tháp bao quanh xếp khít chỉ cách nhau 1-2 block
+            buildTower(sl, bx + 0, bz + 0, 10, 10, 12, 13, 8, rng, true);
+            buildTower(sl, bx + 11, bz + 0, 10, 9, 20, 12, 8, rng, true);
+            buildTower(sl, bx + 22, bz + 0, 10, 10, 16, 13, 8, rng, true);
+            buildTower(sl, bx + 0, bz + 22, 10, 10, 16, 13, 8, rng, true);
+            buildTower(sl, bx + 11, bz + 23, 10, 9, 24, 11, 8, rng, true);
+            buildTower(sl, bx + 22, bz + 22, 10, 10, 12, 13, 8, rng, true);
+            buildTower(sl, bx + 0, bz + 11, 9, 10, 20, 11, 8, rng, true);
+            buildTower(sl, bx + 23, bz + 11, 9, 10, 20, 11, 8, rng, true);
+            buildCentralPlaza(sl, bx + 9, bz + 9, 14, 14, 64);
+        } else {
+            // Xếp khít 8-9 khối tháp mỗi ô 32x32 (chỉ chừa hẻm hẹp 1-2 block!)
+            buildTower(sl, bx + 0, bz + 0, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 11, bz + 0, 10, 10, 20 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 0, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+
+            buildTower(sl, bx + 0, bz + 11, 10, 10, 28 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 11, 10, 10, 16 + rng.nextInt(4) * 8, 9 + rng.nextInt(4), 8, rng, false);
+
+            buildTower(sl, bx + 0, bz + 22, 10, 10, 16 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 11, bz + 22, 10, 10, 24 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 22, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+
+            buildTower(sl, bx + 11, bz + 11, 10, 10, 14 + rng.nextInt(3) * 16, 6 + rng.nextInt(4), 8, rng, false);
+        }
+
+        // Dầm gỗ & Cầu nối đan chéo ở nhiều độ cao (Y=24, 48, 64, 88, 112)
+        buildBridge(sl, bx, bz, 24, rng);
+        buildBridge(sl, bx, bz, 48, rng);
+        buildBridge(sl, bx, bz, 64, rng);
+        buildBridge(sl, bx, bz, 88, rng);
+        buildBridge(sl, bx, bz, 112, rng);
+
+        // Phòng lộn ngược treo trên cao (Y=136..148)
+        buildUpsideDownRoom(sl, bx + 4 + rng.nextInt(4), bz + 4 + rng.nextInt(4), 10, 10, 142);
+        buildUpsideDownRoom(sl, bx + 18 + rng.nextInt(3), bz + 18 + rng.nextInt(3), 10, 10, 146);
+
+        // Marker nhận diện ô đã dựng
+        sl.setBlock(new BlockPos(bx + 2, 64, bz + 2), ModBlocks.CASTLE_GOLD_TRIM.get().defaultBlockState(), 2);
+    }
+
+    private static void buildCentralPlaza(ServerLevel sl, int sx, int sz, int w, int d, int fy) {
+        BlockState tatami = ModBlocks.TATAMI_MAT.get().defaultBlockState();
+        BlockState pillar = ModBlocks.CASTLE_DARK_PILLAR.get().defaultBlockState();
+        BlockState goldTrim = ModBlocks.CASTLE_GOLD_TRIM.get().defaultBlockState();
+        BlockState fence = Blocks.DARK_OAK_FENCE.defaultBlockState();
+        BlockState lantern = Blocks.LANTERN.defaultBlockState();
+
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < d; z++) {
+                boolean border = (x == 0 || x == w - 1 || z == 0 || z == d - 1);
+                sl.setBlock(new BlockPos(sx + x, fy, sz + z), border ? pillar : tatami, 2);
+                if (border && (x + z) % 2 == 0) {
+                    sl.setBlock(new BlockPos(sx + x, fy + 1, sz + z), fence, 2);
+                }
+            }
+        }
+        int[][] corners = {{1, 1}, {w - 2, 1}, {1, d - 2}, {w - 2, d - 2}};
+        for (int[] c : corners) {
+            sl.setBlock(new BlockPos(sx + c[0], fy, sz + c[1]), goldTrim, 2);
+            sl.setBlock(new BlockPos(sx + c[0], fy + 1, sz + c[1]), pillar, 2);
+            sl.setBlock(new BlockPos(sx + c[0], fy + 2, sz + c[1]), pillar, 2);
+            sl.setBlock(new BlockPos(sx + c[0], fy + 3, sz + c[1]), lantern, 2);
+        }
+    }
+
+    private static void buildTower(ServerLevel sl, int sx, int sz, int w, int d, int startY, int stories, int storyH, Random rng, boolean forceLit) {
         BlockState tatami = ModBlocks.TATAMI_MAT.get().defaultBlockState();
         BlockState shoji = ModBlocks.SHOJI_WALL.get().defaultBlockState();
-        BlockState lantern = ModBlocks.SHOJI_LANTERN_WALL.get().defaultBlockState();
+        BlockState lanternWall = ModBlocks.SHOJI_LANTERN_WALL.get().defaultBlockState();
         BlockState pillar = ModBlocks.CASTLE_DARK_PILLAR.get().defaultBlockState();
         BlockState goldTrim = ModBlocks.CASTLE_GOLD_TRIM.get().defaultBlockState();
         BlockState roof = ModBlocks.CASTLE_ROOF_TILE.get().defaultBlockState();
+        BlockState fence = Blocks.DARK_OAK_FENCE.defaultBlockState();
 
-        // 1) Tầng Chính (Y=64) & Tầng Trên (Y=78) & Tầng Sâu (Y=24)
-        boolean isOrigin = (cellX == 0 && cellZ == 0);
-        int[] floors = isOrigin ? new int[]{24, 64, 78, 92} : new int[]{24, 64, 78 + rng.nextInt(2) * 14};
+        for (int s = 0; s < stories; s++) {
+            int fy = startY + s * storyH;
+            if (fy + storyH > 155) break;
 
-        for (int fy : floors) {
-            // Sàn Tatami (22x22 ở giữa ô 32x32, chừa khoảng không vực thẳm xung quanh & cầu nối)
-            for (int x = 5; x <= 26; x++) {
-                for (int z = 5; z <= 26; z++) {
-                    boolean border = (x == 5 || x == 26 || z == 5 || z == 26);
-                    sl.setBlock(new BlockPos(bx + x, fy, bz + z), border ? pillar : tatami, 2);
+            // Sàn Tatami & Dầm viền gỗ sẫm
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < d; z++) {
+                    boolean border = (x == 0 || x == w - 1 || z == 0 || z == d - 1);
+                    sl.setBlock(new BlockPos(sx + x, fy, sz + z), border ? pillar : tatami, 2);
                 }
             }
 
-            // 4 Cột gỗ sẫm có chân viền vàng
-            int[] cols = {6, 15, 25};
-            for (int cx : cols) {
-                for (int cz : cols) {
-                    if (cx == 15 && cz == 15) continue;
-                    sl.setBlock(new BlockPos(bx + cx, fy, bz + cz), goldTrim, 2);
-                    for (int h = 1; h <= 11; h++) {
-                        sl.setBlock(new BlockPos(bx + cx, fy + h, bz + cz), (h == 1 || h == 11) ? goldTrim : pillar, 2);
+            // Mái hiên nhô ra mỗi 2 tầng (giống kiến trúc chùa/thành Nhật)
+            if (s % 2 == 1) {
+                for (int x = -1; x <= w; x++) {
+                    sl.setBlock(new BlockPos(sx + x, fy, sz - 1), roof, 2);
+                    sl.setBlock(new BlockPos(sx + x, fy, sz + d), roof, 2);
+                    if (s % 4 == 1 && (x == 0 || x == w - 1)) {
+                        sl.setBlock(new BlockPos(sx + x, fy + 1, sz - 1), fence, 2);
+                    }
+                }
+                for (int z = 0; z < d; z++) {
+                    sl.setBlock(new BlockPos(sx - 1, fy, sz + z), roof, 2);
+                    sl.setBlock(new BlockPos(sx + w, fy, sz + z), roof, 2);
+                }
+            }
+
+            // Mặt tiền các tầng: Cột góc + Dầm ngang + Ô cửa Shoji phát sáng rực rỡ
+            for (int h = 1; h < storyH; h++) {
+                boolean beam = (h == storyH - 1);
+                for (int x = 0; x < w; x++) {
+                    for (int z = 0; z < d; z++) {
+                        boolean isCorner = (x == 0 || x == w - 1) && (z == 0 || z == d - 1);
+                        boolean isEdge = (x == 0 || x == w - 1 || z == 0 || z == d - 1);
+                        if (!isEdge) continue;
+
+                        // Chừa cửa ra vào tầng ở giữa mặt trước/sau
+                        boolean isDoorway = (h <= 3) && ((x >= w / 2 - 1 && x <= w / 2) || (z >= d / 2 - 1 && z <= d / 2));
+                        if (isDoorway) continue;
+
+                        BlockState b;
+                        if (isCorner) {
+                            b = (h == 1) ? goldTrim : pillar;
+                        } else if (beam || x % 3 == 0 || z % 3 == 0) {
+                            b = pillar;
+                        } else {
+                            b = (forceLit || (s + x + z) % 2 == 0 || h >= 3) ? lanternWall : shoji;
+                        }
+                        sl.setBlock(new BlockPos(sx + x, fy + h, sz + z), b, 2);
                     }
                 }
             }
 
-            // Vách Shoji & Đèn Hổ Phách ở các cạnh (chừa lối đi rộng 6 block ở giữa mỗi cạnh)
-            for (int i = 7; i <= 24; i++) {
-                if (i >= 13 && i <= 18) continue; // Lối thông sang cầu nối
-                for (int h = 1; h <= 5; h++) {
-                    BlockState wall = ((i + h) % 3 == 0) ? lantern : shoji;
-                    if (rng.nextFloat() < 0.75F || isOrigin) {
-                        sl.setBlock(new BlockPos(bx + i, fy + h, bz + 5), wall, 2);
-                        sl.setBlock(new BlockPos(bx + i, fy + h, bz + 26), wall, 2);
+            // Nội thất bên trong mỗi phòng + Cầu thang nối tầng
+            furnishRoom(sl, sx, sz, w, d, fy, storyH, s < stories - 1, rng);
+        }
+
+        // Mái ngói đỉnh tháp
+        int topY = startY + Math.min(stories, (155 - startY) / storyH) * storyH;
+        for (int x = -1; x <= w; x++) {
+            for (int z = -1; z <= d; z++) {
+                sl.setBlock(new BlockPos(sx + x, topY, sz + z), roof, 2);
+            }
+        }
+    }
+
+    private static void furnishRoom(ServerLevel sl, int sx, int sz, int w, int d, int fy, int storyH, boolean hasUpper, Random rng) {
+        int midX = sx + w / 2;
+        int midZ = sz + d / 2;
+
+        // 1) Bàn trà thấp Chabudai + Đệm ngồi Zabuton (Thảm đỏ/trắng)
+        sl.setBlock(new BlockPos(midX, fy + 1, midZ), Blocks.DARK_OAK_SLAB.defaultBlockState(), 2);
+        sl.setBlock(new BlockPos(midX + 1, fy + 1, midZ), Blocks.RED_CARPET.defaultBlockState(), 2);
+        sl.setBlock(new BlockPos(midX - 1, fy + 1, midZ), Blocks.WHITE_CARPET.defaultBlockState(), 2);
+        sl.setBlock(new BlockPos(midX, fy + 1, midZ + 1), Blocks.RED_CARPET.defaultBlockState(), 2);
+
+        // 2) Đèn lồng treo trần
+        BlockPos lanternPos = new BlockPos(midX, fy + storyH - 1, midZ);
+        sl.setBlock(lanternPos, Blocks.LANTERN.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), 2);
+
+        // 3) Tủ sách, Kệ cuộn giấy & Chậu hoa góc phòng
+        if (w >= 7 && d >= 7) {
+            sl.setBlock(new BlockPos(sx + 2, fy + 1, sz + 2), Blocks.BOOKSHELF.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(sx + 2, fy + 2, sz + 2), Blocks.BOOKSHELF.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(sx + 3, fy + 1, sz + 2), Blocks.LECTERN.defaultBlockState(), 2);
+            sl.setBlock(new BlockPos(sx + w - 3, fy + 1, sz + 2),
+                    rng.nextBoolean() ? Blocks.POTTED_BAMBOO.defaultBlockState() : Blocks.POTTED_RED_TULIP.defaultBlockState(), 2);
+        }
+
+        // 4) Cầu thang gỗ sẫm nối lên tầng trên
+        if (hasUpper && w >= 8 && d >= 8) {
+            for (int step = 1; step < storyH; step++) {
+                int stX = sx + 2 + Math.min(w - 4, step);
+                int stZ = sz + d - 3;
+                sl.setBlock(new BlockPos(stX, fy + step, stZ), Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+                sl.setBlock(new BlockPos(stX, fy + storyH, stZ), Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static void buildBridge(ServerLevel sl, int bx, int bz, int fy, Random rng) {
+        BlockState tatami = ModBlocks.TATAMI_MAT.get().defaultBlockState();
+        BlockState pillar = ModBlocks.CASTLE_DARK_PILLAR.get().defaultBlockState();
+        BlockState fence = Blocks.DARK_OAK_FENCE.defaultBlockState();
+        BlockState lantern = Blocks.LANTERN.defaultBlockState();
+
+        for (int i = 0; i < 32; i++) {
+            for (int w = 14; w <= 17; w++) {
+                boolean edge = (w == 14 || w == 17);
+                sl.setBlock(new BlockPos(bx + i, fy, bz + w), edge ? pillar : tatami, 2);
+                sl.setBlock(new BlockPos(bx + w, fy, bz + i), edge ? pillar : tatami, 2);
+                if (edge) {
+                    sl.setBlock(new BlockPos(bx + i, fy + 1, bz + w), fence, 2);
+                    sl.setBlock(new BlockPos(bx + w, fy + 1, bz + i), fence, 2);
+                    if (i % 8 == 0) {
+                        sl.setBlock(new BlockPos(bx + i, fy + 2, bz + w), lantern, 2);
+                        sl.setBlock(new BlockPos(bx + w, fy + 2, bz + i), lantern, 2);
                     }
-                    if (rng.nextFloat() < 0.75F || isOrigin) {
-                        sl.setBlock(new BlockPos(bx + 5, fy + h, bz + i), wall, 2);
-                        sl.setBlock(new BlockPos(bx + 26, fy + h, bz + i), wall, 2);
+                }
+            }
+        }
+    }
+
+    private static void buildUpsideDownRoom(ServerLevel sl, int sx, int sz, int w, int d, int roofY) {
+        BlockState roof = ModBlocks.CASTLE_ROOF_TILE.get().defaultBlockState();
+        BlockState lanternWall = ModBlocks.SHOJI_LANTERN_WALL.get().defaultBlockState();
+        BlockState shoji = ModBlocks.SHOJI_WALL.get().defaultBlockState();
+        BlockState pillar = ModBlocks.CASTLE_DARK_PILLAR.get().defaultBlockState();
+
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < d; z++) {
+                sl.setBlock(new BlockPos(sx + x, roofY, sz + z), roof, 2);
+                boolean edge = (x == 0 || x == w - 1 || z == 0 || z == d - 1);
+                if (edge) {
+                    for (int h = 1; h <= 6; h++) {
+                        boolean corner = (x == 0 || x == w - 1) && (z == 0 || z == d - 1);
+                        BlockState b = corner ? pillar : ((h + x + z) % 2 == 0 ? lanternWall : shoji);
+                        sl.setBlock(new BlockPos(sx + x, roofY - h, sz + z), b, 2);
                     }
                 }
             }
         }
-
-        // 2) Cầu gỗ nối liền sang 4 hướng (0..31) ở Y=64 và Y=24
-        for (int fy : new int[]{24, 64}) {
-            for (int i = 0; i < 32; i++) {
-                for (int w = 14; w <= 17; w++) {
-                    sl.setBlock(new BlockPos(bx + i, fy, bz + w), (w == 14 || w == 17) ? pillar : tatami, 2);
-                    sl.setBlock(new BlockPos(bx + w, fy, bz + i), (w == 14 || w == 17) ? pillar : tatami, 2);
-                }
-            }
-        }
-
-        // 3) Phòng lộn ngược treo trên cao (Y=118..126) với mái ngói úp ngược
-        int roofY = 122;
-        for (int x = 8; x <= 23; x++) {
-            for (int z = 8; z <= 23; z++) {
-                sl.setBlock(new BlockPos(bx + x, roofY, bz + z), roof, 2);
-                if (x == 8 || x == 23 || z == 8 || z == 23) {
-                    sl.setBlock(new BlockPos(bx + x, roofY - 1, bz + z), lantern, 2);
-                    sl.setBlock(new BlockPos(bx + x, roofY - 2, bz + z), shoji, 2);
-                }
-            }
-        }
-
-        // Marker nhận diện ô đã dựng ở (baseX+2, 64, baseZ+2)
-        sl.setBlock(new BlockPos(bx + 2, 64, bz + 2), goldTrim, 2);
     }
 }

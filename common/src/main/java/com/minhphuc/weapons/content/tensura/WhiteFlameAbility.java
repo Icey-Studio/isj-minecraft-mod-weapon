@@ -106,14 +106,30 @@ public final class WhiteFlameAbility {
                 ? directTarget.position().add(0.0D, directTarget.getBbHeight() * 0.45D, 0.0D)
                 : hitPos;
 
-        // Phát gói tin 3D Client (OpenGL Additive White-Cyan Orb/Beam + Magic Circle + Vortex)
+        // Dựng hàng chục ngọn lửa WHITE_FIRE thật (BlockDisplay) cháy bập bùng 3.5s
+        var whiteFireState = com.minhphuc.weapons.init.ModBlocks.WHITE_FIRE.get().defaultBlockState();
+        int fireCount = isTrueDemonLord ? 18 : 12;
+        for (int i = 0; i < fireCount; i++) {
+            double ang = (Math.PI * 2.0 * i / fireCount) + level.random.nextDouble() * 0.4D;
+            double dist = (i == 0) ? 0.0D : (1.2D + level.random.nextDouble() * (radius * 0.78D));
+            Vec3 fp = impactCenter.add(Math.cos(ang) * dist, 0.0D, Math.sin(ang) * dist);
+            float fScale = (isTrueDemonLord ? 1.9F : 1.4F) + level.random.nextFloat() * 0.9F;
+            com.minhphuc.weapons.content.kny.NakimeBlockDisplayManager.spawnDisplay(
+                    level, fp, whiteFireState,
+                    new org.joml.Vector3f(fScale, fScale * 1.25F, fScale),
+                    (float) ang, new Vec3(0, 0.01D, 0), 70
+            );
+        }
+        level.sendParticles(ParticleTypes.FLASH, impactCenter.x, impactCenter.y + 1.0D, impactCenter.z, 2, 0.2D, 0.2D, 0.2D, 0.0D);
+
+        // Phát gói tin 3D Client (vòng sóng trắng sắc nét)
         float powerScale = isTrueDemonLord ? 1.55F : 1.0F;
         ModMessages.sendToPlayers(level.players(), new ClientboundCinematicSkillPacket(
                 SkillVisualConfig.SKILL_WHITE_FLAME,
                 player.getUUID(),
                 impactCenter,
                 lookVec,
-                40,
+                32,
                 ClientboundCinematicSkillPacket.ACTION_START,
                 powerScale
         ));
