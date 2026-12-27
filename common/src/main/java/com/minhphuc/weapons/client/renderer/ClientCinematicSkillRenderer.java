@@ -358,6 +358,7 @@ public final class ClientCinematicSkillRenderer {
                 case SkillVisualConfig.SKILL_VELDORA_TEMPEST_CANNON -> renderVeldoraTempestCannon(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_CHAOS_STAR_BUSTER -> renderChaosStarBuster(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_WHITE_FLAME -> renderWhiteFlame(mesh, mat, skill, age);
+                case SkillVisualConfig.SKILL_UZUMAKI -> renderUzumaki(mesh, mat, skill, age);
             }
 
             var built = mesh.build();
@@ -2908,5 +2909,124 @@ public final class ClientCinematicSkillRenderer {
         // 4) Quả cầu lõi Lửa Trắng ở tâm
         billboardDisc(v, m, new Vec3(0, 1.0f * scale, 0), (1.3f + (float) Math.sin(t * Math.PI) * 1.1f) * scale, 0xFFFFFFFF, alpha * 0.85f);
         ringAt(v, m, new Vec3(0, 1.0f * scale, 0), dir, right, up, (1.5f + t * 2.5f) * scale, 0.18f * scale, 0xFFE0F7FA, alpha * 0.75f);
+    }
+
+    /**
+     * CỰC PHIÊN: UZUMAKI (3D CHUẨN NGUYÊN TÁC JJK)
+     * - powerMultiplier > 0: Giai đoạn tụ lực 2.0s (xoắn ốc khổng lồ phía sau/trên đầu + cánh tay/xúc tu 3D vặn xoắn ở viền ngoài)
+     * - powerMultiplier < 0: Giai đoạn khai hỏa (chùm tia xoắn kép 70m + vòng sóng xung kích + nổ xoáy)
+     */
+    private static void renderUzumaki(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        Vec3 dir = skill.direction();
+        if (dir == null || dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        Vec3 up = right.cross(dir).normalize();
+
+        if (skill.powerMultiplier() >= 0.0f) {
+            // GIAI ĐOẠN 1: TỤ XOẮN ỐC KHỔNG LỒ PHÍA SAU LƯNG / TRÊN ĐẦU
+            float scale = Math.max(1.0f, skill.powerMultiplier());
+            float alpha = Math.min(1.0f, t * 4.0f) * (1.0f - Math.max(0.0f, (t - 0.90f) * 10.0f));
+            if (alpha <= 0.02f) return;
+
+            // Tâm khối xoắn ốc nằm phía sau & cao hơn đầu người chơi
+            Vec3 vortexCenter = dir.scale(-1.55 * scale).add(0.0, 0.85 * scale, 0.0);
+            float compress = 1.0f - Math.max(0.0f, (t - 0.78f) * 3.2f);
+            float maxR = (2.6f + 0.6f * (float) Math.sin(t * Math.PI)) * scale * compress;
+
+            // 1) Các vòng xoắn ốc đồng tâm màu Đen-Tím & Trắng Xám (Spiral Bands)
+            int spiralArms = 5;
+            int segs = 28;
+            for (int arm = 0; arm < spiralArms; arm++) {
+                double baseAngle = arm * (Math.PI * 2.0 / spiralArms) - age * 0.32;
+                int col = (arm % 2 == 0) ? 0xFF7E22CE : 0xFFE2E8F0;
+                for (int s = 0; s < segs; s++) {
+                    float p0 = s / (float) segs;
+                    float p1 = (s + 1) / (float) segs;
+                    double a0 = baseAngle + p0 * Math.PI * 4.2;
+                    double a1 = baseAngle + p1 * Math.PI * 4.2;
+                    float r0 = (0.18f + p0 * maxR);
+                    float r1 = (0.18f + p1 * maxR);
+                    // Độ sâu 3D hình nón xoáy nhẹ về phía trước
+                    Vec3 pt0 = vortexCenter.add(right.scale(Math.cos(a0) * r0)).add(up.scale(Math.sin(a0) * r0)).add(dir.scale((1.0f - p0) * 0.6f * scale));
+                    Vec3 pt1 = vortexCenter.add(right.scale(Math.cos(a1) * r1)).add(up.scale(Math.sin(a1) * r1)).add(dir.scale((1.0f - p1) * 0.6f * scale));
+                    float thickness = (0.12f + p0 * 0.22f) * scale;
+                    stroke(v, m, pt0, pt1, thickness, alpha * 0.9f, col);
+                }
+            }
+
+            // 2) Vòng xoáy ngoài & Lõi ngưng tụ
+            ringAt(v, m, vortexCenter, dir, right, up, maxR * 0.92f, 0.26f * scale, 0xFF4C1D95, alpha * 0.85f);
+            ringAt(v, m, vortexCenter, dir, right, up, maxR * 0.55f, 0.18f * scale, 0xFFD8B4FE, alpha * 0.9f);
+            billboardDisc(v, m, vortexCenter.add(dir.scale(0.55 * scale)), (0.55f + t * 0.65f) * scale, 0xFFFFFFFF, alpha * 0.95f);
+
+            // 3) Cánh tay / Xúc tu chú linh 3D vặn xoắn nhô ra ở viền ngoài (giống nguyên tác)
+            int tendrils = 8;
+            for (int k = 0; k < tendrils; k++) {
+                double ang = k * (Math.PI * 2.0 / tendrils) + age * 0.12;
+                Vec3 root = vortexCenter.add(right.scale(Math.cos(ang) * maxR * 0.85)).add(up.scale(Math.sin(ang) * maxR * 0.85));
+                Vec3 elbow = root.add(right.scale(Math.cos(ang + 0.35) * 1.15 * scale))
+                        .add(up.scale(Math.sin(ang + 0.35) * 1.15 * scale))
+                        .add(dir.scale(0.45 * scale));
+                Vec3 hand = elbow.add(right.scale(Math.cos(ang - 0.2) * 0.95 * scale))
+                        .add(up.scale(Math.sin(ang - 0.2) * 0.95 * scale))
+                        .add(dir.scale(0.65 * scale));
+                int tendrilCol = (k % 2 == 0) ? 0xFF94A3B8 : 0xFF6B21A8;
+                stroke(v, m, root, elbow, 0.24f * scale, alpha * 0.85f, tendrilCol);
+                stroke(v, m, elbow, hand, 0.18f * scale, alpha * 0.9f, 0xFFE2E8F0);
+                // 3 ngón tay vuốt nhô ra từ đầu bàn tay
+                for (int f = -1; f <= 1; f++) {
+                    double fang = ang + f * 0.28;
+                    Vec3 fingerTip = hand.add(right.scale(Math.cos(fang) * 0.55 * scale)).add(up.scale(Math.sin(fang) * 0.55 * scale)).add(dir.scale(0.35 * scale));
+                    stroke(v, m, hand, fingerTip, 0.07f * scale, alpha * 0.8f, 0xFFFFFFFF);
+                }
+            }
+        } else {
+            // GIAI ĐOẠN 2: KHAI HỎA CHÙM TIA XOẮN KÉP CỰC ĐẠI
+            float scale = Math.max(1.0f, -skill.powerMultiplier());
+            float alpha = (float) Math.sin(t * Math.PI);
+            if (alpha <= 0.02f) return;
+
+            float beamLen = Math.min(72.0f, 48.0f + scale * 7.0f) * Math.min(1.0f, t * 4.5f);
+            Vec3 muzzle = Vec3.ZERO;
+            Vec3 tip = dir.scale(beamLen);
+
+            // 1) Lõi tia trắng-tím cực sáng
+            stroke(v, m, muzzle, tip, 0.65f * scale, alpha, 0xFFFFFFFF);
+            stroke(v, m, muzzle, tip, 1.15f * scale, alpha * 0.72f, 0xFFA855F7);
+            billboardDisc(v, m, muzzle, 1.8f * scale, 0xFFFFFFFF, alpha);
+
+            // 2) Chùm tia xoắn kép (Double Helix) quấn quanh lõi
+            int helixSteps = 32;
+            for (int h = 0; h < 2; h++) {
+                double phase = h * Math.PI - age * 0.55;
+                int hCol = (h == 0) ? 0xFF7E22CE : 0xFFE2E8F0;
+                for (int s = 0; s < helixSteps; s++) {
+                    float p0 = s / (float) helixSteps;
+                    float p1 = (s + 1) / (float) helixSteps;
+                    double a0 = phase + p0 * Math.PI * 8.0;
+                    double a1 = phase + p1 * Math.PI * 8.0;
+                    float rad = (0.75f + 0.55f * (float) Math.sin(p0 * Math.PI)) * scale;
+                    Vec3 pt0 = dir.scale(p0 * beamLen).add(right.scale(Math.cos(a0) * rad)).add(up.scale(Math.sin(a0) * rad));
+                    Vec3 pt1 = dir.scale(p1 * beamLen).add(right.scale(Math.cos(a1) * rad)).add(up.scale(Math.sin(a1) * rad));
+                    stroke(v, m, pt0, pt1, 0.34f * scale, alpha * 0.9f, hCol);
+                }
+            }
+
+            // 3) 5 vòng sóng xung kích Mach Rings dọc theo tia bắn
+            for (int r = 0; r < 5; r++) {
+                float distAlong = ((r + 0.4f) / 5.0f) * beamLen * 0.85f;
+                float ringR = (1.4f + r * 0.55f + t * 1.8f) * scale;
+                ringAt(v, m, dir.scale(distAlong), dir, right, up, ringR, 0.24f * scale,
+                        (r % 2 == 0) ? 0xFFE2E8F0 : 0xFFA855F7, alpha * 0.85f);
+            }
+
+            // 4) Vụ nổ xoáy ở đầu tia
+            billboardDisc(v, m, tip, (2.4f + t * 3.2f) * scale, 0xFFD8B4FE, alpha * 0.85f);
+            ringAt(v, m, tip, dir, right, up, (3.0f + t * 5.5f) * scale, 0.45f * scale, 0xFFFFFFFF, alpha * 0.85f);
+        }
     }
 }

@@ -119,7 +119,9 @@ public class ClientboundCinematicSkillPacket {
                         && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_CQC_TECHNIQUE
                         && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_DEAD_END_RAINBOW
                         && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_HINATA_THOUGHT_ACCEL
-                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_DEMON_LORD_HAKI) {
+                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_DEMON_LORD_HAKI
+                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_WHITE_FLAME
+                        && this.skillId != com.minhphuc.weapons.config.SkillVisualConfig.SKILL_UZUMAKI) {
                     com.minhphuc.weapons.client.ClientCinematicSkillHandler.startCinematic(
                             this.skillId, this.casterUuid, pos, dir, this.totalTicks, this.powerMultiplier
                      );
@@ -128,7 +130,13 @@ public class ClientboundCinematicSkillPacket {
                 com.minhphuc.weapons.client.renderer.ClientCinematicSkillRenderer.stop(this.skillId, pos);
                 com.minhphuc.weapons.client.ClientCinematicSkillHandler.stopCinematic(this.skillId);
             } else if (this.action == ACTION_IMPACT) {
-                com.minhphuc.weapons.client.renderer.ClientCinematicSkillRenderer.triggerImpact(this.skillId, pos);
+                if (this.skillId == com.minhphuc.weapons.config.SkillVisualConfig.SKILL_UZUMAKI) {
+                    com.minhphuc.weapons.client.renderer.ClientCinematicSkillRenderer.receive(
+                            this.skillId, this.casterUuid, pos, dir, this.totalTicks, -Math.max(1.0f, this.powerMultiplier)
+                    );
+                } else {
+                    com.minhphuc.weapons.client.renderer.ClientCinematicSkillRenderer.triggerImpact(this.skillId, pos);
+                }
                 com.minhphuc.weapons.client.CustomImpactFrameOverlay.trigger();
             }
         });
