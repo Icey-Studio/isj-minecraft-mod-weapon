@@ -253,6 +253,22 @@ public class WeaponsModClient {
                 com.minhphuc.weapons.entity.ModEntities.ZENO_GUARD,
                 com.minhphuc.weapons.client.renderer.ZenoGuardRenderer::new
         );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.entity.sakamoto.TakamuraModel.LAYER_LOCATION,
+                com.minhphuc.weapons.entity.sakamoto.TakamuraModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.TAKAMURA,
+                com.minhphuc.weapons.entity.sakamoto.TakamuraRenderer::new
+        );
+        dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
+                com.minhphuc.weapons.entity.jjk.MahitoModel.LAYER_LOCATION,
+                com.minhphuc.weapons.entity.jjk.MahitoModel::createBodyLayer
+        );
+        dev.architectury.registry.client.level.entity.EntityRendererRegistry.register(
+                com.minhphuc.weapons.entity.ModEntities.MAHITO,
+                com.minhphuc.weapons.entity.jjk.MahitoRenderer::new
+        );
 
         dev.architectury.registry.client.level.entity.EntityModelLayerRegistry.register(
                 com.minhphuc.weapons.entity.tensura.HinataModel.LAYER_LOCATION,

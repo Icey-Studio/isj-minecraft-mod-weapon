@@ -81,8 +81,10 @@ public class ServerboundCycleSkillPacket {
                 boolean hasLordSkills = isTrueDemonLord || isWearingDivine || isInnatePrimordial || isCreative;
                 boolean hasZenoErase = com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.hasZenoErase(player) || isCreative;
                 boolean hasSizeSkill = com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.hasSizeSkill(player) || isCreative;
+                boolean hasTakamura = com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.hasTakamuraSlash(player) || isCreative;
+                boolean hasMahito = com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.hasIdleTransfiguration(player) || isCreative;
 
-                if (hasLordSkills || isPrimordial || hasZenoErase || hasSizeSkill) {
+                if (hasLordSkills || isPrimordial || hasZenoErase || hasSizeSkill || hasTakamura || hasMahito) {
                     int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
                     int baseTotal = lordSkills + (isPrimordial ? PrimordialPlayerDataHelper.TOTAL_PRIMORDIAL_SKILLS : 0);
 
@@ -94,6 +96,8 @@ public class ServerboundCycleSkillPacket {
                         validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_GROW_TARGET);
                         validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_SHRINK_TARGET);
                     }
+                    if (hasTakamura) validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_TAKAMURA_SLASH);
+                    if (hasMahito) validIds.add(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_IDLE_TRANSFIGURATION);
 
                     int current = EntityDataHelper.getCustomData(player).getInt("TensuraDemonLordSkill");
                     int curIdx = validIds.indexOf(current);

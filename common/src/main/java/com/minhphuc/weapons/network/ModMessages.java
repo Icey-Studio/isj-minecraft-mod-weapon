@@ -263,6 +263,16 @@ public class ModMessages {
                 ServerboundGuideBookGiftPacket::encode,
                 ServerboundGuideBookGiftPacket::new,
                 ServerboundGuideBookGiftPacket::handle);
+
+        CHANNEL.register(ClientboundOpenTakamuraPacket.class,
+                ClientboundOpenTakamuraPacket::encode,
+                ClientboundOpenTakamuraPacket::new,
+                ClientboundOpenTakamuraPacket::handle);
+
+        CHANNEL.register(ServerboundTakamuraActionPacket.class,
+                ServerboundTakamuraActionPacket::encode,
+                ServerboundTakamuraActionPacket::new,
+                ServerboundTakamuraActionPacket::handle);
     }
 
     public static <MSG> void sendToServer(MSG message) {

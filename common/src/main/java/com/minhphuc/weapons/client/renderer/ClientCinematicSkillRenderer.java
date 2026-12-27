@@ -359,6 +359,8 @@ public final class ClientCinematicSkillRenderer {
                 case SkillVisualConfig.SKILL_CHAOS_STAR_BUSTER -> renderChaosStarBuster(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_WHITE_FLAME -> renderWhiteFlame(mesh, mat, skill, age);
                 case SkillVisualConfig.SKILL_UZUMAKI -> renderUzumaki(mesh, mat, skill, age);
+                case SkillVisualConfig.SKILL_TAKAMURA_SLASH -> renderTakamuraSlash(mesh, mat, skill, age);
+                case SkillVisualConfig.SKILL_MAHITO_DOMAIN -> renderMahitoDomain(mesh, mat, skill, age);
             }
 
             var built = mesh.build();
@@ -3027,6 +3029,78 @@ public final class ClientCinematicSkillRenderer {
             // 4) Vụ nổ xoáy ở đầu tia
             billboardDisc(v, m, tip, (2.4f + t * 3.2f) * scale, 0xFFD8B4FE, alpha * 0.85f);
             ringAt(v, m, tip, dir, right, up, (3.0f + t * 5.5f) * scale, 0.45f * scale, 0xFFFFFFFF, alpha * 0.85f);
+        }
+    }
+
+    /**
+     * TAKAMURA SLASH 3D:
+     * - powerMultiplier > 0: Trảm Không Xuyên Tòa Nhà (Sóng kiếm khí bán nguyệt 35m + vệt chém trắng-đỏ)
+     * - powerMultiplier < 0: Loạn Trảm Không Gian (Lồng lưới 14 nhát chém 3D bao vây)
+     */
+    private static void renderTakamuraSlash(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = (float) Math.sin(t * Math.PI);
+        if (alpha <= 0.02f) return;
+
+        Vec3 dir = skill.direction();
+        if (dir == null || dir.lengthSqr() < 1e-4) dir = new Vec3(0, 0, 1);
+        dir = dir.normalize();
+        Vec3 right = dir.cross(new Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+        right = right.normalize();
+        Vec3 up = right.cross(dir).normalize();
+
+        if (skill.powerMultiplier() >= 0.0f) {
+            float scale = Math.max(1.0f, skill.powerMultiplier());
+            float dist = t * 28.0f * scale;
+            Vec3 wavePos = dir.scale(dist);
+            drawOrientedArc(v, m, wavePos, dir, right, up, 3.8f * scale, 0.55f * scale, -1.25f, 1.25f, 0.25f, 0xFFFFFFFF, alpha);
+            drawOrientedArc(v, m, wavePos, dir, right, up, 3.4f * scale, 0.35f * scale, -1.15f, 1.15f, 0.25f, 0xFFDC2626, alpha * 0.85f);
+            stroke(v, m, Vec3.ZERO, wavePos.add(dir.scale(4.0)), 0.14f * scale, alpha * 0.7f, 0xFFE2E8F0);
+        } else {
+            float radius = Math.max(4.0f, -skill.powerMultiplier() * 4.5f);
+            for (int i = 0; i < 14; i++) {
+                double a1 = i * 1.73 + 0.4;
+                double a2 = a1 + Math.PI * 0.85;
+                float y1 = (float) Math.sin(i * 2.1) * radius * 0.45f;
+                float y2 = (float) Math.cos(i * 1.9) * radius * 0.45f;
+                Vec3 p1 = new Vec3(Math.cos(a1) * radius, y1, Math.sin(a1) * radius);
+                Vec3 p2 = new Vec3(Math.cos(a2) * radius, y2, Math.sin(a2) * radius);
+                int col = (i % 3 == 0) ? 0xFFDC2626 : 0xFFFFFFFF;
+                stroke(v, m, p1, p2, (0.16f + (1.0f - t) * 0.12f), alpha * 0.92f, col);
+            }
+            ring(v, m, 0.15f, radius * (0.7f + t * 0.3f), 0.25f, 0xFFE2E8F0, alpha * 0.75f);
+        }
+    }
+
+    /**
+     * LÃNH ĐỊA MAHITO: TỰ BẾ VIÊN ĐỐN KHỎA (3D Vòm tối + Hàng chục bàn tay đan xen)
+     */
+    private static void renderMahitoDomain(VertexConsumer v, Matrix4f m, ActiveSkillInstance skill, float age) {
+        float t = Math.clamp(age / Math.max(1.0f, skill.totalTicks()), 0.0f, 1.0f);
+        float alpha = Math.min(1.0f, t * 5.0f) * Math.min(1.0f, (1.0f - t) * 5.0f);
+        if (alpha <= 0.02f) return;
+
+        float radius = 15.5f * Math.min(1.0f, t * 4.0f);
+        // Vòng kết giới nền + vòm tối tím-xanh linh hồn
+        ring(v, m, 0.15f, radius, 0.45f, 0xFF6B21A8, alpha * 0.85f);
+        ring(v, m, 4.0f, radius * 0.92f, 0.28f, 0xFF22D3EE, alpha * 0.65f);
+        ring(v, m, 8.5f, radius * 0.72f, 0.24f, 0xFF9333EA, alpha * 0.60f);
+        ring(v, m, 12.5f, radius * 0.42f, 0.20f, 0xFF22D3EE, alpha * 0.55f);
+
+        // 16 Bàn tay 3D khổng lồ mọc quanh vòm vươn vào trung tâm
+        for (int h = 0; h < 16; h++) {
+            double ang = h * (Math.PI * 2.0 / 16.0) + age * 0.015;
+            float baseR = radius * 0.88f;
+            Vec3 wrist = new Vec3(Math.cos(ang) * baseR, 0.5 + (h % 3) * 1.4, Math.sin(ang) * baseR);
+            Vec3 palm = new Vec3(Math.cos(ang) * (baseR * 0.58), 3.4 + Math.sin(age * 0.08 + h) * 0.6, Math.sin(ang) * (baseR * 0.58));
+            stroke(v, m, wrist, palm, 0.48f, alpha * 0.82f, (h % 2 == 0) ? 0xFFCBD5E1 : 0xFF7E22CE);
+            // 4 ngón tay vươn dài từ lòng bàn tay
+            for (int f = -2; f <= 1; f++) {
+                double fang = ang + f * 0.16;
+                Vec3 tip = palm.add(-Math.cos(fang) * 2.2, 1.8 + (f % 2) * 0.4, -Math.sin(fang) * 2.2);
+                stroke(v, m, palm, tip, 0.16f, alpha * 0.88f, 0xFFE2E8F0);
+            }
         }
     }
 }

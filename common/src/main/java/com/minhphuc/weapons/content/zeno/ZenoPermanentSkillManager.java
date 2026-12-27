@@ -40,9 +40,13 @@ public final class ZenoPermanentSkillManager {
     public static final int SKILL_ID_ZENO_ERASE = 200;
     public static final int SKILL_ID_GROW_TARGET = 201;
     public static final int SKILL_ID_SHRINK_TARGET = 202;
+    public static final int SKILL_ID_TAKAMURA_SLASH = 203;
+    public static final int SKILL_ID_IDLE_TRANSFIGURATION = 204;
 
     private static final String TAG_ERASE = "UnlockedZenoErase";
     private static final String TAG_SIZE = "UnlockedSizeSkill";
+    private static final String TAG_TAKAMURA = "UnlockedTakamuraSlash";
+    private static final String TAG_MAHITO = "UnlockedIdleTransfiguration";
     private static final ResourceLocation SCALE_MOD_ID = ResourceLocation.fromNamespaceAndPath("weapons", "zeno_infinite_scale");
 
     private static final Map<UUID, Long> ERASE_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
@@ -59,6 +63,26 @@ public final class ZenoPermanentSkillManager {
         return EntityDataHelper.getCustomData(player).getBoolean(TAG_SIZE);
     }
 
+    public static boolean hasTakamuraSlash(ServerPlayer player) {
+        return EntityDataHelper.getCustomData(player).getBoolean(TAG_TAKAMURA);
+    }
+
+    public static boolean hasIdleTransfiguration(ServerPlayer player) {
+        return EntityDataHelper.getCustomData(player).getBoolean(TAG_MAHITO);
+    }
+
+    public static void unlockTakamuraSlash(ServerPlayer player) {
+        EntityDataHelper.getCustomData(player).putBoolean(TAG_TAKAMURA, true);
+        syncToClient(player);
+        player.sendSystemMessage(Component.literal("§7§l[ORDER - TAKAMURA] §fBạn đã lĩnh hội vĩnh viễn tuyệt kỹ §f§l★ Vô Thanh Nhất Trảm§f (chết không mất)! Nhấn §e[G] §fhoặc §e[Z] §fđể chọn."));
+    }
+
+    public static void unlockIdleTransfiguration(ServerPlayer player) {
+        EntityDataHelper.getCustomData(player).putBoolean(TAG_MAHITO, true);
+        syncToClient(player);
+        player.sendSystemMessage(Component.literal("§3§l[VÔ VI CHUYỂN BIẾN] §fBạn đã lĩnh hội vĩnh viễn kỹ năng §d§l★ Vô Vi Chuyển Biến§f (chết không mất)! Nhấn §e[G] §fhoặc §e[Z] §fđể chọn."));
+    }
+
     public static void unlockZenoErase(ServerPlayer player) {
         EntityDataHelper.getCustomData(player).putBoolean(TAG_ERASE, true);
         syncToClient(player);
@@ -72,11 +96,16 @@ public final class ZenoPermanentSkillManager {
     }
 
     public static void syncToClient(ServerPlayer player) {
-        ModMessages.sendToPlayer(new ClientboundSyncZenoSkillsPacket(hasZenoErase(player), hasSizeSkill(player)), player);
+        ModMessages.sendToPlayer(new ClientboundSyncZenoSkillsPacket(
+                hasZenoErase(player), hasSizeSkill(player), hasTakamuraSlash(player), hasIdleTransfiguration(player)), player);
     }
 
     public static boolean isPermanentSkillId(int skillId) {
-        return skillId == SKILL_ID_ZENO_ERASE || skillId == SKILL_ID_GROW_TARGET || skillId == SKILL_ID_SHRINK_TARGET;
+        return skillId == SKILL_ID_ZENO_ERASE
+                || skillId == SKILL_ID_GROW_TARGET
+                || skillId == SKILL_ID_SHRINK_TARGET
+                || skillId == SKILL_ID_TAKAMURA_SLASH
+                || skillId == SKILL_ID_IDLE_TRANSFIGURATION;
     }
 
     public static String getSkillName(int skillId) {
@@ -84,6 +113,8 @@ public final class ZenoPermanentSkillManager {
             case SKILL_ID_ZENO_ERASE -> "§d§l★ Toàn Vương: Xóa Sổ (Zeno Erase)";
             case SKILL_ID_GROW_TARGET -> "§e§l★ Phóng To Sinh Vật (Mục Tiêu)";
             case SKILL_ID_SHRINK_TARGET -> "§a§l★ Thu Nhỏ Sinh Vật (Mục Tiêu)";
+            case SKILL_ID_TAKAMURA_SLASH -> "§f§l★ Vô Thanh Nhất Trảm (Takamura)";
+            case SKILL_ID_IDLE_TRANSFIGURATION -> "§3§l★ Vô Vi Chuyển Biến (Mahito)";
             default -> "§7Chưa chọn";
         };
     }
@@ -111,7 +142,73 @@ public final class ZenoPermanentSkillManager {
             }
             return true;
         }
+        if (skillId == SKILL_ID_TAKAMURA_SLASH) {
+            if (!hasTakamuraSlash(player) && !player.isCreative()) return false;
+            if (player.isShiftKeyDown()) {
+                com.minhphuc.weapons.content.sakamoto.TakamuraKatanaItem.castOmnidirectionalCage(sl, player);
+            } else {
+                com.minhphuc.weapons.content.sakamoto.TakamuraKatanaItem.castHorizonCleave(sl, player);
+            }
+            return true;
+        }
+        if (skillId == SKILL_ID_IDLE_TRANSFIGURATION) {
+            if (!hasIdleTransfiguration(player) && !player.isCreative()) return false;
+            castIdleTransfiguration(sl, player);
+            return true;
+        }
         return false;
+    }
+
+    private static void castIdleTransfiguration(ServerLevel sl, ServerPlayer player) {
+        long now = sl.getGameTime();
+        if (player.isShiftKeyDown()) {
+            // Bành Trướng Lãnh Địa: Tự Bế Viên Đốn Khỏa (16m 3D Hands)
+            Vec3 center = player.position();
+            ModMessages.sendToPlayers(sl.players(), new com.minhphuc.weapons.network.ClientboundCinematicSkillPacket(
+                    com.minhphuc.weapons.config.SkillVisualConfig.SKILL_MAHITO_DOMAIN,
+                    player.getUUID(), center, new Vec3(0, 1, 0), 80,
+                    com.minhphuc.weapons.network.ClientboundCinematicSkillPacket.ACTION_START, 1.0F
+            ));
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_ROAR, SoundSource.PLAYERS, 1.6F, 0.85F);
+            AABB dom = player.getBoundingBox().inflate(16.0D);
+            for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class, dom,
+                    e -> e != player && e.isAlive() && !e.getTags().contains("PlayerTransfiguredAlly"))) {
+                if (target.position().distanceToSqr(center) <= 16.0D * 16.0D) {
+                    target.invulnerableTime = 0;
+                    target.hurt(sl.damageSources().indirectMagic(player, player), Math.max(45.0F, target.getMaxHealth() * 0.22F));
+                    target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
+                }
+            }
+            player.displayClientMessage(Component.literal("§5§l[TỰ BẾ VIÊN ĐỐN KHỎA] §dLãnh địa Vô Vi Chuyển Biến đã bành trướng 16m!"), true);
+        } else {
+            // Chạm Linh Hồn (16m): Nổ linh hồn xuyên giáp + Biến mob thường thành đồng minh!
+            LivingEntity target = findTargetEntity(player, 16.0D, false);
+            if (target == null) {
+                player.displayClientMessage(Component.literal("§3[Vô Vi Chuyển Biến] §7Hãy nhắm vào mục tiêu trong 16m (hoặc giữ Shift để mở Lãnh Địa)!"), true);
+                return;
+            }
+            sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.4F, 0.85F);
+            sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(), target.getEyeY(), target.getZ(), 24, 0.4, 0.6, 0.4, 0.06);
+            if (target instanceof net.minecraft.world.entity.Mob mob && target.getMaxHealth() <= 60.0F && !(mob instanceof net.minecraft.world.entity.boss.wither.WitherBoss)) {
+                Vec3 pos = mob.position();
+                mob.discard();
+                var ally = net.minecraft.world.entity.EntityType.ZOMBIE.create(sl);
+                if (ally != null) {
+                    ally.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
+                    ally.addTag("PlayerTransfiguredAlly");
+                    ally.setCustomName(Component.literal("§d[Đồng Minh Biến Hình]"));
+                    ally.setCustomNameVisible(true);
+                    ally.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST, 2400, 2));
+                    ally.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 2400, 1));
+                    sl.addFreshEntity(ally);
+                }
+                player.displayClientMessage(Component.literal("§3[Vô Vi Chuyển Biến] §aĐã biến hình mục tiêu thành Đồng Minh Biến Hình!"), true);
+            } else {
+                target.invulnerableTime = 0;
+                target.hurt(sl.damageSources().indirectMagic(player, player), Math.max(55.0F, target.getMaxHealth() * 0.16F));
+                player.displayClientMessage(Component.literal("§3[Vô Vi Chuyển Biến] §dĐã gây bùng nổ linh hồn xuyên giáp lên §e" + target.getName().getString()), true);
+            }
+        }
     }
 
     @Nullable

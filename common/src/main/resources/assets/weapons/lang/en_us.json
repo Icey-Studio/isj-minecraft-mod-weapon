@@ -478,5 +478,11 @@
   "item.weapons.super_dragon_ball_4": "Super Dragon Ball (4-Star)",
   "item.weapons.super_dragon_ball_5": "Super Dragon Ball (5-Star)",
   "item.weapons.super_dragon_ball_6": "Super Dragon Ball (6-Star)",
-  "item.weapons.super_dragon_ball_7": "Super Dragon Ball (7-Star)"
+  "item.weapons.super_dragon_ball_7": "Super Dragon Ball (7-Star)",
+  "entity.weapons.takamura": "Takamura (Order)",
+  "entity.weapons.mahito": "Mahito (Special Grade Curse)",
+  "item.weapons.takamura_katana": "Takamura's Katana",
+  "item.weapons.takamura_spawn_egg": "Takamura Spawn Egg",
+  "item.weapons.idle_transfiguration_core": "Idle Transfiguration Core",
+  "item.weapons.mahito_spawn_egg": "Mahito Spawn Egg"
 }

@@ -30,10 +30,14 @@ public class ClientSkillStateHandler {
     private static boolean azathothAutoLoot = false;
     private static boolean hasZenoErase = false;
     private static boolean hasSizeSkill = false;
+    private static boolean hasTakamuraSlash = false;
+    private static boolean hasIdleTransfiguration = false;
 
-    public static void handleZenoPermanentSkills(boolean erase, boolean size) {
+    public static void handleZenoPermanentSkills(boolean erase, boolean size, boolean takamura, boolean mahito) {
         hasZenoErase = erase;
         hasSizeSkill = size;
+        hasTakamuraSlash = takamura;
+        hasIdleTransfiguration = mahito;
     }
 
     public static boolean hasZenoErase() {
@@ -42,6 +46,14 @@ public class ClientSkillStateHandler {
 
     public static boolean hasSizeSkill() {
         return hasSizeSkill;
+    }
+
+    public static boolean hasTakamuraSlash() {
+        return hasTakamuraSlash;
+    }
+
+    public static boolean hasIdleTransfiguration() {
+        return hasIdleTransfiguration;
     }
 
     public static void handleSync(

@@ -91,6 +91,7 @@ public class TensuraEvents {
             TensuraEvents.onPlayerJoin(player);
             if (player instanceof ServerPlayer sp) {
                 applySeedSoulMilestoneBonuses(sp);
+                com.minhphuc.weapons.entity.sakamoto.TakamuraEntity.applyMasteryBonuses(sp);
             }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerLoginOrSync(player);
         });
@@ -98,6 +99,7 @@ public class TensuraEvents {
             MagiculesManager.onPlayerRespawn(oldPlayer, newPlayer);
             if (newPlayer instanceof ServerPlayer sp) {
                 applySeedSoulMilestoneBonuses(sp);
+                com.minhphuc.weapons.entity.sakamoto.TakamuraEntity.applyMasteryBonuses(sp);
             }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerClone(oldPlayer, newPlayer, wonGame);
         });
