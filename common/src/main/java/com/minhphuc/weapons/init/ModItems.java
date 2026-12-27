@@ -534,6 +534,21 @@ public class ModItems {
             () -> new com.minhphuc.weapons.content.tensura.MagisteelSmartphoneItem(new Item.Properties()));
 
     // ==========================================
+    // MODULE: TAKAMURA (SAKAMOTO DAYS) & MAHITO (JJK)
+    // ==========================================
+    public static final RegistrySupplier<Item> TAKAMURA_KATANA = ITEMS.register("takamura_katana",
+            () -> new com.minhphuc.weapons.content.sakamoto.TakamuraKatanaItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1)));
+
+    public static final RegistrySupplier<Item> TAKAMURA_SPAWN_EGG = ITEMS.register("takamura_spawn_egg",
+            () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.TAKAMURA, 0x4E382A, 0xB0B4BA, new Item.Properties()));
+
+    public static final RegistrySupplier<Item> IDLE_TRANSFIGURATION_CORE = ITEMS.register("idle_transfiguration_core",
+            () -> new com.minhphuc.weapons.content.jjk.IdleTransfigurationCoreItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
+
+    public static final RegistrySupplier<Item> MAHITO_SPAWN_EGG = ITEMS.register("mahito_spawn_egg",
+            () -> new dev.architectury.core.item.ArchitecturySpawnEggItem(com.minhphuc.weapons.entity.ModEntities.MAHITO, 0x9EB8CA, 0x222438, new Item.Properties()));
+
+    // ==========================================
     // MODULE: THE SHOOTING STAR (THE STELLAR REMOTE)
     // ==========================================
     public static final RegistrySupplier<Item> STELLAR_REMOTE = ITEMS.register("stellar_remote",
@@ -783,6 +798,10 @@ public class ModItems {
                         output.accept(ZENO_ERASE_SKILL.get());
                         output.accept(ZENO_DESTRUCTION_SKILL.get());
                         output.accept(ZENO_SPAWN_EGG.get());
+                        output.accept(TAKAMURA_KATANA.get());
+                        output.accept(TAKAMURA_SPAWN_EGG.get());
+                        output.accept(IDLE_TRANSFIGURATION_CORE.get());
+                        output.accept(MAHITO_SPAWN_EGG.get());
 
                         // Hệ Sinh Thái Dragon Ball Super
                         output.accept(DRAGON_RADAR.get());

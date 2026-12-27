@@ -291,6 +291,22 @@ public class ModEntities {
         return true;
     }
 
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.sakamoto.TakamuraEntity>> TAKAMURA =
+            ENTITY_TYPES.register("takamura", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.sakamoto.TakamuraEntity::new, MobCategory.MONSTER)
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(16)
+                            .build("takamura")
+            );
+
+    public static final RegistrySupplier<EntityType<com.minhphuc.weapons.entity.jjk.MahitoEntity>> MAHITO =
+            ENTITY_TYPES.register("mahito", () ->
+                    EntityType.Builder.of(com.minhphuc.weapons.entity.jjk.MahitoEntity::new, MobCategory.MONSTER)
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(16)
+                            .build("mahito")
+            );
+
     public static void register() {
         ENTITY_TYPES.register();
         EntityAttributeRegistry.register(PRIMORDIAL_DEMON, PrimordialDemonEntity::createAttributes);
@@ -320,6 +336,8 @@ public class ModEntities {
         EntityAttributeRegistry.register(BEERUS, com.minhphuc.weapons.entity.dbs.BeerusEntity::createAttributes);
         EntityAttributeRegistry.register(DAISHINKAN, com.minhphuc.weapons.entity.dbs.DaishinkanEntity::createAttributes);
         EntityAttributeRegistry.register(ZENO_GUARD, com.minhphuc.weapons.entity.dbs.ZenoGuardEntity::createAttributes);
+        EntityAttributeRegistry.register(TAKAMURA, com.minhphuc.weapons.entity.sakamoto.TakamuraEntity::createAttributes);
+        EntityAttributeRegistry.register(MAHITO, com.minhphuc.weapons.entity.jjk.MahitoEntity::createAttributes);
 
         // Đăng ký quy tắc Spawn Placement cho các thực thể thù địch xuất hiện tự nhiên (Kèm bộ lọc chống trùng cụm)
         SpawnPlacementsRegistry.register(CHRONOA, SpawnPlacementTypes.ON_GROUND,
@@ -364,6 +382,8 @@ public class ModEntities {
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ModEntities::checkBossSpawnRules);
         SpawnPlacementsRegistry.register(ZENO, SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, com.minhphuc.weapons.entity.zeno.ZenoEntity::checkWildSpawnRules);
+        SpawnPlacementsRegistry.register(MAHITO, SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, com.minhphuc.weapons.entity.jjk.MahitoEntity::checkMahitoSpawnRules);
 
         // Bổ sung vào Biome Overworld với trọng số hiếm (1-2), tuyệt đối KHÔNG dùng setSpawnCost để tránh nghẽn CPU/TPS
         BiomeModifications.addProperties((context, mutable) -> {
@@ -384,6 +404,7 @@ public class ModEntities {
                 spawns.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(HINATA.get(), 1, 1, 1));
                 spawns.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(CURSED_IDOL.get(), 1, 1, 1));
                 spawns.addSpawn(MobCategory.CREATURE, new MobSpawnSettings.SpawnerData(ZENO.get(), 1, 1, 1));
+                spawns.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(MAHITO.get(), 1, 1, 1));
             }
             if (context.hasTag(BiomeTags.IS_NETHER)) {
                 mutable.getSpawnProperties().addSpawn(

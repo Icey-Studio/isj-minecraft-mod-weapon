@@ -477,5 +477,11 @@
   "item.weapons.super_dragon_ball_4": "Ngọc Rồng Siêu Cấp 4★",
   "item.weapons.super_dragon_ball_5": "Ngọc Rồng Siêu Cấp 5★",
   "item.weapons.super_dragon_ball_6": "Ngọc Rồng Siêu Cấp 6★",
-  "item.weapons.super_dragon_ball_7": "Ngọc Rồng Siêu Cấp 7★"
+  "item.weapons.super_dragon_ball_7": "Ngọc Rồng Siêu Cấp 7★",
+  "entity.weapons.takamura": "Takamura (Order)",
+  "entity.weapons.mahito": "Mahito (Nguyền Hồn Đặc Cấp)",
+  "item.weapons.takamura_katana": "Katana của Takamura",
+  "item.weapons.takamura_spawn_egg": "Trứng Triệu Hồi Takamura",
+  "item.weapons.idle_transfiguration_core": "Hạt Nhân Vô Vi (Vô Vi Chuyển Biến)",
+  "item.weapons.mahito_spawn_egg": "Trứng Triệu Hồi Mahito"
 }
