@@ -45,6 +45,7 @@ public final class SkillVisualConfig {
     public static final int SKILL_TAKAMURA_SLASH = 34;
     public static final int SKILL_MAHITO_DOMAIN = 35;
     public static final int SKILL_NAKIME_SHOJI = 36;
+    public static final int SKILL_BLACK_LIGHTNING = 37;
 
     private static boolean globalCinematicEnabled = true;
     private static final BitSet disabledSkills = new BitSet(64);
