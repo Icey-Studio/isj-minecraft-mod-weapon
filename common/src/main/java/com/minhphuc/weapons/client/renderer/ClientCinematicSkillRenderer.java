@@ -269,6 +269,7 @@ public final class ClientCinematicSkillRenderer {
     }
 
     public static void render(PoseStack matrices, Camera camera, float tickDelta) {
+        ClientMagiculeAuraRenderer.render(matrices, camera, tickDelta);
         if (activeSkills.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();

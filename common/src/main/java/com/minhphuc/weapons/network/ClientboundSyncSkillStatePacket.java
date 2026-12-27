@@ -27,6 +27,7 @@ public class ClientboundSyncSkillStatePacket {
     private final long maxMagicules;
     private final long ep;
     private final boolean azathothAutoLoot;
+    private final boolean magiculeClairvoyance;
 
     public ClientboundSyncSkillStatePacket(
             boolean safeMode,
@@ -46,7 +47,8 @@ public class ClientboundSyncSkillStatePacket {
             long magicules,
             long maxMagicules,
             long ep,
-            boolean azathothAutoLoot
+            boolean azathothAutoLoot,
+            boolean magiculeClairvoyance
     ) {
         this.safeMode = safeMode;
         this.hasTacticalMark = hasTacticalMark;
@@ -66,6 +68,7 @@ public class ClientboundSyncSkillStatePacket {
         this.maxMagicules = Math.max(1L, maxMagicules);
         this.ep = ep;
         this.azathothAutoLoot = azathothAutoLoot;
+        this.magiculeClairvoyance = magiculeClairvoyance;
     }
 
     public ClientboundSyncSkillStatePacket(FriendlyByteBuf buf) {
@@ -105,6 +108,7 @@ public class ClientboundSyncSkillStatePacket {
         this.maxMagicules = Math.max(1L, buf.readVarLong());
         this.ep = buf.readVarLong();
         this.azathothAutoLoot = buf.readBoolean();
+        this.magiculeClairvoyance = buf.readBoolean();
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -139,6 +143,7 @@ public class ClientboundSyncSkillStatePacket {
         buf.writeVarLong(this.maxMagicules);
         buf.writeVarLong(this.ep);
         buf.writeBoolean(this.azathothAutoLoot);
+        buf.writeBoolean(this.magiculeClairvoyance);
     }
 
     public void handle(Supplier<NetworkManager.PacketContext> contextSupplier) {
@@ -161,7 +166,8 @@ public class ClientboundSyncSkillStatePacket {
                 this.magicules,
                 this.maxMagicules,
                 this.ep,
-                this.azathothAutoLoot
+                this.azathothAutoLoot,
+                this.magiculeClairvoyance
         ));
     }
 }

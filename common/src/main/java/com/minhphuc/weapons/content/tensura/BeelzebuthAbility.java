@@ -252,6 +252,9 @@ public class BeelzebuthAbility {
                     e -> e != v.caster && e.isAlive() && (v.caster == null || !com.minhphuc.weapons.entity.tensura.PrimordialDemonEntity.isContractedAllyOfPlayer(v.caster.getUUID(), e)));
 
             for (Entity entity : suctionTargets) {
+                if (entity instanceof LivingEntity le && v.level.getGameTime() % 10L == 0L) {
+                    MagiculesManager.drainTargetMagicules(v.level, v.caster, le, 20_000L);
+                }
                 double dist = entity.position().distanceTo(c);
 
                 if (v.form == 0) {

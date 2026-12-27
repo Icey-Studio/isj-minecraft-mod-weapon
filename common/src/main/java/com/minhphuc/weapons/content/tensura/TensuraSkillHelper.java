@@ -259,12 +259,13 @@ public class TensuraSkillHelper {
         long maxMagicules = MagiculesManager.getMaxMagicules(player);
         long ep = MagiculesManager.getTotalEp(player);
         boolean azathothAutoLoot = AzathothStomachData.isAutoLootEnabled(player);
+        boolean clairvoyance = MagiculesManager.isMagiculeClairvoyanceActive(player);
 
         com.minhphuc.weapons.network.ModMessages.sendToPlayer(
                 new com.minhphuc.weapons.network.ClientboundSyncSkillStatePacket(
                         safeMode, hasTactical, hasAnchor, isTrueDemonLord, hasCreation, isPrimordial,
                         demonOrd, lordIdx, currentName, selectedAnchor, anchorLabels, favorites, cooldowns, raphaelAuto,
-                        magicules, maxMagicules, ep, azathothAutoLoot
+                        magicules, maxMagicules, ep, azathothAutoLoot, clairvoyance
                 ),
                 player
         );

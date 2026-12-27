@@ -1499,6 +1499,14 @@ public class TensuraEvents {
 
     public static EventResult onInteractEntity(Player player, Entity entity, InteractionHand hand) {
         if (player instanceof ServerPlayer sp) {
+            if (hand == InteractionHand.MAIN_HAND && entity instanceof LivingEntity target && target.isAlive()
+                    && sp.isShiftKeyDown() && sp.getMainHandItem().isEmpty()
+                    && MagiculesManager.isMagiculeClairvoyanceActive(sp)
+                    && MagiculesManager.isAlliedTarget(sp, target)) {
+                MagiculesManager.transferMagiculesToAlly(sp.serverLevel(), sp, target);
+                return EventResult.interruptTrue();
+            }
+
             // Khi ở chế độ Khán Giả click vào Ác ma đã thuần phục của mình -> Bắt đầu Nhập Xác
             if (entity instanceof PrimordialDemonEntity demon && demon.isAlive() && demon.isTame() && demon.isOwnedBy(sp)) {
                 if (sp.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR) {
