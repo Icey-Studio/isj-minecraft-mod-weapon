@@ -28,6 +28,7 @@ public class ClientSkillStateHandler {
     private static long maxMagicules = 100_000L;
     private static long ep = 100_000L;
     private static boolean azathothAutoLoot = false;
+    private static boolean magiculeClairvoyance = false;
     private static boolean hasZenoErase = false;
     private static boolean hasSizeSkill = false;
     private static boolean hasTakamuraSlash = false;
@@ -74,7 +75,8 @@ public class ClientSkillStateHandler {
             long magiculesIn,
             long maxMagiculesIn,
             long epIn,
-            boolean azathothAutoLootIn
+            boolean azathothAutoLootIn,
+            boolean magiculeClairvoyanceIn
     ) {
         if (raphaelAutoBattle != raphaelAutoBattleIn) {
             raphaelTakeoverFlashMs = System.currentTimeMillis();
@@ -92,6 +94,7 @@ public class ClientSkillStateHandler {
         maxMagicules = Math.max(1L, maxMagiculesIn);
         ep = Math.max(0L, epIn);
         azathothAutoLoot = azathothAutoLootIn;
+        magiculeClairvoyance = magiculeClairvoyanceIn;
         safeMode = safeModeIn;
         hasTacticalMark = hasTacticalIn;
         hasAnchorMark = hasAnchorIn;
@@ -192,6 +195,10 @@ public class ClientSkillStateHandler {
 
     public static boolean isAzathothAutoLoot() {
         return azathothAutoLoot;
+    }
+
+    public static boolean isMagiculeClairvoyanceActive() {
+        return magiculeClairvoyance;
     }
 
     public static float getRaphaelTakeoverFlashProgress() {
