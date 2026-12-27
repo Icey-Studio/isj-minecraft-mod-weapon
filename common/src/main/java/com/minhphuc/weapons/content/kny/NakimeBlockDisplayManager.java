@@ -87,6 +87,10 @@ public final class NakimeBlockDisplayManager {
         tag.putInt("interpolation_duration", 4);
         tag.putInt("start_interpolation", 0);
         tag.putFloat("view_range", 1.5F);
+        CompoundTag brightness = new CompoundTag();
+        brightness.putInt("sky", 15);
+        brightness.putInt("block", 15);
+        tag.put("brightness", brightness);
 
         disp.load(tag);
         disp.setPos(pos.x, pos.y, pos.z);

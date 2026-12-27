@@ -6,6 +6,7 @@ import com.minhphuc.weapons.entity.tensura.PrimordialDemonEntity;
 import com.minhphuc.weapons.entity.tensura.VelgryndEntity;
 import com.minhphuc.weapons.network.ClientboundCinematicSkillPacket;
 import com.minhphuc.weapons.network.ModMessages;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +19,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -46,6 +49,7 @@ public final class WhiteFlameAbility {
         public final Vec3 center;
         public final double radius;
         public final boolean trueDemonLord;
+        public final List<BlockPos> tempFireBlocks = new ArrayList<>();
         public int ticksRemaining;
 
         public ActiveWhiteFlameZone(ServerLevel level, UUID casterUuid, Vec3 center, double radius, boolean trueDemonLord, int durationTicks) {
@@ -106,19 +110,33 @@ public final class WhiteFlameAbility {
                 ? directTarget.position().add(0.0D, directTarget.getBbHeight() * 0.45D, 0.0D)
                 : hitPos;
 
-        // Dựng hàng chục ngọn lửa WHITE_FIRE thật (BlockDisplay) cháy bập bùng 3.5s
-        var whiteFireState = com.minhphuc.weapons.init.ModBlocks.WHITE_FIRE.get().defaultBlockState();
+        // Đặt block WHITE_FIRE thật tạm thời trên mặt đất (tự tắt sau 3.5s, không cháy lan) + BlockDisplay fullbright
+        BlockState whiteFireState = com.minhphuc.weapons.init.ModBlocks.WHITE_FIRE.get().defaultBlockState();
+        ActiveWhiteFlameZone zone = new ActiveWhiteFlameZone(level, player.getUUID(), impactCenter, radius, isTrueDemonLord, 70);
         int fireCount = isTrueDemonLord ? 18 : 12;
         for (int i = 0; i < fireCount; i++) {
             double ang = (Math.PI * 2.0 * i / fireCount) + level.random.nextDouble() * 0.4D;
             double dist = (i == 0) ? 0.0D : (1.2D + level.random.nextDouble() * (radius * 0.78D));
             Vec3 fp = impactCenter.add(Math.cos(ang) * dist, 0.0D, Math.sin(ang) * dist);
-            float fScale = (isTrueDemonLord ? 1.9F : 1.4F) + level.random.nextFloat() * 0.9F;
+            float fScale = (isTrueDemonLord ? 1.75F : 1.3F) + level.random.nextFloat() * 0.65F;
             com.minhphuc.weapons.content.kny.NakimeBlockDisplayManager.spawnDisplay(
                     level, fp, whiteFireState,
-                    new org.joml.Vector3f(fScale, fScale * 1.25F, fScale),
-                    (float) ang, new Vec3(0, 0.01D, 0), 70
+                    new org.joml.Vector3f(fScale, fScale * 1.2F, fScale),
+                    (float) ang, new Vec3(0, 0.008D, 0), 70
             );
+
+            // Tìm bề mặt đất gần fp để đặt block WHITE_FIRE thật tạm thời
+            BlockPos basePos = BlockPos.containing(fp);
+            for (int dy = 2; dy >= -3; dy--) {
+                BlockPos check = basePos.offset(0, dy, 0);
+                BlockPos below = check.below();
+                BlockState cur = level.getBlockState(check);
+                if ((cur.isAir() || cur.canBeReplaced()) && level.getBlockState(below).isSolidRender(level, below)) {
+                    level.setBlock(check, whiteFireState, 3);
+                    zone.tempFireBlocks.add(check);
+                    break;
+                }
+            }
         }
         level.sendParticles(ParticleTypes.FLASH, impactCenter.x, impactCenter.y + 1.0D, impactCenter.z, 2, 0.2D, 0.2D, 0.2D, 0.0D);
 
@@ -158,8 +176,8 @@ public final class WhiteFlameAbility {
             }
         }
 
-        // Tạo vùng Thiêu Đốt Linh Hồn kéo dài 3 giây (60 ticks)
-        ACTIVE_ZONES.add(new ActiveWhiteFlameZone(level, player.getUUID(), impactCenter, radius, isTrueDemonLord, 60));
+        // Kích hoạt vùng Thiêu Đốt Linh Hồn 3.5 giây (70 ticks)
+        ACTIVE_ZONES.add(zone);
     }
 
     public static void tick(ServerLevel level) {
@@ -171,6 +189,11 @@ public final class WhiteFlameAbility {
                 if (zone.level != level) continue;
                 zone.ticksRemaining--;
                 if (zone.ticksRemaining <= 0) {
+                    for (BlockPos bp : zone.tempFireBlocks) {
+                        if (level.getBlockState(bp).is(com.minhphuc.weapons.init.ModBlocks.WHITE_FIRE.get())) {
+                            level.setBlock(bp, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
                     it.remove();
                     continue;
                 }
