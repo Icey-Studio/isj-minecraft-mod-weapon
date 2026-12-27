@@ -535,14 +535,14 @@ public class GuideBookScreen extends Screen {
         int dy = top + 34;
         dy = drawWrapped(g, "§d§lHạt Giống Ma Vương §7& §6Ngọc Thức Tỉnh", descX, dy, descW, maxY);
         dy += 2;
-        dy = drawWrapped(g, "§a• Sinh tồn: §fĐạt §e10+ EXP§f, tiêu diệt quái để thu thập §d10.000 Linh Hồn§f, sau đó [Chuột Phải] Hạt Giống kích hoạt Lễ Hội Thu Hoạch.", descX, dy, descW, maxY);
+        dy = drawWrapped(g, "§a• Sinh tồn: §fĐạt §e10+ EXP§f, tiêu diệt quái nhặt §bLinh Hồn Quái Vật§f, đưa vào §5Dạ Dày [B] §fchuyển hóa đủ §d320 Linh Hồn (5×64)§f, sau đó ngủ để kích hoạt Lễ Hội Thu Hoạch.", descX, dy, descW, maxY);
         dy = drawWrapped(g, "§e• Đốt giai đoạn: §fDùng §dNgọc Thức Tỉnh Ma Vương§f để thăng cấp trực tiếp kèm tối đa 3 kỹ năng tiến hóa.", descX, dy, descW, maxY);
 
         int iconY = top + 98;
         drawIconRow(g, left + 16, iconY, mouseX, mouseY,
                 new ItemStack(ModItems.DEMON_LORD_SEED.get()),
                 new ItemStack(ModItems.DEMON_LORD_AWAKENING_ORB.get()),
-                new ItemStack(ModItems.DEMON_LORD_SOUL.get()));
+                new ItemStack(ModItems.MOB_SOUL.get()));
         drawWrapped(g, "§7Hạt Giống · Ngọc Thức Tỉnh · Linh Hồn Ma Vương", left + 82, iconY + 5, bookW - 96, maxY);
 
         int y = top + 123;
@@ -624,7 +624,7 @@ public class GuideBookScreen extends Screen {
         drawIconRow(g, left + 16, iconY, mouseX, mouseY,
                 new ItemStack(ModBlocks.BLACK_FIRE.get()),
                 new ItemStack(ModItems.FAKE_SOUL.get()),
-                new ItemStack(ModItems.DEMON_LORD_SOUL.get()));
+                new ItemStack(ModItems.MOB_SOUL.get()));
         drawWrapped(g, "§6[Hắc Viêm Ngục · Ngày Tận Thế · Azathoth · Lời Chúc Tử Vong · Siêu Tân Tinh]", left + 82, iconY + 5, bookW - 96, maxY);
 
         int y = top + 56;

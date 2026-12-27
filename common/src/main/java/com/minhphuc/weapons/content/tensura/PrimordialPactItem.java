@@ -200,7 +200,7 @@ public class PrimordialPactItem extends Item {
         int count = 0;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.DEMON_LORD_SOUL.get())) {
+            if (stack.is(ModItems.MOB_SOUL.get())) {
                 count += stack.getCount();
             }
         }
@@ -211,7 +211,7 @@ public class PrimordialPactItem extends Item {
         int remaining = amount;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.DEMON_LORD_SOUL.get())) {
+            if (stack.is(ModItems.MOB_SOUL.get())) {
                 int count = stack.getCount();
                 if (count <= remaining) {
                     remaining -= count;

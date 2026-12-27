@@ -271,11 +271,13 @@ public class TensuraEvents {
         }
     }
 
+    public static final int REQUIRED_AWAKENING_SOULS = 320; // 5 x 64 Linh Hồn
+
     public static int countSoulsInInventory(ServerPlayer player) {
         int count = 0;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.DEMON_LORD_SOUL.get())) {
+            if (stack.is(ModItems.MOB_SOUL.get())) {
                 count += stack.getCount();
             }
         }
@@ -284,20 +286,11 @@ public class TensuraEvents {
 
     public static int getAvailableSouls(ServerPlayer player) {
         CompoundTag playerData = EntityDataHelper.getCustomData(player);
-        int nbtSouls = playerData.getInt("TensuraCollectedSouls");
-        int invSouls = countSoulsInInventory(player);
-        return nbtSouls + invSouls;
+        return playerData.getInt("TensuraCollectedSouls");
     }
 
     public static void consumeAllSouls(ServerPlayer player) {
-        // Xóa sạch toàn bộ vật phẩm Linh Hồn trên tay chính, tay phụ và trong túi đồ
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.DEMON_LORD_SOUL.get())) {
-                player.getInventory().setItem(i, ItemStack.EMPTY);
-            }
-        }
-        // Xóa bộ đếm trong dữ liệu NBT
+        // Xóa bộ đếm Linh Hồn đã chuyển hóa trong dữ liệu NBT sau khi hoàn tất nghi thức
         EntityDataHelper.getCustomData(player).putInt("TensuraCollectedSouls", 0);
     }
 
@@ -326,35 +319,8 @@ public class TensuraEvents {
             return;
         }
 
-        // 2. Thu thập Linh Hồn Ma Vương nếu đã kích hoạt Hạt Giống (chưa thành Chân Ma Vương)
-        // Áp dụng cho MỌI LOẠI VŨ KHÍ (Kiếm, Cung, Nỏ, Rìu, Găng tay, Búng tay SNAP...)
-        if (hasSeed && !isTrueDemonLord) {
-            // Rớt ra vật phẩm Linh Hồn Ma Vương dưới chân quái tử trận
-            ItemEntity soulDrop = new ItemEntity(
-                level, victim.getX(), victim.getY() + 0.5D, victim.getZ(),
-                new ItemStack(ModItems.DEMON_LORD_SOUL.get())
-            );
-            level.addFreshEntity(soulDrop);
-
-            int totalSouls = getAvailableSouls(player);
-            if (totalSouls < 64) {
-                int nbtSouls = playerData.getInt("TensuraCollectedSouls") + 1;
-                playerData.putInt("TensuraCollectedSouls", nbtSouls);
-                int totalAfter = getAvailableSouls(player);
-
-                // Kiểm tra Thể Xác Vật Lý (40 Linh Hồn) cho người chơi Thủy Tổ Ác Ma
-                if (PrimordialPlayerDataHelper.isPrimordial(player) && !PrimordialPlayerDataHelper.hasPhysicalBody(player) && totalAfter >= 40) {
-                    PrimordialPlayerDataHelper.setPhysicalBody(player, true);
-                    VoiceOfTheWorld.announce(player, "§d§l[GIỌNG NÓI THẾ GIỚI] §bBáo cáo. Cá thể đã thu thập đủ 40 Linh Hồn Ma Vương! Quá trình kiến tạo Thể Xác Vật Lý thành công.");
-                    level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.PLAYERS, 2.0F, 1.0F);
-                }
-
-                if (totalAfter % 10 == 0) {
-                    VoiceOfTheWorld.announce(player, "Báo cáo. Tiến độ thu thập Linh Hồn Ma Vương: " + totalAfter + "/64.");
-                }
-            }
-        }
+        // 2. Linh hồn quái vật được rớt thống nhất qua handleSoulDrop (MOB_SOUL).
+        // Người chơi phải đưa vào Dạ Dày [B] và Chuyển Hóa thành Ma Tố để tích lũy tiến độ 320 Linh Hồn.
         if (victim instanceof net.minecraft.world.entity.animal.IronGolem golem) {
             com.minhphuc.weapons.content.tensura.AntiMagicBarrierManager.onIronGolemDeath(level, golem);
         }
@@ -664,13 +630,13 @@ public class TensuraEvents {
         boolean hasSeed = playerData.getBoolean("TensuraHasSeed") || hasSeedItemInInventory(player);
         int totalSouls = getAvailableSouls(player);
 
-        // Đủ Hạt Giống + ít nhất 64 Linh Hồn -> Kích hoạt Lễ Hội Thức Tỉnh Ma Vương khi thức dậy!
-        if (hasSeed && totalSouls >= 64) {
+        // Đủ Hạt Giống + ít nhất 320 Linh Hồn (5x64 đã chuyển hóa trong Dạ Dày) -> Kích hoạt Lễ Hội Thức Tỉnh Ma Vương khi thức dậy!
+        if (hasSeed && totalSouls >= REQUIRED_AWAKENING_SOULS) {
             triggerDemonLordEvolution(player);
-        } else if (totalSouls >= 64 && !hasSeed) {
-            VoiceOfTheWorld.announce(player, "§cBáo cáo. Cá thể đã thu thập đủ §664 Linh Hồn §cnhưng §eCHƯA CÓ HẠT GIỐNG MA VƯƠNG§c! Cần sở hữu Hạt Giống Ma Vương để làm mầm mống thức tỉnh!");
-        } else if (hasSeed && totalSouls > 0 && totalSouls < 64) {
-            VoiceOfTheWorld.announce(player, "§7Báo cáo. Tiến độ thức tỉnh của cá thể chưa hoàn tất: §6" + totalSouls + "/64 Linh Hồn§7. Hãy tiêu diệt thêm cá thể để tích đủ!");
+        } else if (totalSouls >= REQUIRED_AWAKENING_SOULS && !hasSeed) {
+            VoiceOfTheWorld.announce(player, "§cBáo cáo. Cá thể đã chuyển hóa đủ §6320 Linh Hồn §cnhưng §eCHƯA CÓ HẠT GIỐNG MA VƯƠNG§c! Cần sở hữu Hạt Giống Ma Vương để làm mầm mống thức tỉnh!");
+        } else if (hasSeed && totalSouls > 0 && totalSouls < REQUIRED_AWAKENING_SOULS) {
+            VoiceOfTheWorld.announce(player, "§7Báo cáo. Tiến độ thức tỉnh của cá thể chưa hoàn tất: §6" + totalSouls + "/320 Linh Hồn§7. Hãy chuyển hóa thêm Linh Hồn trong Dạ Dày [B]!");
         }
     }
 
@@ -687,8 +653,8 @@ public class TensuraEvents {
             return false;
         }
 
-        if (totalSouls < 64) {
-            VoiceOfTheWorld.announce(player, "§cBáo cáo. Chưa đủ Linh Hồn! Hiện có: §6" + totalSouls + "/64§c.");
+        if (totalSouls < REQUIRED_AWAKENING_SOULS) {
+            VoiceOfTheWorld.announce(player, "§cBáo cáo. Chưa đủ Linh Hồn chuyển hóa trong Dạ Dày! Hiện có: §6" + totalSouls + "/320§c.");
             return false;
         }
 
@@ -1476,7 +1442,7 @@ public class TensuraEvents {
                     // Với Xương thường (Items.BONE) dùng cho chó sói bình thường thì pass
                 }
 
-                boolean isHoldingSoul = held.is(ModItems.MOB_SOUL.get()) || held.is(ModItems.DEMON_LORD_SOUL.get());
+                boolean isHoldingSoul = held.is(ModItems.MOB_SOUL.get());
                 int totalSouls = countTotalSouls(sp);
 
                 // Nếu click vào Dân Làng / Thương Nhân khi đang giữ Shift (mà KHÔNG cầm Linh Hồn trên tay) -> Nhường cho tính năng Trao Đổi (Trade GUI)
@@ -1528,7 +1494,7 @@ public class TensuraEvents {
         int invSouls = 0;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.MOB_SOUL.get()) || stack.is(ModItems.DEMON_LORD_SOUL.get())) {
+            if (stack.is(ModItems.MOB_SOUL.get())) {
                 invSouls += stack.getCount();
             }
         }
@@ -1544,7 +1510,7 @@ public class TensuraEvents {
         // 1. Tiêu hao trong túi đồ trước
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.MOB_SOUL.get()) || stack.is(ModItems.DEMON_LORD_SOUL.get())) {
+            if (stack.is(ModItems.MOB_SOUL.get())) {
                 int take = Math.min(stack.getCount(), needed);
                 stack.shrink(take);
                 needed -= take;

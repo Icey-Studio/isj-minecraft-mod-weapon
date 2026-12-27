@@ -35,9 +35,6 @@ public class ModItems {
     public static final RegistrySupplier<Item> DEMON_LORD_SEED = ITEMS.register("demon_lord_seed",
             () -> new com.minhphuc.weapons.content.tensura.DemonLordSeedItem(new Item.Properties()));
 
-    public static final RegistrySupplier<Item> DEMON_LORD_SOUL = ITEMS.register("demon_lord_soul",
-            () -> new com.minhphuc.weapons.content.tensura.DemonLordSoulItem(new Item.Properties()));
-
     public static final RegistrySupplier<Item> MARIABELL_SOUL = ITEMS.register("mariabell_soul",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16)));
 
@@ -620,7 +617,6 @@ public class ModItems {
                     .displayItems((parameters, output) -> {
                         output.accept(DEMON_LORD_AWAKENING_ORB.get());
                         output.accept(DEMON_LORD_SEED.get());
-                        output.accept(DEMON_LORD_SOUL.get());
                         output.accept(MAHORAGA_DHARMA_WHEEL.get());
                         output.accept(PRIMORDIAL_GRIMOIRE.get());
                         output.accept(PRIMORDIAL_REBIRTH_TOME.get());
