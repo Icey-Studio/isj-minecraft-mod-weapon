@@ -207,42 +207,50 @@ public final class InfinityCastleManager {
         boolean isOrigin = (cellX == 0 && cellZ == 0);
 
         if (isOrigin) {
-            // Sảnh Chính tại (0, 64, 0) + 8 Tháp bao quanh xếp khít chỉ cách nhau 1-2 block
-            buildTower(sl, bx + 0, bz + 0, 10, 10, 12, 13, 8, rng, true);
-            buildTower(sl, bx + 11, bz + 0, 10, 9, 20, 12, 8, rng, true);
-            buildTower(sl, bx + 22, bz + 0, 10, 10, 16, 13, 8, rng, true);
-            buildTower(sl, bx + 0, bz + 22, 10, 10, 16, 13, 8, rng, true);
-            buildTower(sl, bx + 11, bz + 23, 10, 9, 24, 11, 8, rng, true);
-            buildTower(sl, bx + 22, bz + 22, 10, 10, 12, 13, 8, rng, true);
-            buildTower(sl, bx + 0, bz + 11, 9, 10, 20, 11, 8, rng, true);
-            buildTower(sl, bx + 23, bz + 11, 9, 10, 20, 11, 8, rng, true);
+            // Sảnh Chính tại (0, 64, 0) + 8 Tháp cao tầng xếp khít chỉ cách nhau 1-2 block
+            buildTower(sl, bx + 0, bz + 0, 10, 10, 4, 18, 8, rng, true);
+            buildTower(sl, bx + 11, bz + 0, 10, 9, 8, 17, 8, rng, true);
+            buildTower(sl, bx + 22, bz + 0, 10, 10, 4, 18, 8, rng, true);
+            buildTower(sl, bx + 0, bz + 22, 10, 10, 8, 17, 8, rng, true);
+            buildTower(sl, bx + 11, bz + 23, 10, 9, 12, 16, 8, rng, true);
+            buildTower(sl, bx + 22, bz + 22, 10, 10, 4, 18, 8, rng, true);
+            buildTower(sl, bx + 0, bz + 11, 9, 10, 8, 17, 8, rng, true);
+            buildTower(sl, bx + 23, bz + 11, 9, 10, 8, 17, 8, rng, true);
             buildCentralPlaza(sl, bx + 9, bz + 9, 14, 14, 64);
         } else {
-            // Xếp khít 8-9 khối tháp mỗi ô 32x32 (chỉ chừa hẻm hẹp 1-2 block!)
-            buildTower(sl, bx + 0, bz + 0, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
-            buildTower(sl, bx + 11, bz + 0, 10, 10, 20 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
-            buildTower(sl, bx + 22, bz + 0, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            // Xếp khít 9 khối tháp mỗi ô 32x32 từ Y=4 lên Y=168 (hẻm hẹp 1-2 block)
+            buildTower(sl, bx + 0, bz + 0, 10, 10, 4 + rng.nextInt(2) * 8, 16 + rng.nextInt(3), 8, rng, true);
+            buildTower(sl, bx + 11, bz + 0, 10, 10, 8 + rng.nextInt(3) * 8, 15 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 0, 10, 10, 4 + rng.nextInt(2) * 8, 16 + rng.nextInt(3), 8, rng, true);
 
-            buildTower(sl, bx + 0, bz + 11, 10, 10, 28 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
-            buildTower(sl, bx + 22, bz + 11, 10, 10, 16 + rng.nextInt(4) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 0, bz + 11, 10, 10, 12 + rng.nextInt(3) * 8, 14 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 11, 10, 10, 8 + rng.nextInt(3) * 8, 15 + rng.nextInt(4), 8, rng, true);
 
-            buildTower(sl, bx + 0, bz + 22, 10, 10, 16 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
-            buildTower(sl, bx + 11, bz + 22, 10, 10, 24 + rng.nextInt(4) * 8, 8 + rng.nextInt(4), 8, rng, false);
-            buildTower(sl, bx + 22, bz + 22, 10, 10, 12 + rng.nextInt(3) * 8, 9 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 0, bz + 22, 10, 10, 8 + rng.nextInt(2) * 8, 16 + rng.nextInt(3), 8, rng, true);
+            buildTower(sl, bx + 11, bz + 22, 10, 10, 12 + rng.nextInt(3) * 8, 14 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 22, bz + 22, 10, 10, 4 + rng.nextInt(2) * 8, 16 + rng.nextInt(3), 8, rng, true);
 
-            buildTower(sl, bx + 11, bz + 11, 10, 10, 14 + rng.nextInt(3) * 16, 6 + rng.nextInt(4), 8, rng, false);
+            buildTower(sl, bx + 11, bz + 11, 10, 10, 6 + rng.nextInt(3) * 8, 14 + rng.nextInt(4), 8, rng, true);
         }
 
-        // Dầm gỗ & Cầu nối đan chéo ở nhiều độ cao (Y=24, 48, 64, 88, 112)
-        buildBridge(sl, bx, bz, 24, rng);
-        buildBridge(sl, bx, bz, 48, rng);
-        buildBridge(sl, bx, bz, 64, rng);
-        buildBridge(sl, bx, bz, 88, rng);
-        buildBridge(sl, bx, bz, 112, rng);
+        // Dầm gỗ & Cầu nối đan chéo dày đặc ở 7 tầng độ cao
+        for (int by : new int[]{16, 32, 48, 64, 80, 96, 112, 128}) {
+            buildBridge(sl, bx, bz, by, rng);
+        }
 
-        // Phòng lộn ngược treo trên cao (Y=136..148)
-        buildUpsideDownRoom(sl, bx + 4 + rng.nextInt(4), bz + 4 + rng.nextInt(4), 10, 10, 142);
-        buildUpsideDownRoom(sl, bx + 18 + rng.nextInt(3), bz + 18 + rng.nextInt(3), 10, 10, 146);
+        // Cầu thang gỗ bậc thang nối chéo giữa các tầng (giống ảnh 1-4)
+        buildDiagonalStaircase(sl, bx, bz, 48, 64, true);
+        buildDiagonalStaircase(sl, bx, bz, 64, 80, false);
+        buildDiagonalStaircase(sl, bx, bz, 80, 96, true);
+
+        // Phòng xoay ngang 90 độ gắn dọc trên vách tháp (tatami dựng đứng như ảnh 2-4)
+        buildSidewaysWallRoom(sl, bx + 10, bz + 12, 8, 8, 72 + rng.nextInt(2) * 16, true);
+        buildSidewaysWallRoom(sl, bx + 12, bz + 10, 8, 8, 56 + rng.nextInt(2) * 16, false);
+
+        // Phòng lộn ngược treo trên cao (Y=144..172) có chiếu tatami trần nhà
+        buildUpsideDownRoom(sl, bx + 2, bz + 2, 11, 11, 166);
+        buildUpsideDownRoom(sl, bx + 18, bz + 18, 11, 11, 170);
+        buildUpsideDownRoom(sl, bx + 10, bz + 10, 12, 12, 174);
 
         // Marker nhận diện ô đã dựng
         sl.setBlock(new BlockPos(bx + 2, 64, bz + 2), ModBlocks.CASTLE_GOLD_TRIM.get().defaultBlockState(), 2);
@@ -284,7 +292,7 @@ public final class InfinityCastleManager {
 
         for (int s = 0; s < stories; s++) {
             int fy = startY + s * storyH;
-            if (fy + storyH > 155) break;
+            if (fy + storyH > 168) break;
 
             // Sàn Tatami & Dầm viền gỗ sẫm
             for (int x = 0; x < w; x++) {
@@ -340,7 +348,7 @@ public final class InfinityCastleManager {
         }
 
         // Mái ngói đỉnh tháp
-        int topY = startY + Math.min(stories, (155 - startY) / storyH) * storyH;
+        int topY = startY + Math.min(stories, (168 - startY) / storyH) * storyH;
         for (int x = -1; x <= w; x++) {
             for (int z = -1; z <= d; z++) {
                 sl.setBlock(new BlockPos(sx + x, topY, sz + z), roof, 2);
@@ -408,20 +416,58 @@ public final class InfinityCastleManager {
 
     private static void buildUpsideDownRoom(ServerLevel sl, int sx, int sz, int w, int d, int roofY) {
         BlockState roof = ModBlocks.CASTLE_ROOF_TILE.get().defaultBlockState();
+        BlockState tatami = ModBlocks.TATAMI_MAT.get().defaultBlockState();
         BlockState lanternWall = ModBlocks.SHOJI_LANTERN_WALL.get().defaultBlockState();
         BlockState shoji = ModBlocks.SHOJI_WALL.get().defaultBlockState();
         BlockState pillar = ModBlocks.CASTLE_DARK_PILLAR.get().defaultBlockState();
+        BlockState lantern = Blocks.LANTERN.defaultBlockState();
 
         for (int x = 0; x < w; x++) {
             for (int z = 0; z < d; z++) {
-                sl.setBlock(new BlockPos(sx + x, roofY, sz + z), roof, 2);
                 boolean edge = (x == 0 || x == w - 1 || z == 0 || z == d - 1);
+                sl.setBlock(new BlockPos(sx + x, roofY, sz + z), edge ? pillar : tatami, 2);
+                sl.setBlock(new BlockPos(sx + x, roofY + 1, sz + z), roof, 2);
                 if (edge) {
                     for (int h = 1; h <= 6; h++) {
                         boolean corner = (x == 0 || x == w - 1) && (z == 0 || z == d - 1);
                         BlockState b = corner ? pillar : ((h + x + z) % 2 == 0 ? lanternWall : shoji);
                         sl.setBlock(new BlockPos(sx + x, roofY - h, sz + z), b, 2);
                     }
+                }
+            }
+        }
+        sl.setBlock(new BlockPos(sx + w / 2, roofY - 1, sz + d / 2),
+                lantern.setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true), 2);
+    }
+
+    private static void buildSidewaysWallRoom(ServerLevel sl, int sx, int sz, int span, int height, int baseY, boolean alongX) {
+        BlockState tatami = ModBlocks.TATAMI_MAT.get().defaultBlockState();
+        BlockState pillar = ModBlocks.CASTLE_DARK_PILLAR.get().defaultBlockState();
+        BlockState lanternWall = ModBlocks.SHOJI_LANTERN_WALL.get().defaultBlockState();
+        BlockState shoji = ModBlocks.SHOJI_WALL.get().defaultBlockState();
+
+        for (int i = 0; i < span; i++) {
+            for (int h = 0; h < height; h++) {
+                boolean border = (i == 0 || i == span - 1 || h == 0 || h == height - 1);
+                BlockState b = border ? pillar : ((i == 1 || i == span - 2) ? ((h % 2 == 0) ? lanternWall : shoji) : tatami);
+                BlockPos p = alongX ? new BlockPos(sx + i, baseY + h, sz) : new BlockPos(sx, baseY + h, sz + i);
+                sl.setBlock(p, b, 2);
+            }
+        }
+    }
+
+    private static void buildDiagonalStaircase(ServerLevel sl, int bx, int bz, int startY, int endY, boolean alongX) {
+        BlockState planks = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        BlockState fence = Blocks.DARK_OAK_FENCE.defaultBlockState();
+        int steps = Math.max(1, endY - startY);
+        for (int i = 0; i <= steps; i++) {
+            int pos = 8 + i;
+            if (pos >= 30) break;
+            for (int w = 13; w <= 15; w++) {
+                BlockPos p = alongX ? new BlockPos(bx + pos, startY + i, bz + w) : new BlockPos(bx + w, startY + i, bz + pos);
+                sl.setBlock(p, planks, 2);
+                if (w == 13 || w == 15) {
+                    sl.setBlock(p.above(), fence, 2);
                 }
             }
         }
