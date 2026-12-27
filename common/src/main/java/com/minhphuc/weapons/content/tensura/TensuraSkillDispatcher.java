@@ -33,7 +33,7 @@ public class TensuraSkillDispatcher {
         }
         boolean urielActive = EvolvedSkillHelper.isUrielDefenseActive(player);
         boolean rykuzinActive = RykuzinSinkaAbility.isActive(player);
-        boolean overdriveActive = MagiculesManager.isMagiculeOverdriveActive(player);
+        boolean clairvoyanceActive = MagiculesManager.isMagiculeClairvoyanceActive(player);
         boolean aegisActive = MagiculesManager.isMagiculeAegisActive(player);
         int adj = (!hasCreation && index >= 14) ? index + 1 : index;
         int displayNum = index + 1;
@@ -72,7 +72,7 @@ public class TensuraSkillDispatcher {
             case 31 -> "§b§l" + displayNum + ". Thông Tuệ Vương Raphael (Kỹ Năng)";
             case 32 -> "§5§l" + displayNum + ". Dạ Dày Vô Hạn Azathoth (Quản Lý Hấp Thụ)";
             case 33 -> "§b§l" + displayNum + ". Đại Chuyển Di Quân Đoàn (80m Army Teleport)";
-            case 34 -> "§6§l" + displayNum + ". Ma Tố Quá Tải (" + (overdriveActive ? "§a§lBẬT§6§l" : "§c§lTẮT§6§l") + ")";
+            case 34 -> "§b§l" + displayNum + ". Thấu Thị Ma Tố (" + (clairvoyanceActive ? "§a§lBẬT§b§l" : "§c§lTẮT§b§l") + ")";
             case 35 -> "§b§l" + displayNum + ". Khiên Ma Tố Chuyển Hóa (" + (aegisActive ? "§a§lBẬT§b§l" : "§c§lTẮT§b§l") + ")";
             case 36 -> "§6§l" + displayNum + ". Ma Vương Bá Khí (Demon Lord's Haki)";
             case 37 -> "§d§l" + displayNum + ". Kẻ Tham Lam (Greedy One)";

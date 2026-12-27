@@ -49,6 +49,8 @@ public final class MagiculesManager {
     private static final String KEY_MP_EXHAUSTED_DEATH = "TensuraMpExhaustedDeath";
     private static final String KEY_MP_EXHAUSTED_RECOVERY = "TensuraMpExhaustedRecovery";
     private static final String KEY_OVERDRIVE = "TensuraMagiculeOverdrive";
+    private static final String KEY_CLAIRVOYANCE = "TensuraMagiculeClairvoyance";
+    private static final String KEY_SUPPRESSING = "TensuraManaSuppressed";
     private static final String KEY_AEGIS = "TensuraMagiculeAegis";
     public static final String TAG_SOUL_CORRIDOR_OVERDRIVE = "SoulCorridorOverdrive";
     private static final DustParticleOptions OVERDRIVE_GOLD = new DustParticleOptions(new Vector3f(1.0F, 0.82F, 0.15F), 1.4F);
@@ -297,7 +299,11 @@ public final class MagiculesManager {
     }
 
     public static boolean isMagiculeOverdriveActive(ServerPlayer player) {
-        return player != null && EntityDataHelper.getCustomData(player).getBoolean(KEY_OVERDRIVE);
+        return isMagiculeClairvoyanceActive(player);
+    }
+
+    public static boolean isMagiculeClairvoyanceActive(ServerPlayer player) {
+        return player != null && EntityDataHelper.getCustomData(player).getBoolean(KEY_CLAIRVOYANCE);
     }
 
     public static boolean isMagiculeAegisActive(ServerPlayer player) {
@@ -305,23 +311,22 @@ public final class MagiculesManager {
     }
 
     public static void toggleMagiculeOverdrive(ServerPlayer player) {
+        toggleMagiculeClairvoyance(player);
+    }
+
+    public static void toggleMagiculeClairvoyance(ServerPlayer player) {
         if (player == null || player.level().isClientSide()) return;
         CompoundTag data = EntityDataHelper.getCustomData(player);
-        boolean next = !data.getBoolean(KEY_OVERDRIVE);
+        boolean next = !data.getBoolean(KEY_CLAIRVOYANCE);
+        data.putBoolean(KEY_CLAIRVOYANCE, next);
+        data.putBoolean(KEY_OVERDRIVE, false);
         if (next) {
-            long maxMp = getMaxMagicules(player);
-            long cur = getCurrentMagicules(player);
-            if (cur <= (long) (maxMp * 0.12D)) {
-                player.displayClientMessage(Component.literal("§c[MA TỐ QUÁ TẢI] §7Ma tố dưới 12%, không đủ để kích hoạt quá tải!"), true);
-                return;
-            }
-            data.putBoolean(KEY_OVERDRIVE, true);
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.3F, 1.4F);
-            player.displayClientMessage(Component.literal("§6§l[MA TỐ QUÁ TẢI: BẬT] §e+50% Sát thương Phép & Cộng hưởng Hành Lang Linh Hồn!"), false);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.1F, 1.5F);
+            player.displayClientMessage(Component.literal("§b§l[THẤU THỊ MA TỐ: BẬT] §fQuan sát khí Ma Tố 3D! (Ngồi [Shift] để Nén Khí; Shift+Chuột Phải tay không vào đồng minh để Truyền Ma Tố)"), false);
         } else {
-            data.putBoolean(KEY_OVERDRIVE, false);
+            data.putBoolean(KEY_SUPPRESSING, false);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0F, 1.1F);
-            player.displayClientMessage(Component.literal("§7[MA TỐ QUÁ TẢI: TẮT] §fĐã thu hồi ma tố tỏa ra."), false);
+            player.displayClientMessage(Component.literal("§7[THẤU THỊ MA TỐ: TẮT] §fĐã thu hồi cảm quan thấu thị."), false);
         }
         TensuraSkillHelper.syncSkillStateToClient(player);
     }
@@ -475,28 +480,59 @@ public final class MagiculesManager {
         ServerLevel sl = player.serverLevel();
         long tick = sl.getGameTime();
         CompoundTag data = EntityDataHelper.getCustomData(player);
-        boolean overdrive = data.getBoolean(KEY_OVERDRIVE);
+        boolean clairvoyance = data.getBoolean(KEY_CLAIRVOYANCE);
+        boolean wasSuppressing = data.getBoolean(KEY_SUPPRESSING);
+        boolean nowSuppressing = clairvoyance && player.isShiftKeyDown();
+
+        if (nowSuppressing != wasSuppressing) {
+            data.putBoolean(KEY_SUPPRESSING, nowSuppressing);
+            if (nowSuppressing) {
+                player.displayClientMessage(Component.literal("§3[NÉN MA TỐ] §fĐã nén khí Ma Tố xuống 10% (Hồi MP 2x & Ẩn mình khỏi quái)"), true);
+            } else if (clairvoyance) {
+                long myEp = getTotalEp(player);
+                int pushed = 0;
+                for (LivingEntity mob : sl.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(10.0D),
+                        e -> e != player && e.isAlive() && e instanceof net.minecraft.world.entity.monster.Enemy)) {
+                    long targetEp = AllOfCreationAbility.estimateEP(mob);
+                    if (myEp > targetEp * 2L) {
+                        Vec3 push = mob.position().subtract(player.position());
+                        if (push.lengthSqr() > 1e-4) {
+                            push = push.normalize().scale(1.35D);
+                            mob.push(push.x, 0.35D, push.z);
+                        }
+                        if (mob.getMaxHealth() <= 80.0F) {
+                            mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                        }
+                        pushed++;
+                    }
+                }
+                if (pushed > 0) {
+                    sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 0.75F);
+                    sl.sendParticles(CORRIDOR_CYAN, player.getX(), player.getY() + 1.0D, player.getZ(), 24, 2.0D, 0.6D, 2.0D, 0.08D);
+                    player.displayClientMessage(Component.literal("§b§l[BUNG KHÍ MA TỐ] §fSóng áp chế đã đẩy lùi " + pushed + " kẻ địch xung quanh!"), true);
+                }
+            }
+        }
+
+        if (nowSuppressing && tick % 10L == 0L) {
+            for (net.minecraft.world.entity.Mob mob : sl.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(20.0D),
+                    m -> m.isAlive() && m.getTarget() == player && m.distanceToSqr(player) > 64.0D && m.getMaxHealth() < 200.0F)) {
+                mob.setTarget(null);
+            }
+        }
 
         if (tick % 5L == 0L) {
             long maxMp = getMaxMagicules(player);
             long cur = getCurrentMagicules(player);
 
-            if (overdrive) {
-                long drainPer5Ticks = Math.max(500L, maxMp / 200L); // ~2% MaxMP/giây
-                long afterDrain = Math.max(0L, cur - drainPer5Ticks);
-                data.putLong(KEY_MP, afterDrain);
-                cur = afterDrain;
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 35, 1, false, false, true));
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 35, 1, false, false, true));
-                sl.sendParticles(OVERDRIVE_GOLD, player.getX(), player.getY() + 1.0D, player.getZ(), 5, 0.45D, 0.65D, 0.45D, 0.02D);
-
-                if (cur <= (long) (maxMp * 0.10D)) {
-                    data.putBoolean(KEY_OVERDRIVE, false);
-                    overdrive = false;
-                    sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0F, 1.0F);
-                    player.displayClientMessage(Component.literal("§e[MA TỐ QUÁ TẢI] §7Ma tố xuống dưới 10% — Tự động thu hồi!"), true);
+            if (cur <= 0L) {
+                data.putBoolean(KEY_MP_EXHAUSTED_RECOVERY, true);
+                if (tick % 20L == 0L) {
+                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false, true));
                 }
-            } else if (cur < maxMp) {
+            }
+
+            if (cur < maxMp) {
                 boolean recoveringFromExhaustion = data.getBoolean(KEY_MP_EXHAUSTED_RECOVERY);
                 boolean fastRegen = !recoveringFromExhaustion && (data.getBoolean("TensuraTrueDemonLord")
                         || PrimordialPlayerDataHelper.isPrimordial(player)
@@ -504,7 +540,10 @@ public final class MagiculesManager {
                 long divisor = recoveringFromExhaustion ? 300L : (fastRegen ? 70L : 120L);
                 long regen = Math.max(250L, maxMp / divisor);
 
-                // Hành Lang Linh Hồn: Hồi Ma Tố x2.5 khi MP < 30% và có đồng minh linh hồn trong 48m
+                if (nowSuppressing) {
+                    regen *= 2L;
+                }
+
                 if (!recoveringFromExhaustion && cur < (long) (maxMp * 0.30D) && !getSoulCorridorAllies(player, 48.0D).isEmpty()) {
                     regen = Math.round(regen * 2.5D);
                     sl.sendParticles(CORRIDOR_CYAN, player.getX(), player.getY() + 1.1D, player.getZ(), 4, 0.35D, 0.45D, 0.35D, 0.03D);
@@ -520,24 +559,84 @@ public final class MagiculesManager {
             }
         }
 
-        // Hành Lang Linh Hồn: Chia sẻ Hào Quang Quá Tải cho thuộc hạ trong 32m
         if (tick % 10L == 0L) {
-            if (overdrive) {
-                for (LivingEntity ally : getSoulCorridorAllies(player, 32.0D)) {
-                    if (!ally.getTags().contains(TAG_SOUL_CORRIDOR_OVERDRIVE)) {
-                        ally.addTag(TAG_SOUL_CORRIDOR_OVERDRIVE);
-                    }
-                    ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1, false, false, true));
-                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 1, false, false, true));
-                    sl.sendParticles(OVERDRIVE_GOLD, ally.getX(), ally.getY() + 1.1D, ally.getZ(), 4, 0.4D, 0.6D, 0.4D, 0.02D);
-                }
-            } else {
-                for (LivingEntity ally : getSoulCorridorAllies(player, 48.0D)) {
-                    ally.removeTag(TAG_SOUL_CORRIDOR_OVERDRIVE);
-                }
-            }
             TensuraSkillHelper.syncSkillStateToClient(player);
         }
+    }
+
+    public static void drainTargetMagicules(ServerLevel sl, ServerPlayer caster, LivingEntity target, long amount) {
+        if (sl == null || target == null || !target.isAlive() || amount <= 0L) return;
+        if (target instanceof ServerPlayer targetPlayer) {
+            CompoundTag tData = EntityDataHelper.getCustomData(targetPlayer);
+            long cur = getCurrentMagicules(targetPlayer);
+            long drained = Math.min(cur, amount);
+            long after = Math.max(0L, cur - drained);
+            tData.putLong(KEY_MP, after);
+            if (caster != null && drained > 0L) {
+                addAzathothConversion(caster, drained / 4L, false);
+            }
+            if (after <= 0L) {
+                tData.putBoolean(KEY_MP_EXHAUSTED_RECOVERY, true);
+                targetPlayer.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+                targetPlayer.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                targetPlayer.displayClientMessage(Component.literal("§c⚠ [HỤT MA LỰC] Ma Tố đã cạn kiệt về 0!"), true);
+            }
+            return;
+        }
+
+        CompoundTag mData = EntityDataHelper.getCustomData(target);
+        long maxMobMp = Math.max(10_000L, (long) target.getMaxHealth() * 400L);
+        long drainedTotal = mData.getLong("MobDrainedMp");
+        long remaining = Math.max(0L, maxMobMp - drainedTotal);
+        long actualDrain = Math.min(remaining, amount);
+        if (actualDrain > 0L) {
+            mData.putLong("MobDrainedMp", drainedTotal + actualDrain);
+            if (caster != null) {
+                long casterCur = getCurrentMagicules(caster);
+                long casterMax = getMaxMagicules(caster);
+                EntityDataHelper.getCustomData(caster).putLong(KEY_MP, Math.min(casterMax, casterCur + actualDrain));
+            }
+        }
+        if (remaining - actualDrain <= 0L && !target.getTags().contains("MagiculeExhausted")) {
+            target.addTag("MagiculeExhausted");
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 2));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, 2));
+            if (target.getMaxHealth() <= 35.0F) {
+                target.hurt(sl.damageSources().indirectMagic(caster, caster), target.getHealth() + 10.0F);
+            }
+        }
+    }
+
+    public static boolean isAlliedTarget(ServerPlayer sp, LivingEntity target) {
+        if (target instanceof net.minecraft.world.entity.player.Player) return true;
+        if (target instanceof net.minecraft.world.entity.TamableAnimal ta && ta.isTame() && sp.getUUID().equals(ta.getOwnerUUID())) return true;
+        if (target instanceof PrimordialDemonEntity pd && sp.getUUID().equals(pd.getOwnerUUID())) return true;
+        if (target instanceof com.minhphuc.weapons.entity.tensura.VeldoraEntity v && v.isAllied()) return true;
+        return target.getTags().contains("WeaponsBioAlly") || target.getTags().contains("PlayerTransfiguredAlly");
+    }
+
+    public static boolean transferMagiculesToAlly(ServerLevel sl, ServerPlayer caster, LivingEntity target) {
+        long cost = 25_000L;
+        long cur = getCurrentMagicules(caster);
+        if (cur < cost) {
+            caster.displayClientMessage(Component.literal("§c[TRUYỀN MA TỐ] §7Cần tối thiểu 25K Ma Tố để truyền cho đồng minh!"), true);
+            return false;
+        }
+        EntityDataHelper.getCustomData(caster).putLong(KEY_MP, cur - cost);
+        target.heal(target.getMaxHealth() * 0.50F);
+        target.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 400, 1));
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400, 1));
+        if (target instanceof ServerPlayer tp) {
+            long tMax = getMaxMagicules(tp);
+            long tCur = getCurrentMagicules(tp);
+            EntityDataHelper.getCustomData(tp).putLong(KEY_MP, Math.min(tMax, tCur + cost));
+            tp.displayClientMessage(Component.literal("§b§l[NHẬN MA TỐ] §f" + caster.getName().getString() + " đã truyền +25K Ma Tố & hồi 50% HP cho bạn!"), true);
+        }
+        sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 1.5F);
+        sl.sendParticles(CORRIDOR_CYAN, target.getX(), target.getY() + 1.0D, target.getZ(), 24, 0.5D, 0.6D, 0.5D, 0.08D);
+        caster.displayClientMessage(Component.literal("§b§l[TRUYỀN MA TỐ] §aĐã truyền 25K Ma Tố hồi 50% HP & Buff cho §e" + target.getName().getString()), true);
+        TensuraSkillHelper.syncSkillStateToClient(caster);
+        return true;
     }
 
     public static String formatCompact(long value) {
