@@ -395,7 +395,7 @@ public class AbyssalGovernanceManager {
             ItemStackDataHelper.remove(pactStack, "Sensory_TargetPos");
             ItemStackDataHelper.remove(pactStack, "Sensory_TargetName");
         } else {
-            ItemStack rareReward = new ItemStack(ModItems.DEMON_LORD_SOUL.get(), 2);
+            ItemStack rareReward = new ItemStack(ModItems.MOB_SOUL.get(), 2);
             if (!player.getInventory().add(rareReward)) {
                 player.drop(rareReward, false);
             }
@@ -862,7 +862,7 @@ public class AbyssalGovernanceManager {
             }
             if (prosperityLevel >= 5) {
                 tributes.add(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 1));
-                tributes.add(new ItemStack(ModItems.DEMON_LORD_SOUL.get(), 2));
+                tributes.add(new ItemStack(ModItems.MOB_SOUL.get(), 2));
             }
 
             for (ItemStack reward : tributes) {

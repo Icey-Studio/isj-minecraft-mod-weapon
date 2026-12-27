@@ -40,6 +40,8 @@ public final class SkillVisualConfig {
     public static final int SKILL_DEMON_LORD_HAKI = 29;
     public static final int SKILL_VELDORA_TEMPEST_CANNON = 30;
     public static final int SKILL_CHAOS_STAR_BUSTER = 31;
+    public static final int SKILL_WHITE_FLAME = 32;
+    public static final int SKILL_UZUMAKI = 33;
 
     private static boolean globalCinematicEnabled = true;
     private static final BitSet disabledSkills = new BitSet(64);

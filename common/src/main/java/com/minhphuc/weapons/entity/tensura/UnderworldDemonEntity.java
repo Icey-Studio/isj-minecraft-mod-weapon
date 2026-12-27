@@ -515,7 +515,7 @@ public class UnderworldDemonEntity extends TamableAnimal {
 
         // 1. Hoang dã hoặc Ma Vương cuồng nộ: Thuần phục / Áp chế bằng Hồn hoặc khi HP <= 35% (Hạ cấp <= 100%)
         if (!this.isTame() || this.isBerserkDemonLord()) {
-            boolean usingSoul = held.is(ModItems.MOB_SOUL.get()) || held.is(ModItems.DEMON_LORD_SOUL.get());
+            boolean usingSoul = held.is(ModItems.MOB_SOUL.get());
             boolean lowHp = this.getHealth() <= this.getMaxHealth() * 0.35F || (!this.isBerserkDemonLord() && getRank() == DemonRank.LESSER && this.getHealth() <= this.getMaxHealth() * 0.60F);
             if (usingSoul || lowHp) {
                 if (this.isBerserkDemonLord() && this.getHealth() > this.getMaxHealth() * 0.25F) {

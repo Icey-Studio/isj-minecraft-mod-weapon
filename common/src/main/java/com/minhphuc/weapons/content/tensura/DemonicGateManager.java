@@ -240,7 +240,7 @@ public class DemonicGateManager {
             chest.setItem(1, new ItemStack(Items.FLINT_AND_STEEL));
             chest.setItem(2, new ItemStack(Items.GOLD_INGOT, 4 + level.random.nextInt(5)));
             chest.setItem(3, new ItemStack(Items.DIAMOND, 1 + level.random.nextInt(2)));
-            chest.setItem(4, new ItemStack(ModItems.DEMON_LORD_SOUL.get(), 1));
+            chest.setItem(4, new ItemStack(ModItems.MOB_SOUL.get(), 1));
             chest.setItem(5, new ItemStack(Items.ENDER_PEARL, 2 + level.random.nextInt(3)));
         }
     }

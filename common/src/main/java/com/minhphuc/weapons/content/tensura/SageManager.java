@@ -702,8 +702,15 @@ public final class SageManager {
                 sl.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                         next ? SoundEvents.BEACON_POWER_SELECT : SoundEvents.BEACON_DEACTIVATE,
                         SoundSource.PLAYERS, 1.4F, next ? 1.5F : 1.2F);
+                boolean isTrueDemonLord = data.getBoolean("TensuraTrueDemonLord");
+                boolean hasSeed = data.getBoolean("TensuraHasSeed");
+                String tierDesc = isTrueDemonLord
+                        ? "§bThông Tuệ Vương Raphael §fđang tiếp quản điều khiển (Chế độ Chân Ma Vương — đã lọc chiêu đại họa)"
+                        : (hasSeed
+                            ? "§3Đại Hiền Giả §fđang tiếp quản điều khiển (Chế độ Hạt Giống — kỹ năng cơ bản & phòng hộ)"
+                            : "§3Đại Hiền Giả §fđang hỗ trợ tác chiến cơ bản (Cận chiến & Phòng hộ — chưa mở khóa kỹ năng Ma Vương)");
                 sendCornerAlert(sp, next
-                        ? "§aBẬT §fChế Độ Tự Động — §bThông Tuệ Vương Raphael §fđang tiếp quản điều khiển! (Nhấn §eShift §fđể trở lại)"
+                        ? "§aBẬT §fChế Độ Tự Động — " + tierDesc + " §8(Nhấn §e[Shift] §8để trở lại)"
                         : "§cTẮT §fChế Độ Tự Động — Đã hoàn trả quyền điều khiển cơ thể cho chủ nhân!", 0xFF00E5FF, 5000, false);
             }
             case ServerboundSageActionPacket.ACTION_SCAN_AREA -> {
@@ -1391,49 +1398,70 @@ public final class SageManager {
             sp.attack(target);
         }
 
-        // 2) Tác chiến thông minh không hồi chiêu (tốc độ tung chiêu gấp đôi: mỗi 12 ticks = 0.6s)
+        // 2) Tác chiến thông minh phân tầng theo tiến độ thức tỉnh (loại bỏ các chiêu đại họa / cinematic gây lag)
+        boolean isTrueDemonLord = data.getBoolean("TensuraTrueDemonLord");
+        boolean hasSeed = data.getBoolean("TensuraHasSeed");
+
+        if (!hasSeed && !isTrueDemonLord) {
+            // Chưa có Hạt Giống Ma Vương: chỉ hỗ trợ cận chiến + tự phòng hộ, không tự tung kỹ năng phép
+            if (now % 20L == 0L) {
+                sp.displayClientMessage(Component.literal("§3§l[ĐẠI HIỀN GIẢ AUTO] §7Hỗ trợ cận chiến & phòng hộ: §e" + target.getName().getString() + " §8| §c[X]/[SHIFT] §8trả quyền"), true);
+            }
+            return;
+        }
+
         long lastCast = data.getLong("RaphaelAutoLastCast");
-        if (now - lastCast >= 12L) {
+        long castInterval = isTrueDemonLord ? 14L : 24L;
+        if (now - lastCast >= castInterval) {
             data.putLong("RaphaelAutoLastCast", now);
             int rot = data.getInt("RaphaelAutoSkillRot");
-            data.putInt("RaphaelAutoSkillRot", (rot + 1) % 14);
 
+            if (!isTrueDemonLord) {
+                // Giai đoạn Hạt Giống Ma Vương: chỉ dùng kỹ năng cơ bản/tầm trung, không dùng chiêu Chân Ma Vương
+                data.putInt("RaphaelAutoSkillRot", (rot + 1) % 5);
+                switch (rot % 5) {
+                    case 0 -> {
+                        if (dist > 14.0D) SpatialTeleportAbility.castCombatBlink(sl, sp);
+                        else WhiteFlameAbility.cast(sl, sp);
+                    }
+                    case 1 -> WhiteFlameAbility.cast(sl, sp);
+                    case 2 -> DarkFlameShotAbility.cast(sl, sp);
+                    case 3 -> BeelzebuthAbility.executeBeelzebuth(sl, sp);
+                    case 4 -> RaphaelSkillRegistry.execute(sl, sp, 10);
+                }
+                sp.displayClientMessage(Component.literal("§3§l[ĐẠI HIỀN GIẢ AUTO] §fĐang tác chiến: §e" + target.getName().getString() + " §8| §c[X] / [SHIFT] §8trả quyền"), true);
+                return;
+            }
+
+            // Giai đoạn Chân Ma Vương (Raphael): chỉ dùng chiêu tầm trung gọn nhẹ;
+            // Cấm các chiêu đại họa/cinematic nặng máy: Siêu Tân Tinh, Hư Vô Băng Hoại, Dragon Nova, Diệt Tinh,
+            // Lời Chúc Tử Vong, Ngục Giam Rồng Vô Hạn, Sanctuary Disintegration, Jacob's Ladder.
+            data.putInt("RaphaelAutoSkillRot", (rot + 1) % 9);
             if (dist > 18.0D && rot % 2 == 0) {
                 SpatialTeleportAbility.castCombatBlink(sl, sp);
             } else {
-                switch (rot) {
+                switch (rot % 9) {
                     case 0 -> SpatialTeleportAbility.castCombatBlink(sl, sp);
-                    case 1 -> SanctuaryDisintegrationAbility.cast(sl, sp, ItemStack.EMPTY);
-                    case 2 -> JacobsLadderAbility.cast(sl, sp, ItemStack.EMPTY);
-                    case 3 -> HellflareAbility.cast(sl, sp);
-                    case 4 -> DarkFlameShotAbility.cast(sl, sp);
-                    case 5 -> DragonNovaAbility.cast(sl, sp);
-                    case 6 -> TaisuiExtinctionStarsAbility.cast(sl, sp);
-                    case 7 -> {
+                    case 1 -> WhiteFlameAbility.cast(sl, sp);
+                    case 2 -> DarkFlameShotAbility.cast(sl, sp);
+                    case 3 -> {
                         if (dist <= 11.0D) ReverseVelocityIaijutsuAbility.castReverseVelocityIai(sl, sp);
                         else ZoneTrackAbility.cast(sl, sp);
                     }
-                    case 8 -> {
+                    case 4 -> {
                         if (dist <= 11.0D) TengaiKyuseiSwordAbility.castReverseTimeSlash(sl, sp);
                         else HorizontalHolyBeamAbility.cast(sl, sp);
                     }
-                    case 9 -> {
-                        if (hostiles.size() >= 3) SupernovaAbility.cast(sl, sp);
-                        else RaphaelSkillRegistry.execute(sl, sp, 48);
-                    }
-                    case 10 -> {
-                        if (target.getMaxHealth() >= 250.0F) InfiniteDragonPrisonAbility.cast(sl, sp, 1);
-                        else RaphaelSkillRegistry.execute(sl, sp, 22);
-                    }
-                    case 11 -> {
+                    case 5 -> RaphaelSkillRegistry.execute(sl, sp, 22);
+                    case 6 -> {
                         if (target.getMaxHealth() >= 300.0F && !SkillNullificationAbility.isEntitySkillSealed(target)) {
                             SkillNullificationAbility.cast(sl, sp);
                         } else {
                             RaphaelSkillRegistry.execute(sl, sp, 24);
                         }
                     }
-                    case 12 -> NihilityCollapseAbility.cast(sl, sp);
-                    case 13 -> BeelzebuthAbility.executeBeelzebuth(sl, sp);
+                    case 7 -> BeelzebuthAbility.executeBeelzebuth(sl, sp);
+                    case 8 -> HorizontalHolyBeamAbility.cast(sl, sp);
                 }
             }
             sp.displayClientMessage(Component.literal("§b§l[RAPHAEL AUTO] §fĐang tác chiến: §e" + target.getName().getString() + " §8| §c[X] / [SHIFT] §8trả quyền"), true);

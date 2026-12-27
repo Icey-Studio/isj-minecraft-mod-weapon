@@ -354,10 +354,13 @@ public final class AzathothStomachData {
             unlockGreedFromMariabell(level, player, data);
         }
 
+        int absorbedSouls = absorbSoulProgressFromSlot(level, player, slot, data);
+
         list.remove(index);
         data.put(KEY_STOMACH, list);
         TensuraSkillHelper.syncSkillStateToClient(player);
-        SageManager.sendCornerAlert(player, "Chuyển Hóa Ma Tố: [" + slotName + "] -> Ma Tố Tối Đa & EP tăng vọt vĩnh viễn!", 0xFF34D399, 4500, false);
+        SageManager.sendCornerAlert(player, "Chuyển Hóa Ma Tố: [" + slotName + "] -> Ma Tố Tối Đa & EP tăng vọt vĩnh viễn!"
+                + (absorbedSouls > 0 ? " (+" + absorbedSouls + " Linh Hồn Thức Tỉnh)" : ""), 0xFF34D399, 4500, false);
     }
 
     public static void convertAllToMagicules(ServerLevel level, ServerPlayer player) {
@@ -373,6 +376,8 @@ public final class AzathothStomachData {
         long totalConvertedEp = 0L;
         boolean unlockedGreed = false;
 
+        int totalAbsorbedSouls = 0;
+
         for (int i = 0; i < list.size(); i++) {
             CompoundTag slot = list.getCompound(i);
             if ("VELDORA".equals(slot.getString("SpecialKind"))) {
@@ -387,6 +392,7 @@ public final class AzathothStomachData {
             MagiculesManager.addAzathothConversion(player, ep, isBossOrSpecial);
             totalConvertedEp = totalConvertedEp > Long.MAX_VALUE - ep ? Long.MAX_VALUE : totalConvertedEp + ep;
             convertedCount++;
+            totalAbsorbedSouls += absorbSoulProgressFromSlot(level, player, slot, data);
 
             if (isMariabell) {
                 unlockGreedFromMariabell(level, player, data);
@@ -405,8 +411,38 @@ public final class AzathothStomachData {
         TensuraSkillHelper.syncSkillStateToClient(player);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.4F, 1.3F);
         SageManager.sendCornerAlert(player,
-                "Chuyển Hóa Toàn Bộ (" + convertedCount + " mục): Ma Tố Tối Đa & EP tăng vọt vô hạn!" + (unlockedGreed ? " [Mở khóa Kẻ Tham Lam]" : ""),
+                "Chuyển Hóa Toàn Bộ (" + convertedCount + " mục): Ma Tố Tối Đa & EP tăng vọt vô hạn!"
+                        + (totalAbsorbedSouls > 0 ? " [+" + totalAbsorbedSouls + " Linh Hồn]" : "")
+                        + (unlockedGreed ? " [Mở khóa Kẻ Tham Lam]" : ""),
                 0xFF34D399, 6000, false);
+    }
+
+    private static int absorbSoulProgressFromSlot(ServerLevel level, ServerPlayer player, CompoundTag slot, CompoundTag data) {
+        if (!"ITEM".equals(slot.getString("Kind")) || !slot.contains("ItemTag")) return 0;
+        if (!data.getBoolean("TensuraHasSeed") || data.getBoolean("TensuraTrueDemonLord")) return 0;
+
+        ItemStack stack = ItemStack.parseOptional(level.registryAccess(), slot.getCompound("ItemTag"));
+        if (stack.isEmpty() || !stack.is(com.minhphuc.weapons.init.ModItems.MOB_SOUL.get())) return 0;
+
+        int gained = Math.max(1, stack.getCount());
+        int before = data.getInt("TensuraCollectedSouls");
+        int after = before + gained;
+        data.putInt("TensuraCollectedSouls", after);
+        TensuraEvents.applySeedSoulMilestoneBonuses(player);
+
+        if (PrimordialPlayerDataHelper.isPrimordial(player) && !PrimordialPlayerDataHelper.hasPhysicalBody(player) && after >= 40) {
+            PrimordialPlayerDataHelper.setPhysicalBody(player, true);
+            VoiceOfTheWorld.announce(player, "§d§l[GIỌNG NÓI THẾ GIỚI] §bBáo cáo. Cá thể đã chuyển hóa đủ 40 Linh Hồn! Quá trình kiến tạo Thể Xác Vật Lý thành công.");
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 2.0F, 1.0F);
+        }
+
+        if (before < TensuraEvents.REQUIRED_AWAKENING_SOULS && after >= TensuraEvents.REQUIRED_AWAKENING_SOULS) {
+            VoiceOfTheWorld.announce(player, "§d§l[GIỌNG NÓI THẾ GIỚI] §aĐã chuyển hóa đủ §6320/320 Linh Hồn (5×64)§a! Hãy lên giường đi ngủ hoặc dùng Hạt Giống Ma Vương để Thức Tỉnh Chân Ma Vương!");
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.6F, 1.1F);
+        } else if (after < TensuraEvents.REQUIRED_AWAKENING_SOULS && (after / 32) > (before / 32)) {
+            VoiceOfTheWorld.announce(player, "§bBáo cáo. Tiến độ Linh Hồn Thức Tỉnh: §6" + after + "/320 §b(Mốc sức mạnh tăng tiến!).");
+        }
+        return gained;
     }
 
     private static void unlockGreedFromMariabell(ServerLevel level, ServerPlayer player, CompoundTag data) {
@@ -560,7 +596,7 @@ public final class AzathothStomachData {
                 targetType = EntityType.ARMADILLO;
             } else if (stack.is(Items.SNIFFER_EGG)) {
                 targetType = EntityType.SNIFFER;
-            } else if (stack.is(com.minhphuc.weapons.init.ModItems.DEMON_LORD_SOUL.get())) {
+            } else if (stack.is(com.minhphuc.weapons.init.ModItems.MOB_SOUL.get())) {
                 targetType = com.minhphuc.weapons.entity.ModEntities.UNDERWORLD_DEMON.get();
             }
         }

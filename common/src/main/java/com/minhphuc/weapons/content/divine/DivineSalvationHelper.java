@@ -221,7 +221,6 @@ public class DivineSalvationHelper {
     public static boolean isSoulItem(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stack.getItem() instanceof EntitySoulItem) return true;
-        if (stack.is(ModItems.DEMON_LORD_SOUL.get())) return true;
         String name = stack.getDescriptionId().toLowerCase();
         return name.contains("soul");
     }

@@ -887,7 +887,7 @@ public class PrimordialDemonEntity extends TamableAnimal {
             CompoundTag data = com.minhphuc.weapons.data.EntityDataHelper.getCustomData(owner);
             int sacrificed = data.getInt("TensuraVillagersSacrificed") + 1;
             data.putInt("TensuraVillagersSacrificed", sacrificed);
-            ItemStack dmSoul = new ItemStack(ModItems.DEMON_LORD_SOUL.get());
+            ItemStack dmSoul = new ItemStack(ModItems.MOB_SOUL.get());
             if (!owner.getInventory().add(dmSoul)) {
                 owner.drop(dmSoul, false);
             }
@@ -2547,7 +2547,7 @@ public class PrimordialDemonEntity extends TamableAnimal {
                 dealDemonicDamage(target, 450.0F);
 
                 if (target.isDeadOrDying() || target.getHealth() <= 0.0F) {
-                    ItemStack heartStack = new ItemStack(ModItems.DEMON_LORD_SOUL.get());
+                    ItemStack heartStack = new ItemStack(ModItems.MOB_SOUL.get());
                     heartStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("§c§l[Trái Tim Của " + target.getName().getString() + "]"));
                     if (this.isTame() && this.getOwner() instanceof ServerPlayer owner) {
                         AzathothStomachData.storeItemStackIntoStomach(owner, heartStack, true);

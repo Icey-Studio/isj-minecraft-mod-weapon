@@ -98,7 +98,7 @@ public class PrimordialSummonRitual {
             case EASY -> {
                 // 10% cơ hội yêu cầu 1 Linh Hồn Ma Vương, 90% đồ cơ bản vanilla
                 if (RANDOM.nextFloat() < 0.10F) {
-                    yield new SacrificeRequirement(ModItems.DEMON_LORD_SOUL.get(), 1, "§bLinh Hồn Ma Vương");
+                    yield new SacrificeRequirement(ModItems.MOB_SOUL.get(), 1, "§bLinh Hồn Ma Vương");
                 }
                 Item[] easyPool = new Item[]{
                         Items.APPLE, Items.BREAD, Items.IRON_INGOT, Items.COAL,
@@ -113,7 +113,7 @@ public class PrimordialSummonRitual {
             case MEDIUM -> {
                 // 25% cơ hội yêu cầu 1 Linh Hồn Ma Vương, 75% đồ ma pháp/giả kim
                 if (RANDOM.nextFloat() < 0.25F) {
-                    yield new SacrificeRequirement(ModItems.DEMON_LORD_SOUL.get(), 1, "§bLinh Hồn Ma Vương");
+                    yield new SacrificeRequirement(ModItems.MOB_SOUL.get(), 1, "§bLinh Hồn Ma Vương");
                 }
                 Item[] medPool = new Item[]{
                         Items.AMETHYST_SHARD, Items.POISONOUS_POTATO, Items.SPIDER_EYE,
@@ -129,7 +129,7 @@ public class PrimordialSummonRitual {
                 // 40% cơ hội yêu cầu 2-3 Linh Hồn Ma Vương, 60% khoáng sản quý/vật phẩm Nether
                 if (RANDOM.nextFloat() < 0.40F) {
                     int sc = 2 + RANDOM.nextInt(2);
-                    yield new SacrificeRequirement(ModItems.DEMON_LORD_SOUL.get(), sc, "§bLinh Hồn Ma Vương");
+                    yield new SacrificeRequirement(ModItems.MOB_SOUL.get(), sc, "§bLinh Hồn Ma Vương");
                 }
                 Item[] hardPool = new Item[]{
                         Items.DIAMOND, Items.GOLD_BLOCK, Items.OBSIDIAN, Items.CRYING_OBSIDIAN,
@@ -145,7 +145,7 @@ public class PrimordialSummonRitual {
                 // 50% cơ hội yêu cầu 4-6 Linh Hồn Ma Vương, 50% báu vật cực phẩm tối thượng
                 if (RANDOM.nextFloat() < 0.50F) {
                     int sc = 4 + RANDOM.nextInt(3);
-                    yield new SacrificeRequirement(ModItems.DEMON_LORD_SOUL.get(), sc, "§bLinh Hồn Ma Vương");
+                    yield new SacrificeRequirement(ModItems.MOB_SOUL.get(), sc, "§bLinh Hồn Ma Vương");
                 }
                 Item[] hardestPool = new Item[]{
                         Items.NETHER_STAR, Items.NETHERITE_INGOT, Items.ENCHANTED_GOLDEN_APPLE,

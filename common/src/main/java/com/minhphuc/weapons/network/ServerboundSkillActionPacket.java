@@ -116,6 +116,7 @@ public class ServerboundSkillActionPacket {
             return;
         }
         boolean isTrueDemonLord = EntityDataHelper.getCustomData(player).getBoolean("TensuraTrueDemonLord");
+        boolean hasSeed = EntityDataHelper.getCustomData(player).getBoolean("TensuraHasSeed");
         boolean hasCreation = EntityDataHelper.getCustomData(player).getBoolean("TensuraMaterialCreation");
         boolean isWearingDivine = DivineArmorItem.isWearingAnyPiece(player);
         boolean isInnatePrimordial = PrimordialPlayerDataHelper.isInnatePrimordial(player);
@@ -126,7 +127,19 @@ public class ServerboundSkillActionPacket {
             player.displayClientMessage(Component.literal("§d§l[CHỌN NHANH] §f" + com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.getSkillName(skillId)), true);
             return;
         }
-        if (!(hasLordSkills || isPrimordial)) return;
+        if (!(hasLordSkills || isPrimordial)) {
+            if (hasSeed && skillId >= -1 && skillId <= 2) {
+                EntityDataHelper.getCustomData(player).putInt("TensuraDemonLordSkill", skillId);
+                String seedName = switch (skillId) {
+                    case 0 -> "§f§l1. Lửa Trắng (White Flame)";
+                    case 1 -> "§b§l2. Đa Trùng Kết Giới (Multilayer Barrier)";
+                    case 2 -> "§a§l3. Siêu Hồi Phục Tế Bào (Cell Regeneration)";
+                    default -> "0. Tay Không";
+                };
+                player.displayClientMessage(Component.literal("§3§l[HẠT GIỐNG MA VƯƠNG] §f" + seedName), true);
+            }
+            return;
+        }
 
         int lordSkills = hasLordSkills ? TensuraSkillDispatcher.getSkillCount(hasCreation) : 0;
         int totalSkills = lordSkills + (isPrimordial ? PrimordialPlayerDataHelper.TOTAL_PRIMORDIAL_SKILLS : 0);
@@ -150,6 +163,7 @@ public class ServerboundSkillActionPacket {
             return;
         }
         boolean isTrueDemonLord = EntityDataHelper.getCustomData(player).getBoolean("TensuraTrueDemonLord");
+        boolean hasSeed = EntityDataHelper.getCustomData(player).getBoolean("TensuraHasSeed");
         boolean hasCreation = EntityDataHelper.getCustomData(player).getBoolean("TensuraMaterialCreation");
         boolean isWearingDivine = DivineArmorItem.isWearingAnyPiece(player);
         boolean isInnatePrimordial = PrimordialPlayerDataHelper.isInnatePrimordial(player);
@@ -159,7 +173,16 @@ public class ServerboundSkillActionPacket {
         if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.executePermanentSkill(level, player, selected)) {
             return;
         }
-        if (!(hasLordSkills || isPrimordial)) return;
+        if (!(hasLordSkills || isPrimordial)) {
+            if (hasSeed && selected != -1) {
+                switch (Math.floorMod(selected, 3)) {
+                    case 0 -> com.minhphuc.weapons.content.tensura.WhiteFlameAbility.cast(level, player);
+                    case 1 -> com.minhphuc.weapons.content.tensura.MultilayerBarrierAbility.cast(level, player);
+                    case 2 -> com.minhphuc.weapons.content.tensura.RaphaelSkillRegistry.execute(level, player, 10);
+                }
+            }
+            return;
+        }
 
         if (selected == -1) {
             return;

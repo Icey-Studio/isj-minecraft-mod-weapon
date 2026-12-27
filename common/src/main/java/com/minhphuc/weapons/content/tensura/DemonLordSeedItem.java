@@ -46,12 +46,12 @@ public class DemonLordSeedItem extends Item {
             if (hasSeed) {
                 // Đã dung nạp hạt giống từ trước
                 int souls = TensuraEvents.getAvailableSouls((net.minecraft.server.level.ServerPlayer) player);
-                if (souls >= 64) {
+                if (souls >= 320) {
                     TensuraEvents.triggerDemonLordEvolution((net.minecraft.server.level.ServerPlayer) player);
                     return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
                 } else {
                     player.displayClientMessage(
-                        Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §fThông báo: Cá thể đã sở hữu Hạt Giống Ma Vương.\n§7Tiến độ Linh Hồn hiện tại: §6" + souls + "/64."),
+                        Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §fThông báo: Cá thể đã sở hữu Hạt Giống Ma Vương.\n§7Tiến độ Linh Hồn (qua Dạ Dày): §6" + souls + "/320 §7(5×64). Hãy bỏ Linh Hồn Quái Vật vào Dạ Dày [B] và Chuyển Hóa thành Ma Tố!"),
                         false
                     );
                     level.playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.VILLAGER_NO, net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -75,7 +75,7 @@ public class DemonLordSeedItem extends Item {
             }
 
             player.displayClientMessage(
-                Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §aBáo cáo: Đã đủ điều kiện ban đầu để thức tỉnh thành Ma Vương. Cần bổ sung 64 Linh Hồn để hoàn tất quá trình thức tỉnh!"),
+                Component.literal("§e§l[GIỌNG NÓI THẾ GIỚI] §aBáo cáo: Đã đủ điều kiện ban đầu để thức tỉnh thành Ma Vương. Cần thu thập & chuyển hóa §6320 Linh Hồn (5×64) §atrong Dạ Dày [B] để hoàn tất quá trình thức tỉnh!"),
                 false
             );
         }
