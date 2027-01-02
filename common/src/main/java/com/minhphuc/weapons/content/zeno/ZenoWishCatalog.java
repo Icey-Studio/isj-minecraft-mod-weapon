@@ -53,6 +53,10 @@ public final class ZenoWishCatalog {
             new WishEntry("grant_erase_skill", Category.SUPREME, "★ Tặng Skill: Xóa Sổ", "Nhận 1 lần Skill Xóa Sổ — chỉ định sinh vật biến mất vĩnh viễn"),
             new WishEntry("learn_zeno_erase_perm", Category.SUPREME, "★ Học Vĩnh Viễn: Toàn Vương Xóa Sổ", "Mở khóa vĩnh viễn Xóa Sổ Đơn & Đa Mục Tiêu trong hệ thống [G]/[Z]"),
             new WishEntry("learn_size_skill_perm", Category.SUPREME, "★ Học Vĩnh Viễn: Phóng To / Thu Nhỏ Vô Hạn", "Mở khóa vĩnh viễn chỉnh kích thước vô hạn trong hệ thống [G]/[Z]"),
+            new WishEntry("learn_zeno_reconstruct_perm", Category.SUPREME, "★ Học Vĩnh Viễn: Tái Thiết Thực Tại", "Khôi phục vùng bị xóa & hồi phục toàn bộ đồng minh trong [G]/[Z]"),
+            new WishEntry("learn_zeno_law_perm", Category.SUPREME, "★ Học Vĩnh Viễn: Luật Lệ Toàn Vương", "Đóng băng thời gian & vô hiệu hóa kẻ địch 6s trong [G]/[Z]"),
+            new WishEntry("learn_best_friend_mark_perm", Category.SUPREME, "★ Ấn Ký Bạn Thân Toàn Vương", "Miễn chết 1 lần (hồi chiêu 5p) & triệu hồi Hộ Vệ bảo kê trong [G]/[Z]"),
+            new WishEntry("start_zeno_tournament", Category.SUPREME, "★ Mở Đấu Trường Toàn Vương", "Khởi động 3 đợt Giải Đấu Sức Mạnh để nhận Nút Toàn Vương Vĩnh Viễn"),
             new WishEntry("gift_full_mythic_set", Category.ARMAMENT, "★ Full Trang Bị Thần Thoại", "Nhận trọn bộ 4 món Giáp Thần Thoại + Nguyệt Quang Thần Tế Kiếm"),
             new WishEntry("universe_erase", Category.SUPREME, "★ Hủy Diệt Tất Cả", "Zeno bay lên xóa sổ mọi sinh vật quanh vũ trụ (không phá khối)"),
             new WishEntry("grant_destruction_skill", Category.SUPREME, "★ Tặng Skill: Phá Hủy", "Nhận 1 lần Cầu Hakai hủy diệt cực đại cả địa hình & kẻ địch"),
@@ -149,6 +153,21 @@ public final class ZenoWishCatalog {
             case "learn_size_skill_perm" -> {
                 ZenoPermanentSkillManager.unlockSizeSkill(player);
                 zeno.sayTo(player, "Nè~ Dùng skill [Phóng To / Thu Nhỏ Vô Hạn] trong bảng [G]/[Z] vui lắm đó!");
+            }
+            case "learn_zeno_reconstruct_perm" -> {
+                ZenoPermanentSkillManager.unlockZenoReconstruct(player);
+                zeno.sayTo(player, "Hì hì~ Ta dạy bạn quyền năng [Tái Thiết Thực Tại] để sửa lại mọi thứ luôn nè!");
+            }
+            case "learn_zeno_law_perm" -> {
+                ZenoPermanentSkillManager.unlockZenoLaw(player);
+                zeno.sayTo(player, "Nè~ Dùng [Luật Lệ Toàn Vương] là mọi kẻ xấu đứng im hết luôn đó!");
+            }
+            case "learn_best_friend_mark_perm" -> {
+                ZenoPermanentSkillManager.unlockBestFriendMark(player);
+                zeno.sayTo(player, "Từ giờ bạn là Bạn Thân của Song Vương rồi nha! Không ai được làm hại bạn đâu!");
+            }
+            case "start_zeno_tournament" -> {
+                ZenoTournamentManager.startTournament(sl, player, zeno);
             }
             case "gift_full_mythic_set" -> {
                 giveItem(player, new ItemStack(ModItems.DIVINE_HELMET.get()));

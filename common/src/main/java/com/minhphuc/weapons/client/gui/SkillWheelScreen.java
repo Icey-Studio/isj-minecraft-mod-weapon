@@ -139,6 +139,18 @@ public class SkillWheelScreen extends Screen {
                     list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_IDLE_TRANSFIGURATION,
                             "★ Vô Vi Chuyển Biến (Mahito)", Category.ULTIMATE, "idle_transfiguration", 0xFF22D3EE));
                 }
+                if (ClientSkillStateHandler.hasZenoReconstruct() || isCreative) {
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_RECONSTRUCT,
+                            "★ Toàn Vương: Tái Thiết Thực Tại", Category.DEFENSE, "zeno_reconstruct", 0xFF4ADE80));
+                }
+                if (ClientSkillStateHandler.hasZenoLaw() || isCreative) {
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ZENO_LAW,
+                            "★ Luật Lệ Toàn Vương (Ngưng Đọng)", Category.ULTIMATE, "zeno_law", 0xFF38BDF8));
+                }
+                if (ClientSkillStateHandler.hasBestFriendMark() || isCreative) {
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_BEST_FRIEND_MARK,
+                            "★ Ấn Ký Bạn Thân Toàn Vương", Category.DEFENSE, "zeno_best_friend", 0xFFF472B6));
+                }
                 if (ClientSkillStateHandler.hasUltraInstinct() || isCreative) {
                     boolean uiOn = ClientSkillStateHandler.isUltraInstinctActive();
                     list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ULTRA_INSTINCT,

@@ -149,6 +149,8 @@ public class TensuraEvents {
         com.minhphuc.weapons.content.kny.NakimeBlockDisplayManager.tick(level);
         com.minhphuc.weapons.content.tensura.BlackLightningTempestAbility.tick(level);
             com.minhphuc.weapons.content.tensura.GreedAbility.tickPuppets(level);
+            com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.tick(level);
+            com.minhphuc.weapons.content.zeno.ZenoTournamentManager.tick(level);
         });
     }
 
@@ -416,6 +418,9 @@ public class TensuraEvents {
 
         // Nếu người chơi chết: Xử lý Thủy Tổ Ác Ma theo luật chơi (Giữ lại căn nguyên Ma Vương vĩnh cửu)
         if (victim instanceof ServerPlayer deadPlayer) {
+            if (com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.tryBestFriendDeathImmunity(deadPlayer)) {
+                return EventResult.interruptFalse();
+            }
             com.minhphuc.weapons.content.evolution.EvolvedSkillHelper.resetOnDeath(deadPlayer);
             if (PrimordialPlayerDataHelper.isInnatePrimordial(deadPlayer)) {
                 PrimordialPlayerDataHelper.resetOnDeath(deadPlayer);

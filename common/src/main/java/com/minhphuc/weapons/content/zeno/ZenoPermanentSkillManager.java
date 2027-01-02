@@ -1,13 +1,16 @@
 package com.minhphuc.weapons.content.zeno;
 
 import com.minhphuc.weapons.data.EntityDataHelper;
+import com.minhphuc.weapons.entity.ModEntities;
 import com.minhphuc.weapons.entity.dbs.BeerusEntity;
 import com.minhphuc.weapons.entity.dbs.DaishinkanEntity;
 import com.minhphuc.weapons.entity.dbs.WhisEntity;
+import com.minhphuc.weapons.entity.dbs.ZenoGuardEntity;
 import com.minhphuc.weapons.entity.zeno.ZenoEntity;
 import com.minhphuc.weapons.network.ClientboundOpenSizeGuiPacket;
 import com.minhphuc.weapons.network.ClientboundSyncZenoSkillsPacket;
 import com.minhphuc.weapons.network.ModMessages;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -15,16 +18,22 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,16 +51,28 @@ public final class ZenoPermanentSkillManager {
     public static final int SKILL_ID_SHRINK_TARGET = 202;
     public static final int SKILL_ID_TAKAMURA_SLASH = 203;
     public static final int SKILL_ID_IDLE_TRANSFIGURATION = 204;
+    public static final int SKILL_ID_ZENO_RECONSTRUCT = 205;
+    public static final int SKILL_ID_ZENO_LAW = 206;
+    public static final int SKILL_ID_BEST_FRIEND_MARK = 207;
     public static final int SKILL_ID_ULTRA_INSTINCT = 208;
 
     private static final String TAG_ERASE = "UnlockedZenoErase";
     private static final String TAG_SIZE = "UnlockedSizeSkill";
     private static final String TAG_TAKAMURA = "UnlockedTakamuraSlash";
     private static final String TAG_MAHITO = "UnlockedIdleTransfiguration";
+    private static final String TAG_RECONSTRUCT = "UnlockedZenoReconstruct";
+    private static final String TAG_LAW = "UnlockedZenoLaw";
+    private static final String TAG_BEST_FRIEND = "UnlockedBestFriendMark";
     private static final ResourceLocation SCALE_MOD_ID = ResourceLocation.fromNamespaceAndPath("weapons", "zeno_infinite_scale");
 
     private static final Map<UUID, Long> ERASE_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> AOE_ERASE_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> RECONSTRUCT_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAW_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> MARK_SUMMON_COOLDOWN_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> MARK_DEATH_IMMUNITY_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> FROZEN_MOBS_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<String, Map<BlockPos, BlockState>> VOID_SCAR_BLOCKS = new ConcurrentHashMap<>();
 
     private ZenoPermanentSkillManager() {
     }
@@ -70,6 +91,36 @@ public final class ZenoPermanentSkillManager {
 
     public static boolean hasIdleTransfiguration(ServerPlayer player) {
         return EntityDataHelper.getCustomData(player).getBoolean(TAG_MAHITO);
+    }
+
+    public static boolean hasZenoReconstruct(ServerPlayer player) {
+        return EntityDataHelper.getCustomData(player).getBoolean(TAG_RECONSTRUCT);
+    }
+
+    public static boolean hasZenoLaw(ServerPlayer player) {
+        return EntityDataHelper.getCustomData(player).getBoolean(TAG_LAW);
+    }
+
+    public static boolean hasBestFriendMark(ServerPlayer player) {
+        return EntityDataHelper.getCustomData(player).getBoolean(TAG_BEST_FRIEND);
+    }
+
+    public static void unlockZenoReconstruct(ServerPlayer player) {
+        EntityDataHelper.getCustomData(player).putBoolean(TAG_RECONSTRUCT, true);
+        syncToClient(player);
+        player.sendSystemMessage(Component.literal("§a§l[Toàn Vương] §fBạn đã lĩnh hội vĩnh viễn §e§l★ Toàn Vương: Tái Thiết Thực Tại§f! Nhấn §e[G] §fhoặc §e[Z] §fđể chọn."));
+    }
+
+    public static void unlockZenoLaw(ServerPlayer player) {
+        EntityDataHelper.getCustomData(player).putBoolean(TAG_LAW, true);
+        syncToClient(player);
+        player.sendSystemMessage(Component.literal("§b§l[Toàn Vương] §fBạn đã lĩnh hội vĩnh viễn §b§l★ Luật Lệ Toàn Vương§f! Nhấn §e[G] §fhoặc §e[Z] §fđể chọn."));
+    }
+
+    public static void unlockBestFriendMark(ServerPlayer player) {
+        EntityDataHelper.getCustomData(player).putBoolean(TAG_BEST_FRIEND, true);
+        syncToClient(player);
+        player.sendSystemMessage(Component.literal("§d§l[Toàn Vương] §fBạn đã nhận vĩnh viễn §d§l★ Ấn Ký Bạn Thân Toàn Vương§f (miễn chết 1 lần + gọi Hộ Vệ)!"));
     }
 
     public static void unlockTakamuraSlash(ServerPlayer player) {
@@ -99,6 +150,7 @@ public final class ZenoPermanentSkillManager {
     public static void syncToClient(ServerPlayer player) {
         ModMessages.sendToPlayer(new ClientboundSyncZenoSkillsPacket(
                 hasZenoErase(player), hasSizeSkill(player), hasTakamuraSlash(player), hasIdleTransfiguration(player),
+                hasZenoReconstruct(player), hasZenoLaw(player), hasBestFriendMark(player),
                 com.minhphuc.weapons.content.dbs.UltraInstinctManager.isUnlocked(player),
                 com.minhphuc.weapons.content.dbs.UltraInstinctManager.isActive(player)), player);
     }
@@ -109,6 +161,9 @@ public final class ZenoPermanentSkillManager {
                 || skillId == SKILL_ID_SHRINK_TARGET
                 || skillId == SKILL_ID_TAKAMURA_SLASH
                 || skillId == SKILL_ID_IDLE_TRANSFIGURATION
+                || skillId == SKILL_ID_ZENO_RECONSTRUCT
+                || skillId == SKILL_ID_ZENO_LAW
+                || skillId == SKILL_ID_BEST_FRIEND_MARK
                 || skillId == SKILL_ID_ULTRA_INSTINCT;
     }
 
@@ -119,6 +174,9 @@ public final class ZenoPermanentSkillManager {
             case SKILL_ID_SHRINK_TARGET -> "§a§l★ Thu Nhỏ Sinh Vật (Mục Tiêu)";
             case SKILL_ID_TAKAMURA_SLASH -> "§f§l★ Vô Thanh Nhất Trảm (Takamura)";
             case SKILL_ID_IDLE_TRANSFIGURATION -> "§3§l★ Vô Vi Chuyển Biến (Mahito)";
+            case SKILL_ID_ZENO_RECONSTRUCT -> "§a§l★ Toàn Vương: Tái Thiết Thực Tại";
+            case SKILL_ID_ZENO_LAW -> "§b§l★ Luật Lệ Toàn Vương (Ngưng Đọng)";
+            case SKILL_ID_BEST_FRIEND_MARK -> "§d§l★ Ấn Ký Bạn Thân Toàn Vương";
             case SKILL_ID_ULTRA_INSTINCT -> "§f§l★ Bản Năng Vô Cực (Bật/Tắt)";
             default -> "§7Chưa chọn";
         };
@@ -159,6 +217,21 @@ public final class ZenoPermanentSkillManager {
         if (skillId == SKILL_ID_IDLE_TRANSFIGURATION) {
             if (!hasIdleTransfiguration(player) && !player.isCreative()) return false;
             castIdleTransfiguration(sl, player);
+            return true;
+        }
+        if (skillId == SKILL_ID_ZENO_RECONSTRUCT) {
+            if (!hasZenoReconstruct(player) && !player.isCreative()) return false;
+            castZenoReconstruct(sl, player);
+            return true;
+        }
+        if (skillId == SKILL_ID_ZENO_LAW) {
+            if (!hasZenoLaw(player) && !player.isCreative()) return false;
+            castZenoLaw(sl, player);
+            return true;
+        }
+        if (skillId == SKILL_ID_BEST_FRIEND_MARK) {
+            if (!hasBestFriendMark(player) && !player.isCreative()) return false;
+            castBestFriendMark(sl, player);
             return true;
         }
         if (skillId == SKILL_ID_ULTRA_INSTINCT) {
@@ -281,5 +354,150 @@ public final class ZenoPermanentSkillManager {
         sl.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(), 14, 0.4, 0.6, 0.4, 0.04);
         sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 1.4F);
         caster.displayClientMessage(Component.literal(String.format("§b§l[Kích Thước] §fĐã chỉnh §e%s §fthành §e%.2fx§f! (Giữ Shift để tự nhập số)", target.getDisplayName().getString(), clamped)), true);
+    }
+
+    public static void recordVoidBlock(ServerLevel sl, BlockPos pos, BlockState oldState) {
+        String dim = sl.dimension().location().toString();
+        VOID_SCAR_BLOCKS.computeIfAbsent(dim, k -> new ConcurrentHashMap<>()).putIfAbsent(pos.immutable(), oldState);
+    }
+
+    private static void castZenoReconstruct(ServerLevel sl, ServerPlayer player) {
+        long now = sl.getGameTime();
+        long until = RECONSTRUCT_COOLDOWN_UNTIL.getOrDefault(player.getUUID(), 0L);
+        if (now < until && !player.isCreative()) {
+            player.displayClientMessage(Component.literal("§c[Tái Thiết Thực Tại] §7Hồi chiêu còn §e" + ((until - now + 19) / 20) + "s"), true);
+            return;
+        }
+        RECONSTRUCT_COOLDOWN_UNTIL.put(player.getUUID(), now + 240L);
+
+        int restored = 0;
+        String dim = sl.dimension().location().toString();
+        Map<BlockPos, BlockState> map = VOID_SCAR_BLOCKS.get(dim);
+        if (map != null && !map.isEmpty()) {
+            Iterator<Map.Entry<BlockPos, BlockState>> it = map.entrySet().iterator();
+            while (it.hasNext()) {
+                var e = it.next();
+                if (e.getKey().distSqr(player.blockPosition()) <= 32.0D * 32.0D) {
+                    sl.setBlock(e.getKey(), e.getValue(), 3);
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, e.getKey().getX() + 0.5, e.getKey().getY() + 1.0, e.getKey().getZ() + 0.5, 4, 0.2, 0.2, 0.2, 0.02);
+                    it.remove();
+                    restored++;
+                }
+            }
+        }
+
+        int healed = 0;
+        for (LivingEntity ally : sl.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(18.0D),
+                e -> e.isAlive() && !(e instanceof Enemy))) {
+            ally.setHealth(ally.getMaxHealth());
+            ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 2));
+            ally.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 2));
+            healed++;
+        }
+        player.getFoodData().eat(10, 6.0F);
+        sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 45, 2.5, 1.2, 2.5, 0.06);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.4F, 1.6F);
+        player.displayClientMessage(Component.literal("§a§l[Tái Thiết Thực Tại] §fĐã khôi phục §e" + restored + " §fkhối hư vô & hồi sinh lực cho §e" + healed + " §fđồng minh!"), true);
+    }
+
+    private static void castZenoLaw(ServerLevel sl, ServerPlayer player) {
+        long now = sl.getGameTime();
+        long until = LAW_COOLDOWN_UNTIL.getOrDefault(player.getUUID(), 0L);
+        if (now < until && !player.isCreative()) {
+            player.displayClientMessage(Component.literal("§c[Luật Lệ Toàn Vương] §7Hồi chiêu còn §e" + ((until - now + 19) / 20) + "s"), true);
+            return;
+        }
+        LAW_COOLDOWN_UNTIL.put(player.getUUID(), now + 360L);
+
+        int count = 0;
+        for (Mob mob : sl.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(18.0D),
+                m -> m instanceof Enemy && m.isAlive())) {
+            mob.setNoAi(true);
+            mob.setDeltaMovement(Vec3.ZERO);
+            mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 10));
+            mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 5));
+            mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
+            FROZEN_MOBS_UNTIL.put(mob.getUUID(), now + 120L);
+            count++;
+        }
+        sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 50, 4.0, 1.0, 4.0, 0.03);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 1.3F, 1.5F);
+        player.displayClientMessage(Component.literal("§b§l[Luật Lệ Toàn Vương] §fĐóng băng thời gian & vô hiệu hóa §e" + count + " §fkẻ địch trong 6 giây!"), true);
+    }
+
+    private static void castBestFriendMark(ServerLevel sl, ServerPlayer player) {
+        long now = sl.getGameTime();
+        long until = MARK_SUMMON_COOLDOWN_UNTIL.getOrDefault(player.getUUID(), 0L);
+        if (now < until && !player.isCreative()) {
+            player.displayClientMessage(Component.literal("§c[Ấn Ký Bạn Thân] §7Hồi chiêu còn §e" + ((until - now + 19) / 20) + "s"), true);
+            return;
+        }
+        MARK_SUMMON_COOLDOWN_UNTIL.put(player.getUUID(), now + 600L);
+        summonEscortBodyguards(sl, player, 600);
+        if (sl.random.nextBoolean()) {
+            BeerusEntity beerus = ModEntities.BEERUS.get().create(sl);
+            if (beerus != null) {
+                beerus.moveTo(player.getX(), player.getY(), player.getZ() + 2.5D, 0.0F, 0.0F);
+                beerus.setTemporaryGuest(600);
+                sl.addFreshEntity(beerus);
+                beerus.playArrivalVfx(sl);
+            }
+        } else {
+            WhisEntity whis = ModEntities.WHIS.get().create(sl);
+            if (whis != null) {
+                whis.moveTo(player.getX(), player.getY(), player.getZ() + 2.5D, 0.0F, 0.0F);
+                whis.setTemporaryGuest(600);
+                sl.addFreshEntity(whis);
+                whis.playArrivalVfx(sl);
+            }
+        }
+        player.displayClientMessage(Component.literal("§d§l[Ấn Ký Bạn Thân] §fĐã triệu hồi 2 Hộ Vệ Toàn Vương & trợ chiến bảo vệ bạn trong 30 giây!"), true);
+    }
+
+    public static boolean tryBestFriendDeathImmunity(ServerPlayer player) {
+        if (!hasBestFriendMark(player) || !(player.level() instanceof ServerLevel sl)) return false;
+        long now = sl.getGameTime();
+        long until = MARK_DEATH_IMMUNITY_UNTIL.getOrDefault(player.getUUID(), 0L);
+        if (now < until) return false;
+
+        MARK_DEATH_IMMUNITY_UNTIL.put(player.getUUID(), now + 6000L); // 5 phút cooldown
+        player.setHealth(Math.max(4.0F, player.getMaxHealth() * 0.5F));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 400, 3));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 2));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 120, 3));
+        summonEscortBodyguards(sl, player, 400);
+        sl.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1.0D, player.getZ(), 45, 0.7, 1.0, 0.7, 0.15);
+        sl.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.5F, 1.2F);
+        player.sendSystemMessage(Component.literal("§d§l[Ấn Ký Bạn Thân Toàn Vương] §f\"Bạn thân của Zeno không được phép chết đâu!\" — Đã kích hoạt bảo hộ & gọi Hộ Vệ!"));
+        return true;
+    }
+
+    private static void summonEscortBodyguards(ServerLevel sl, ServerPlayer player, int ticks) {
+        for (int side : new int[]{-2, 2}) {
+            ZenoGuardEntity guard = ModEntities.ZENO_GUARD.get().create(sl);
+            if (guard != null) {
+                guard.moveTo(player.getX() + side, player.getY(), player.getZ() + 1.5D, 0.0F, 0.0F);
+                guard.setTemporaryEscort(ticks);
+                guard.setProtectedPlayerUuid(player.getUUID());
+                sl.addFreshEntity(guard);
+                guard.playArrivalVfx(sl);
+            }
+        }
+    }
+
+    public static void tick(ServerLevel sl) {
+        if (FROZEN_MOBS_UNTIL.isEmpty()) return;
+        long now = sl.getGameTime();
+        Iterator<Map.Entry<UUID, Long>> it = FROZEN_MOBS_UNTIL.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            if (now >= entry.getValue()) {
+                Entity e = sl.getEntity(entry.getKey());
+                if (e instanceof Mob mob && mob.isAlive()) {
+                    mob.setNoAi(false);
+                }
+                it.remove();
+            }
+        }
     }
 }
