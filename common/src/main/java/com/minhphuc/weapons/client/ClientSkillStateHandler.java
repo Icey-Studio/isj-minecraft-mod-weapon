@@ -33,12 +33,25 @@ public class ClientSkillStateHandler {
     private static boolean hasSizeSkill = false;
     private static boolean hasTakamuraSlash = false;
     private static boolean hasIdleTransfiguration = false;
+    private static boolean hasUltraInstinct = false;
+    private static boolean isUltraInstinctActive = false;
 
-    public static void handleZenoPermanentSkills(boolean erase, boolean size, boolean takamura, boolean mahito) {
+    public static void handleZenoPermanentSkills(boolean erase, boolean size, boolean takamura, boolean mahito,
+                                                 boolean ultraInstinct, boolean uiActive) {
         hasZenoErase = erase;
         hasSizeSkill = size;
         hasTakamuraSlash = takamura;
         hasIdleTransfiguration = mahito;
+        hasUltraInstinct = ultraInstinct;
+        isUltraInstinctActive = uiActive;
+    }
+
+    public static boolean hasUltraInstinct() {
+        return hasUltraInstinct;
+    }
+
+    public static boolean isUltraInstinctActive() {
+        return isUltraInstinctActive;
     }
 
     public static boolean hasZenoErase() {

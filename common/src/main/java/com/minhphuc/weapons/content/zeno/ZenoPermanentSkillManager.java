@@ -42,6 +42,7 @@ public final class ZenoPermanentSkillManager {
     public static final int SKILL_ID_SHRINK_TARGET = 202;
     public static final int SKILL_ID_TAKAMURA_SLASH = 203;
     public static final int SKILL_ID_IDLE_TRANSFIGURATION = 204;
+    public static final int SKILL_ID_ULTRA_INSTINCT = 208;
 
     private static final String TAG_ERASE = "UnlockedZenoErase";
     private static final String TAG_SIZE = "UnlockedSizeSkill";
@@ -97,7 +98,9 @@ public final class ZenoPermanentSkillManager {
 
     public static void syncToClient(ServerPlayer player) {
         ModMessages.sendToPlayer(new ClientboundSyncZenoSkillsPacket(
-                hasZenoErase(player), hasSizeSkill(player), hasTakamuraSlash(player), hasIdleTransfiguration(player)), player);
+                hasZenoErase(player), hasSizeSkill(player), hasTakamuraSlash(player), hasIdleTransfiguration(player),
+                com.minhphuc.weapons.content.dbs.UltraInstinctManager.isUnlocked(player),
+                com.minhphuc.weapons.content.dbs.UltraInstinctManager.isActive(player)), player);
     }
 
     public static boolean isPermanentSkillId(int skillId) {
@@ -105,7 +108,8 @@ public final class ZenoPermanentSkillManager {
                 || skillId == SKILL_ID_GROW_TARGET
                 || skillId == SKILL_ID_SHRINK_TARGET
                 || skillId == SKILL_ID_TAKAMURA_SLASH
-                || skillId == SKILL_ID_IDLE_TRANSFIGURATION;
+                || skillId == SKILL_ID_IDLE_TRANSFIGURATION
+                || skillId == SKILL_ID_ULTRA_INSTINCT;
     }
 
     public static String getSkillName(int skillId) {
@@ -115,6 +119,7 @@ public final class ZenoPermanentSkillManager {
             case SKILL_ID_SHRINK_TARGET -> "§a§l★ Thu Nhỏ Sinh Vật (Mục Tiêu)";
             case SKILL_ID_TAKAMURA_SLASH -> "§f§l★ Vô Thanh Nhất Trảm (Takamura)";
             case SKILL_ID_IDLE_TRANSFIGURATION -> "§3§l★ Vô Vi Chuyển Biến (Mahito)";
+            case SKILL_ID_ULTRA_INSTINCT -> "§f§l★ Bản Năng Vô Cực (Bật/Tắt)";
             default -> "§7Chưa chọn";
         };
     }
@@ -154,6 +159,10 @@ public final class ZenoPermanentSkillManager {
         if (skillId == SKILL_ID_IDLE_TRANSFIGURATION) {
             if (!hasIdleTransfiguration(player) && !player.isCreative()) return false;
             castIdleTransfiguration(sl, player);
+            return true;
+        }
+        if (skillId == SKILL_ID_ULTRA_INSTINCT) {
+            com.minhphuc.weapons.content.dbs.UltraInstinctManager.toggle(player);
             return true;
         }
         return false;

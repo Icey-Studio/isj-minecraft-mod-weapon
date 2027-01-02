@@ -139,6 +139,12 @@ public class SkillWheelScreen extends Screen {
                     list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_IDLE_TRANSFIGURATION,
                             "★ Vô Vi Chuyển Biến (Mahito)", Category.ULTIMATE, "idle_transfiguration", 0xFF22D3EE));
                 }
+                if (ClientSkillStateHandler.hasUltraInstinct() || isCreative) {
+                    boolean uiOn = ClientSkillStateHandler.isUltraInstinctActive();
+                    list.add(new SkillItem(com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.SKILL_ID_ULTRA_INSTINCT,
+                            uiOn ? "★ Bản Năng Vô Cực [ĐANG BẬT]" : "★ Bản Năng Vô Cực [ĐÃ TẮT]",
+                            Category.ULTIMATE, "ultra_instinct", uiOn ? 0xFF38BDF8 : 0xFF94A3B8));
+                }
             }
         } catch (Throwable t) {
             WeaponsMod.LOGGER.error("[SkillWheelScreen] Lỗi nạp danh sách kỹ năng [G]:", t);
