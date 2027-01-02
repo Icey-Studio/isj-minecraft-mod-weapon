@@ -116,6 +116,21 @@ public final class ClientZenoWorldRenderer {
             float progress = ClientZenoHandler.getPlasmaLandingProgress(landing);
             renderMassivePlasmaLandingPillar(poseStack, camPos, landing.pos(), progress);
         }
+
+        // 6. Bản Năng Vô Cực: Hào quang 3D Bạc-Xanh quanh người chơi, Sóng xung kích kích hoạt & Dư ảnh né đòn
+        if (mc.player != null && com.minhphuc.weapons.client.ClientSkillStateHandler.isUltraInstinctActive()) {
+            double px = Mth.lerp(partialTicks, mc.player.xo, mc.player.getX());
+            double py = Mth.lerp(partialTicks, mc.player.yo, mc.player.getY());
+            double pz = Mth.lerp(partialTicks, mc.player.zo, mc.player.getZ());
+            renderUiPlayerAura(poseStack, camPos, new Vec3(px, py, pz), mc.player.tickCount + partialTicks);
+        }
+        float uiAct = ClientZenoHandler.getUiActivateProgress();
+        if (uiAct >= 0.0F) {
+            renderUiShockwave(poseStack, camPos, ClientZenoHandler.getUiActivateOrigin(), uiAct);
+        }
+        for (ClientZenoHandler.PlasmaLanding img : ClientZenoHandler.getActiveUiAfterimages()) {
+            renderUiAfterimage(poseStack, camPos, img.pos(), ClientZenoHandler.getUiAfterimageProgress(img));
+        }
     }
 
     private static void renderMassivePlasmaLandingPillar(PoseStack poseStack, Vec3 camPos, Vec3 pos, float progress) {
@@ -285,5 +300,115 @@ public final class ClientZenoWorldRenderer {
         vc.addVertex(mat, halfW, y - halfH, 0.0F).setColor(r, g, b, a);
         vc.addVertex(mat, halfW, y + halfH, 0.0F).setColor(255, 255, 255, a);
         vc.addVertex(mat, -halfW, y + halfH, 0.0F).setColor(255, 255, 255, a);
+    }
+
+    private static void renderUiPlayerAura(PoseStack poseStack, Vec3 camPos, Vec3 pos, float time) {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        poseStack.pushPose();
+        poseStack.translate(pos.x - camPos.x, pos.y - camPos.y, pos.z - camPos.z);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+            int segs = 18;
+            float r = 0.85F + 0.08F * Mth.sin(time * 0.25F);
+            for (int i = 0; i < segs; i++) {
+                double a1 = (2.0 * Math.PI * i) / segs + time * 0.06;
+                double a2 = (2.0 * Math.PI * (i + 1)) / segs + time * 0.06;
+                float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+                mesh.addVertex(mat, r * c1, 0.05F, r * s1).setColor(165, 235, 255, 115);
+                mesh.addVertex(mat, r * c2, 0.05F, r * s2).setColor(165, 235, 255, 115);
+                mesh.addVertex(mat, r * 1.15F * c2, 2.05F, r * 1.15F * s2).setColor(235, 250, 255, 0);
+                mesh.addVertex(mat, r * 1.15F * c1, 2.05F, r * 1.15F * s1).setColor(235, 250, 255, 0);
+            }
+            var built = mesh.build();
+            if (built != null) BufferUploader.drawWithShader(built);
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static void renderUiShockwave(PoseStack poseStack, Vec3 camPos, Vec3 pos, float progress) {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        poseStack.pushPose();
+        poseStack.translate(pos.x - camPos.x, pos.y - camPos.y + 0.15D, pos.z - camPos.z);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+            int segs = 24;
+            float r = 0.6F + progress * 9.5F;
+            int alpha = Math.clamp(Math.round(210 * (1.0F - progress)), 0, 255);
+            for (int i = 0; i < segs; i++) {
+                double a1 = (2.0 * Math.PI * i) / segs;
+                double a2 = (2.0 * Math.PI * (i + 1)) / segs;
+                float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+                mesh.addVertex(mat, r * c1, 0.0F, r * s1).setColor(210, 245, 255, alpha);
+                mesh.addVertex(mat, r * c2, 0.0F, r * s2).setColor(210, 245, 255, alpha);
+                mesh.addVertex(mat, r * c2, 1.4F * (1.0F - progress * 0.5F), r * s2).setColor(120, 210, 255, 0);
+                mesh.addVertex(mat, r * c1, 1.4F * (1.0F - progress * 0.5F), r * s1).setColor(120, 210, 255, 0);
+            }
+            var built = mesh.build();
+            if (built != null) BufferUploader.drawWithShader(built);
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static void renderUiAfterimage(PoseStack poseStack, Vec3 camPos, Vec3 pos, float progress) {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        poseStack.pushPose();
+        poseStack.translate(pos.x - camPos.x, pos.y - camPos.y, pos.z - camPos.z);
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+            int segs = 12;
+            float r = 0.42F * (1.0F - progress * 0.35F);
+            int alpha = Math.clamp(Math.round(175 * (1.0F - progress)), 0, 255);
+            for (int i = 0; i < segs; i++) {
+                double a1 = (2.0 * Math.PI * i) / segs;
+                double a2 = (2.0 * Math.PI * (i + 1)) / segs;
+                float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+                float c2 = (float) Math.cos(a2), s2 = (float) Math.sin(a2);
+                mesh.addVertex(mat, r * c1, 0.0F, r * s1).setColor(195, 242, 255, alpha);
+                mesh.addVertex(mat, r * c2, 0.0F, r * s2).setColor(195, 242, 255, alpha);
+                mesh.addVertex(mat, r * c2, 1.85F, r * s2).setColor(255, 255, 255, 0);
+                mesh.addVertex(mat, r * c1, 1.85F, r * s1).setColor(255, 255, 255, 0);
+            }
+            var built = mesh.build();
+            if (built != null) BufferUploader.drawWithShader(built);
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
     }
 }

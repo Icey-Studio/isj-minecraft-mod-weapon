@@ -14,6 +14,8 @@ public class ClientboundZenoEffectPacket {
     public static final int MODE_UNIVERSE_ERASE = 2;
     public static final int MODE_DEPARTURE = 3;
     public static final int MODE_PLASMA_LANDING = 4;
+    public static final int MODE_UI_DODGE = 5;
+    public static final int MODE_UI_ACTIVATE = 6;
 
     private final int mode;
     private final int entityId;
@@ -53,6 +55,8 @@ public class ClientboundZenoEffectPacket {
                 case MODE_UNIVERSE_ERASE -> ClientZenoHandler.startUniverseCinematic(this.entityId, new Vec3(this.x, this.y, this.z));
                 case MODE_DEPARTURE -> ClientZenoHandler.startDepartureCinematic(new Vec3(this.x, this.y, this.z));
                 case MODE_PLASMA_LANDING -> ClientZenoHandler.addPlasmaLanding(new Vec3(this.x, this.y, this.z));
+                case MODE_UI_DODGE -> ClientZenoHandler.addUiAfterimage(new Vec3(this.x, this.y, this.z));
+                case MODE_UI_ACTIVATE -> ClientZenoHandler.startUiActivateShockwave(new Vec3(this.x, this.y, this.z));
                 default -> {
                 }
             }

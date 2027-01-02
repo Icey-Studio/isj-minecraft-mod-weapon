@@ -93,6 +93,7 @@ public class TensuraEvents {
                 applySeedSoulMilestoneBonuses(sp);
                 com.minhphuc.weapons.entity.sakamoto.TakamuraEntity.applyMasteryBonuses(sp);
                 com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.applyOrganPermanentBonuses(sp);
+                com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.syncToClient(sp);
             }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerLoginOrSync(player);
         });
@@ -102,6 +103,7 @@ public class TensuraEvents {
                 applySeedSoulMilestoneBonuses(sp);
                 com.minhphuc.weapons.entity.sakamoto.TakamuraEntity.applyMasteryBonuses(sp);
                 com.minhphuc.weapons.content.darkgathering.SeveredOrganHelper.applyOrganPermanentBonuses(sp);
+                com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.syncToClient(sp);
             }
             com.minhphuc.weapons.content.divine.DharmaWheelManager.onPlayerClone(oldPlayer, newPlayer, wonGame);
         });

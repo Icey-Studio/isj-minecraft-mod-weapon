@@ -15,10 +15,13 @@ public class ClientboundSyncZenoSkillsPacket {
     private final boolean hasZenoReconstruct;
     private final boolean hasZenoLaw;
     private final boolean hasBestFriendMark;
+    private final boolean hasUltraInstinct;
+    private final boolean isUltraInstinctActive;
 
     public ClientboundSyncZenoSkillsPacket(boolean hasZenoErase, boolean hasSizeSkill, boolean hasTakamuraSlash,
                                            boolean hasIdleTransfiguration, boolean hasZenoReconstruct,
-                                           boolean hasZenoLaw, boolean hasBestFriendMark) {
+                                           boolean hasZenoLaw, boolean hasBestFriendMark,
+                                           boolean hasUltraInstinct, boolean isUltraInstinctActive) {
         this.hasZenoErase = hasZenoErase;
         this.hasSizeSkill = hasSizeSkill;
         this.hasTakamuraSlash = hasTakamuraSlash;
@@ -26,6 +29,8 @@ public class ClientboundSyncZenoSkillsPacket {
         this.hasZenoReconstruct = hasZenoReconstruct;
         this.hasZenoLaw = hasZenoLaw;
         this.hasBestFriendMark = hasBestFriendMark;
+        this.hasUltraInstinct = hasUltraInstinct;
+        this.isUltraInstinctActive = isUltraInstinctActive;
     }
 
     public ClientboundSyncZenoSkillsPacket(FriendlyByteBuf buf) {
@@ -36,6 +41,8 @@ public class ClientboundSyncZenoSkillsPacket {
         this.hasZenoReconstruct = buf.readBoolean();
         this.hasZenoLaw = buf.readBoolean();
         this.hasBestFriendMark = buf.readBoolean();
+        this.hasUltraInstinct = buf.readBoolean();
+        this.isUltraInstinctActive = buf.readBoolean();
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -46,11 +53,14 @@ public class ClientboundSyncZenoSkillsPacket {
         buf.writeBoolean(this.hasZenoReconstruct);
         buf.writeBoolean(this.hasZenoLaw);
         buf.writeBoolean(this.hasBestFriendMark);
+        buf.writeBoolean(this.hasUltraInstinct);
+        buf.writeBoolean(this.isUltraInstinctActive);
     }
 
     public void handle(Supplier<NetworkManager.PacketContext> ctx) {
         ctx.get().queue(() -> ClientSkillStateHandler.handleZenoPermanentSkills(
                 this.hasZenoErase, this.hasSizeSkill, this.hasTakamuraSlash, this.hasIdleTransfiguration,
-                this.hasZenoReconstruct, this.hasZenoLaw, this.hasBestFriendMark));
+                this.hasZenoReconstruct, this.hasZenoLaw, this.hasBestFriendMark,
+                this.hasUltraInstinct, this.isUltraInstinctActive));
     }
 }

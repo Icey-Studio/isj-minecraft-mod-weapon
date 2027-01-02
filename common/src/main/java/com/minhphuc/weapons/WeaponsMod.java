@@ -28,6 +28,7 @@ public class WeaponsMod {
 
         // Đăng ký lệnh quản trị và chuyển đổi kĩ xảo điện ảnh 3D / Bản cũ
         com.minhphuc.weapons.command.SkillVisualCommand.register();
+        com.minhphuc.weapons.command.UltraInstinctCommand.register();
 
         LOGGER.info("Weapons Mod (Cross-Platform) initialized successfully!");
     }
