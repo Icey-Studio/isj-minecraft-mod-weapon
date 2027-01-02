@@ -114,12 +114,23 @@ public class ZenoModel extends EntityModel<ZenoEntity> {
             this.rightLeg.xRot = 0.0F;
             this.leftLeg.xRot = 0.0F;
         } else {
-            this.rightArm.zRot = 0.12F + Mth.cos(ageInTicks * 0.09F) * 0.05F;
-            this.leftArm.zRot = -0.12F - Mth.cos(ageInTicks * 0.09F) * 0.05F;
-            this.rightArm.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.75F * limbSwingAmount;
-            this.leftArm.xRot = Mth.cos(limbSwing * 0.6662F) * 0.75F * limbSwingAmount;
-            this.rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 0.9F * limbSwingAmount;
-            this.leftLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.9F * limbSwingAmount;
+            boolean hovering = !entity.isPalaceHost() || entity.isPalacePlaying();
+            float bob = hovering ? Mth.sin(ageInTicks * 0.12F) * 0.85F : 0.0F;
+            this.root.y = 24.0F + bob;
+            this.rightArm.zRot = 0.16F + Mth.cos(ageInTicks * 0.09F) * 0.07F;
+            this.leftArm.zRot = -0.16F - Mth.cos(ageInTicks * 0.09F) * 0.07F;
+            this.rightArm.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.45F * limbSwingAmount;
+            this.leftArm.xRot = Mth.cos(limbSwing * 0.6662F) * 0.45F * limbSwingAmount;
+            if (hovering && limbSwingAmount < 0.15F) {
+                this.rightLeg.xRot = 0.22F + Mth.sin(ageInTicks * 0.11F) * 0.10F;
+                this.leftLeg.xRot = 0.22F - Mth.sin(ageInTicks * 0.11F) * 0.10F;
+            } else {
+                this.rightLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 0.65F * limbSwingAmount;
+                this.leftLeg.xRot = Mth.cos(limbSwing * 0.6662F + (float) Math.PI) * 0.65F * limbSwingAmount;
+            }
+        }
+        if (animState != ZenoEntity.ANIM_NONE) {
+            this.root.y = 24.0F;
         }
     }
 

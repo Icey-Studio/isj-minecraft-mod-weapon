@@ -52,6 +52,8 @@ public class ZenoRenderer extends MobRenderer<ZenoEntity, ZenoModel> {
             renderUniverseEraseGlow(poseStack, buffer, animTick);
         } else if (anim == ZenoEntity.ANIM_DEPARTURE) {
             renderDeparturePillar(poseStack, buffer, animTick);
+        } else {
+            renderMoodAura(poseStack, entity, partialTicks);
         }
 
         if (anim == ZenoEntity.ANIM_DEPARTURE && animTick > 20.0F) {
@@ -60,6 +62,37 @@ public class ZenoRenderer extends MobRenderer<ZenoEntity, ZenoModel> {
         }
         super.render(entity, entityYaw, partialTicks, poseStack, buffer,
                 anim != ZenoEntity.ANIM_NONE ? LightTexture.FULL_BRIGHT : packedLight);
+    }
+
+    private void renderMoodAura(PoseStack poseStack, ZenoEntity entity, float partialTicks) {
+        var mood = entity.getMood();
+        float t = entity.tickCount + partialTicks;
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+
+        poseStack.pushPose();
+        try {
+            var mesh = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            Matrix4f mat = poseStack.last().pose();
+            float pulse = 0.62F + 0.08F * Mth.sin(t * 0.14F);
+            int alpha = mood == com.minhphuc.weapons.content.zeno.ZenoMood.ANGRY ? 130 : 75;
+            drawPlasmaRing(mesh, mat, 0.12F, pulse, 0.35F, 14, mood.r, mood.g, mood.b, alpha);
+            var built = mesh.build();
+            if (built != null) {
+                BufferUploader.drawWithShader(built);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            poseStack.popPose();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
     }
 
     private void renderArrivalBurst(PoseStack poseStack, MultiBufferSource buffer, float tick, float fade) {
