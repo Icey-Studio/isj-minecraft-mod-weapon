@@ -27,9 +27,14 @@ public final class ClientZenoHandler {
     private static final long UNIVERSE_CINEMATIC_DURATION_MS = 6500L;
     private static final long DEPARTURE_CINEMATIC_DURATION_MS = 2800L;
     private static final long PLASMA_LANDING_DURATION_MS = 1800L;
+    private static final long UI_AFTERIMAGE_DURATION_MS = 480L;
+    private static final long UI_ACTIVATE_DURATION_MS = 850L;
 
     private static final Map<Integer, Long> ERASING_ENTITIES = new ConcurrentHashMap<>();
     private static final List<PlasmaLanding> PLASMA_LANDINGS = new ArrayList<>();
+    private static final List<PlasmaLanding> UI_AFTERIMAGES = new ArrayList<>();
+    private static long uiActivateStartMs = 0L;
+    private static Vec3 uiActivateOrigin = Vec3.ZERO;
     private static long playerEraseStartMs = 0L;
     private static long universeCinematicStartMs = 0L;
     private static int universeCasterEntityId = -1;
@@ -77,6 +82,44 @@ public final class ClientZenoHandler {
 
     public static float getPlasmaLandingProgress(PlasmaLanding landing) {
         return Math.clamp((System.currentTimeMillis() - landing.startMs()) / (float) PLASMA_LANDING_DURATION_MS, 0.0F, 1.0F);
+    }
+
+    public static void addUiAfterimage(Vec3 pos) {
+        if (pos == null) return;
+        synchronized (UI_AFTERIMAGES) {
+            UI_AFTERIMAGES.add(new PlasmaLanding(pos, System.currentTimeMillis()));
+        }
+    }
+
+    public static List<PlasmaLanding> getActiveUiAfterimages() {
+        long now = System.currentTimeMillis();
+        synchronized (UI_AFTERIMAGES) {
+            UI_AFTERIMAGES.removeIf(p -> now - p.startMs() > UI_AFTERIMAGE_DURATION_MS);
+            return new ArrayList<>(UI_AFTERIMAGES);
+        }
+    }
+
+    public static float getUiAfterimageProgress(PlasmaLanding p) {
+        return Math.clamp((System.currentTimeMillis() - p.startMs()) / (float) UI_AFTERIMAGE_DURATION_MS, 0.0F, 1.0F);
+    }
+
+    public static void startUiActivateShockwave(Vec3 pos) {
+        uiActivateStartMs = System.currentTimeMillis();
+        uiActivateOrigin = pos != null ? pos : Vec3.ZERO;
+    }
+
+    public static float getUiActivateProgress() {
+        if (uiActivateStartMs <= 0L) return -1.0F;
+        long elapsed = System.currentTimeMillis() - uiActivateStartMs;
+        if (elapsed > UI_ACTIVATE_DURATION_MS) {
+            uiActivateStartMs = 0L;
+            return -1.0F;
+        }
+        return Math.clamp(elapsed / (float) UI_ACTIVATE_DURATION_MS, 0.0F, 1.0F);
+    }
+
+    public static Vec3 getUiActivateOrigin() {
+        return uiActivateOrigin;
     }
 
     public static Map<Integer, Long> getErasingEntities() {
