@@ -172,11 +172,17 @@ public class DaishinkanEntity extends PathfinderMob {
 
         if (sp.level().dimension().equals(DragonBallDimensionManager.ZENO_PALACE_KEY)) {
             if (this.getZ() >= 450.0D) {
-                SageManager.sendCornerAlert(
-                        sp,
-                        "Đại Thiên Sứ: \"Ngài muốn quay lại trước cổng Cung Điện để về Trái Đất không?\" (Nhấn Y để ra cổng)",
-                        0xFF38BDF8, 7000, true, ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE
-                );
+                if (sp.isShiftKeyDown()) {
+                    SageManager.sendCornerAlert(
+                            sp,
+                            "Đại Thiên Sứ: \"Ngài muốn quay lại trước cổng Cung Điện để về Trái Đất không?\" (Nhấn Y để ra cổng)",
+                            0xFF38BDF8, 7000, true, ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE
+                    );
+                } else if (sp.level() instanceof ServerLevel sl) {
+                    var zenos = sl.getEntitiesOfClass(ZenoEntity.class, this.getBoundingBox().inflate(32.0D), z -> !z.isPartner());
+                    ZenoEntity zeno = zenos.isEmpty() ? null : zenos.get(0);
+                    com.minhphuc.weapons.content.zeno.ZenoTournamentManager.startTournament(sl, sp, zeno);
+                }
             } else if (this.getZ() >= 110.0D) {
                 SageManager.sendCornerAlert(
                         sp,

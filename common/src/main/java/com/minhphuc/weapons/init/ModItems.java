@@ -365,6 +365,9 @@ public class ModItems {
     public static final RegistrySupplier<Item> ZENO_BUTTON = ITEMS.register("zeno_button",
             () -> new com.minhphuc.weapons.content.zeno.ZenoButtonItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
 
+    public static final RegistrySupplier<Item> PERMANENT_ZENO_BUTTON = ITEMS.register("permanent_zeno_button",
+            () -> new com.minhphuc.weapons.content.zeno.PermanentZenoButtonItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
+
     public static final RegistrySupplier<Item> ZENO_ERASE_SKILL = ITEMS.register("zeno_erase",
             () -> new com.minhphuc.weapons.content.zeno.ZenoEraseItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(1)));
 
@@ -821,6 +824,7 @@ public class ModItems {
 
                         // Toàn Vương Zeno (Dragon Ball Super)
                         output.accept(ZENO_BUTTON.get());
+                        output.accept(PERMANENT_ZENO_BUTTON.get());
                         output.accept(ZENO_ERASE_SKILL.get());
                         output.accept(ZENO_DESTRUCTION_SKILL.get());
                         output.accept(ZENO_SPAWN_EGG.get());

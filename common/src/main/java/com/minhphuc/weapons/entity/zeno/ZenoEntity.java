@@ -4,6 +4,7 @@ import com.minhphuc.weapons.content.dbs.HakaiItem;
 import com.minhphuc.weapons.content.tensura.SageManager;
 import com.minhphuc.weapons.content.zeno.ZenoButtonItem;
 import com.minhphuc.weapons.content.zeno.ZenoEraseManager;
+import com.minhphuc.weapons.content.zeno.ZenoMood;
 import com.minhphuc.weapons.content.zeno.ZenoWishCatalog;
 import com.minhphuc.weapons.entity.ModEntities;
 import com.minhphuc.weapons.entity.dbs.BeerusEntity;
@@ -23,17 +24,20 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -55,6 +59,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -88,6 +93,12 @@ public class ZenoEntity extends PathfinderMob {
             SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_PALACE_HOST =
             SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_MOOD_SCORE =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_IS_PARTNER =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<UUID>> DATA_PARTNER_UUID =
+            SynchedEntityData.defineId(ZenoEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     private static final List<String> IDLE_LINES = List.of(
             "Ừm~ Thế giới vuông vức này trông thú vị ghê ha!",
@@ -133,6 +144,12 @@ public class ZenoEntity extends PathfinderMob {
     private int rescueCooldown = 0;
     private int twinPlayCooldown = 220;
     private boolean wildWishGranted = false;
+    private int moodDecayTicks = 0;
+    private int moodWarnCooldown = 0;
+    @Nullable
+    private UUID leaderUuid = null;
+    @Nullable
+    private ServerBossEvent moodBossBar = null;
     @Nullable
     private UUID hideAndSeekPlayer = null;
 
@@ -166,6 +183,53 @@ public class ZenoEntity extends PathfinderMob {
         builder.define(DATA_OWNER_UUID, Optional.empty());
         builder.define(DATA_WISHES_LEFT, 3);
         builder.define(DATA_PALACE_HOST, false);
+        builder.define(DATA_MOOD_SCORE, 68);
+        builder.define(DATA_IS_PARTNER, false);
+        builder.define(DATA_PARTNER_UUID, Optional.empty());
+    }
+
+    public boolean isPalacePlaying() {
+        return this.palacePlaying;
+    }
+
+    public boolean isPartner() {
+        return this.entityData.get(DATA_IS_PARTNER);
+    }
+
+    public void setPartner(boolean partner) {
+        this.entityData.set(DATA_IS_PARTNER, partner);
+    }
+
+    public int getMoodScore() {
+        return this.entityData.get(DATA_MOOD_SCORE);
+    }
+
+    public void setMoodScore(int score) {
+        this.entityData.set(DATA_MOOD_SCORE, Math.clamp(score, 0, 100));
+    }
+
+    public ZenoMood getMood() {
+        return ZenoMood.fromScore(this.getMoodScore());
+    }
+
+    public void adjustMood(int delta, @Nullable ServerPlayer actor, @Nullable String reason) {
+        int prev = this.getMoodScore();
+        int next = Math.clamp(prev + delta, 0, 100);
+        this.setMoodScore(next);
+        this.moodDecayTicks = 0;
+        if (actor != null && reason != null && delta >= 8) {
+            ZenoMood mood = ZenoMood.fromScore(next);
+            actor.displayClientMessage(Component.literal("§d[Song Vương Zeno] §f" + reason + " §7(" + mood.chatColor + mood.label + " " + next + "%§7)"), true);
+        }
+    }
+
+    public void sayTwinPair(ServerLevel sl, String leaderLine, String partnerLine) {
+        for (ServerPlayer viewer : sl.players()) {
+            if (viewer.distanceToSqr(this) <= 28.0D * 28.0D) {
+                viewer.sendSystemMessage(Component.literal("§d§l[Zeno Hiện Tại] §f" + leaderLine));
+                viewer.sendSystemMessage(Component.literal("§b§l[Zeno Tương Lai] §f" + partnerLine));
+            }
+        }
     }
 
     public boolean isPalaceHost() {
@@ -276,6 +340,9 @@ public class ZenoEntity extends PathfinderMob {
 
         int state = this.getAnimState();
         int tick = this.getAnimTick();
+        if (!this.level().isClientSide() && this.level() instanceof ServerLevel sl && !this.isPartner()) {
+            ensureAndSyncPartner(sl);
+        }
         if (state != ANIM_NONE) {
             this.entityData.set(DATA_ANIM_TICK, tick + 1);
             if (state == ANIM_UNIVERSE_ERASE) {
@@ -309,6 +376,16 @@ public class ZenoEntity extends PathfinderMob {
         }
 
         if (!this.level().isClientSide() && this.level() instanceof ServerLevel sl) {
+            // Đồng bộ Song Vương Zeno (Hiện tại + Tương lai) đi cùng nhau mọi lúc
+            if (this.isPartner()) {
+                tickPartnerSync(sl);
+                return;
+            }
+            ensureAndSyncPartner(sl);
+            updateMoodBossBar(sl);
+            tickHover(sl);
+            tickMoodDynamics(sl);
+
             // Thoại ngẫu nhiên khi đi dạo
             this.idleChatCooldown--;
             if (this.idleChatCooldown <= 0) {
@@ -395,6 +472,12 @@ public class ZenoEntity extends PathfinderMob {
             return InteractionResult.CONSUME;
         }
 
+        if (this.isPartner() && this.leaderUuid != null && this.level() instanceof ServerLevel sl) {
+            Entity leader = sl.getEntity(this.leaderUuid);
+            if (leader instanceof ZenoEntity zLeader && zLeader.isAlive()) {
+                return zLeader.mobInteract(player, hand);
+            }
+        }
         if (this.isPalaceHost()) {
             if (player.isShiftKeyDown() && player instanceof ServerPlayer sp) {
                 SageManager.sendCornerAlert(sp, "Toàn Vương Zeno: \"Muốn ra lại cổng Cung Điện để về Trái Đất hả?\" (Nhấn Y)", 0xFFD946EF, 7000, true, ServerboundSageActionPacket.ACTION_DBS_EXIT_ZENO_THRONE);
@@ -447,6 +530,7 @@ public class ZenoEntity extends PathfinderMob {
 
         boolean ok = ZenoWishCatalog.executeWish(player, this, wishId);
         if (!ok) return;
+        this.adjustMood(12, player, "Thực hiện điều ước cùng bạn thật vui!");
 
         int remaining = Math.max(0, this.getWishesLeft() - 1);
         this.setWishesLeft(remaining);
@@ -479,6 +563,12 @@ public class ZenoEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (this.isPartner() && this.leaderUuid != null && this.level() instanceof ServerLevel sl) {
+            Entity leader = sl.getEntity(this.leaderUuid);
+            if (leader instanceof ZenoEntity zLeader && zLeader.isAlive()) {
+                return zLeader.hurt(source, amount);
+            }
+        }
         if (this.isPalaceHost()) {
             if (!this.level().isClientSide() && source.getEntity() instanceof ServerPlayer sp) {
                 sayTo(sp, "Hì hì, nhột quá đi mất~ Trong Cung Điện cứ thoải mái đi nhé!");
@@ -599,6 +689,10 @@ public class ZenoEntity extends PathfinderMob {
         tag.putBoolean("TriedGuestSummon", this.triedGuestSummon);
         tag.putBoolean("StayExtended", this.stayExtended);
         tag.putBoolean("WildWishGranted", this.wildWishGranted);
+        tag.putInt("MoodScore", this.getMoodScore());
+        tag.putBoolean("IsPartner", this.isPartner());
+        this.entityData.get(DATA_PARTNER_UUID).ifPresent(uuid -> tag.putUUID("PartnerUuid", uuid));
+        if (this.leaderUuid != null) tag.putUUID("LeaderUuid", this.leaderUuid);
         this.getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
     }
 
@@ -617,9 +711,27 @@ public class ZenoEntity extends PathfinderMob {
         this.triedGuestSummon = tag.getBoolean("TriedGuestSummon");
         this.stayExtended = tag.getBoolean("StayExtended");
         this.wildWishGranted = tag.getBoolean("WildWishGranted");
+        if (tag.contains("MoodScore")) {
+            this.setMoodScore(tag.getInt("MoodScore"));
+        }
+        this.setPartner(tag.getBoolean("IsPartner"));
+        if (tag.hasUUID("PartnerUuid")) {
+            this.entityData.set(DATA_PARTNER_UUID, Optional.of(tag.getUUID("PartnerUuid")));
+        }
+        if (tag.hasUUID("LeaderUuid")) {
+            this.leaderUuid = tag.getUUID("LeaderUuid");
+        }
         if (tag.hasUUID("OwnerUuid")) {
             this.setOwnerUuid(tag.getUUID("OwnerUuid"));
         }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (this.moodBossBar != null) {
+            this.moodBossBar.removeAllPlayers();
+        }
+        super.remove(reason);
     }
 
     public boolean isAwaitingStayDecision() {
@@ -950,6 +1062,9 @@ public class ZenoEntity extends PathfinderMob {
             }
             this.feedCooldown = 60;
             this.friendshipScore++;
+            if (player instanceof ServerPlayer sp) {
+                this.adjustMood(10, sp, "Món ăn ngon quá đi mất~!");
+            }
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 1.0F, 1.3F);
             sl.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 1.1D, this.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
             sayTo(player, "Ngon quá đi mất~! Cảm ơn bạn nhé, ta tặng lại bạn món này nè!");
@@ -962,6 +1077,9 @@ public class ZenoEntity extends PathfinderMob {
             this.hideAndSeekCooldown = 600;
             this.hideAndSeekPlayer = null;
             this.friendshipScore += 2;
+            if (player instanceof ServerPlayer sp) {
+                this.adjustMood(18, sp, "Chơi trốn tìm với bạn vui quá~!");
+            }
             sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 1.0F, 1.6F);
             sl.sendParticles(ParticleTypes.FIREWORK, this.getX(), this.getY() + 1.0D, this.getZ(), 12, 0.4, 0.5, 0.4, 0.08);
             sayTo(player, "Á! Tìm thấy ta rồi hả?! Giỏi quá đi mất~ Nè, phần thưởng cho bạn thân nè!");
@@ -1028,5 +1146,171 @@ public class ZenoEntity extends PathfinderMob {
         drop.setPickUpDelay(5);
         sl.addFreshEntity(drop);
         sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 0.9F, 1.4F);
+    }
+
+    private void ensureAndSyncPartner(ServerLevel sl) {
+        ZenoEntity partner = null;
+        Optional<UUID> pId = this.entityData.get(DATA_PARTNER_UUID);
+        if (pId.isPresent() && sl.getEntity(pId.get()) instanceof ZenoEntity existing && existing.isAlive()) {
+            partner = existing;
+        }
+        if (partner == null) {
+            partner = ModEntities.ZENO.get().create(sl);
+            if (partner != null) {
+                partner.setPartner(true);
+                partner.leaderUuid = this.getUUID();
+                partner.moveTo(this.getX() + 1.6D, this.getY(), this.getZ(), this.getYRot(), this.getXRot());
+                sl.addFreshEntity(partner);
+                this.entityData.set(DATA_PARTNER_UUID, Optional.of(partner.getUUID()));
+            }
+        }
+        if (partner != null) {
+            partner.leaderUuid = this.getUUID();
+            partner.setMoodScore(this.getMoodScore());
+            partner.setPalaceHost(this.isPalaceHost());
+            partner.palacePlaying = this.palacePlaying;
+            if (this.isPalaceHost() && !this.palacePlaying) {
+                partner.setNoAi(true);
+            } else {
+                partner.setNoAi(false);
+            }
+            partner.setSummoned(this.isSummoned());
+            partner.entityData.set(DATA_ANIM_STATE, this.getAnimState());
+            partner.entityData.set(DATA_ANIM_TICK, this.getAnimTick());
+
+            // Giữ vị trí song hành kề bên Leader
+            double yawRad = Math.toRadians(this.getYRot());
+            double sideX = Math.cos(yawRad) * 1.55D;
+            double sideZ = Math.sin(yawRad) * 1.55D;
+            double tx = this.getX() + sideX;
+            double ty = this.getY();
+            double tz = this.getZ() + sideZ;
+            if (partner.distanceToSqr(tx, ty, tz) > 36.0D) {
+                partner.teleportTo(tx, ty, tz);
+            } else {
+                Vec3 delta = new Vec3(tx - partner.getX(), ty - partner.getY(), tz - partner.getZ());
+                partner.setDeltaMovement(delta.scale(0.28D));
+            }
+            partner.setYRot(this.getYRot());
+            partner.setYHeadRot(this.getYHeadRot());
+        }
+    }
+
+    private void tickPartnerSync(ServerLevel sl) {
+        if (this.leaderUuid == null || !(sl.getEntity(this.leaderUuid) instanceof ZenoEntity leader) || !leader.isAlive()) {
+            this.discard();
+            return;
+        }
+        this.setNoGravity(true);
+    }
+
+    private void updateMoodBossBar(ServerLevel sl) {
+        if (this.moodBossBar == null) {
+            this.moodBossBar = new ServerBossEvent(
+                    Component.literal("§d§lSong Vương Zeno"),
+                    BossEvent.BossBarColor.GREEN,
+                    BossEvent.BossBarOverlay.NOTCHED_10
+            );
+        }
+        ZenoMood mood = this.getMood();
+        this.moodBossBar.setColor(mood.barColor);
+        this.moodBossBar.setProgress(this.getMoodScore() / 100.0F);
+        this.moodBossBar.setName(Component.literal("§d§lSong Vương Zeno §7— " + mood.chatColor + mood.label + " §f(" + this.getMoodScore() + "%)"));
+
+        for (ServerPlayer sp : sl.players()) {
+            if (sp.distanceToSqr(this) <= 32.0D * 32.0D) {
+                this.moodBossBar.addPlayer(sp);
+            } else {
+                this.moodBossBar.removePlayer(sp);
+            }
+        }
+    }
+
+    private void tickHover(ServerLevel sl) {
+        if (this.isPalaceHost() && !this.palacePlaying) {
+            return;
+        }
+        this.setNoGravity(true);
+        BlockPos below = this.blockPosition();
+        int groundY = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, below.getX(), below.getZ());
+        double targetY = Math.max(groundY, this.getY() - 2.0D) + 0.45D + Math.sin(this.tickCount * 0.12D) * 0.12D;
+        if (Math.abs(this.getY() - groundY) <= 4.5D) {
+            double vy = Math.clamp((targetY - this.getY()) * 0.16D, -0.15D, 0.15D);
+            Vec3 dm = this.getDeltaMovement();
+            this.setDeltaMovement(dm.x, vy, dm.z);
+        }
+    }
+
+    private void tickMoodDynamics(ServerLevel sl) {
+        if (this.moodWarnCooldown > 0) this.moodWarnCooldown--;
+
+        // Nếu người chơi đánh quái gần Zeno -> Zeno xem thích thú (+5 mood mỗi vài giây)
+        if (this.tickCount % 40 == 0) {
+            for (ServerPlayer viewer : sl.players()) {
+                if (viewer.distanceToSqr(this) <= 22.0D * 22.0D && viewer.getLastHurtMobTimestamp() > 0
+                        && (viewer.tickCount - viewer.getLastHurtMobTimestamp()) <= 30) {
+                    this.adjustMood(5, viewer, null);
+                    break;
+                }
+            }
+        }
+
+        if (this.isPalaceHost()) return;
+
+        // Giảm dần tâm trạng khi không có gì vui
+        this.moodDecayTicks++;
+        if (this.moodDecayTicks >= 120) {
+            this.moodDecayTicks = 0;
+            int next = Math.max(0, this.getMoodScore() - 2);
+            this.setMoodScore(next);
+
+            ZenoMood mood = ZenoMood.fromScore(next);
+            if ((mood == ZenoMood.BORED || mood == ZenoMood.ANGRY) && this.moodWarnCooldown <= 0) {
+                this.moodWarnCooldown = 260;
+                String alert = mood == ZenoMood.ANGRY
+                        ? "CẢNH BÁO: Song Vương Zeno sắp nổi giận tạo Vùng Hư Vô (" + next + "%)! Hãy làm Ngài vui ngay!"
+                        : "Song Vương Zeno đang thấy chán (" + next + "%). Hãy cho ăn, chơi trốn tìm hoặc chiến đấu mua vui!";
+                for (ServerPlayer viewer : sl.players()) {
+                    if (viewer.distanceToSqr(this) <= 28.0D * 28.0D) {
+                        SageManager.sendCornerAlert(viewer, alert, mood.hexColor, 5500, false, 0);
+                    }
+                }
+                if (mood == ZenoMood.BORED) {
+                    sayTwinPair(sl, "Chán quá đi mất... Chẳng có gì vui hết à?", "Ừa, chán quá đi mất...");
+                } else {
+                    sayTwinPair(sl, "Bực mình rồi đó nha! Có khi xóa chỗ này cho đỡ chán!", "Ừa, xóa đi cho đỡ chán!");
+                }
+            }
+
+            if (next == 0) {
+                triggerSafeVoidZone(sl);
+            }
+        }
+    }
+
+    private void triggerSafeVoidZone(ServerLevel sl) {
+        sayTwinPair(sl, "Hết chịu nổi rồi! Tạo Vùng Hư Vô thôi!", "Ừa, tạo Vùng Hư Vô rồi về thôi!");
+        // Xóa mob thù địch trong bán kính 24m
+        for (Mob mob : sl.getEntitiesOfClass(Mob.class, this.getBoundingBox().inflate(24.0D), m -> m instanceof Enemy && m.isAlive())) {
+            ZenoEraseManager.scheduleEntityErase(sl, mob);
+        }
+        // Biến đổi một số block tự nhiên bề mặt bán kính 4 block thành Hắc Diện Thạch Khóc (có thể phục hồi bằng Tái Thiết Thực Tại)
+        BlockPos center = this.blockPosition();
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                if (dx * dx + dz * dz <= 16) {
+                    BlockPos p = new BlockPos(center.getX() + dx, center.getY() - 1, center.getZ() + dz);
+                    var st = sl.getBlockState(p);
+                    if (!st.isAir() && st.getDestroySpeed(sl, p) >= 0.0F && sl.getBlockEntity(p) == null
+                            && !st.is(Blocks.BEDROCK) && this.random.nextFloat() < 0.45F) {
+                        com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.recordVoidBlock(sl, p, st);
+                        sl.setBlock(p, Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+                    }
+                }
+            }
+        }
+        sl.sendParticles(ParticleTypes.WITCH, this.getX(), this.getY() + 1.0D, this.getZ(), 45, 2.5, 1.5, 2.5, 0.08);
+        sl.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.4F, 0.7F);
+        startDeparture();
     }
 }

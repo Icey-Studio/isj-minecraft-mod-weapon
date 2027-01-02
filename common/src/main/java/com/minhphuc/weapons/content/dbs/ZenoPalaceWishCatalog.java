@@ -39,6 +39,10 @@ public final class ZenoPalaceWishCatalog {
         list.add(new Wish("pal_ui", "★ Thức Tỉnh Bản Năng Vô Cực", "Mở khóa vĩnh viễn Ultra Instinct (tự né đòn & phản xạ tối thượng)"));
         list.add(new Wish("pal_perm_zeno_erase", "★ Học Vĩnh Viễn: Toàn Vương Xóa Sổ", "Mở khóa vĩnh viễn Xóa Sổ Đơn & Đa Mục Tiêu trong hệ thống [G]/[Z]"));
         list.add(new Wish("pal_perm_size_skill", "★ Học Vĩnh Viễn: Phóng To / Thu Nhỏ Vô Hạn", "Mở khóa vĩnh viễn chỉnh kích thước vô hạn trong hệ thống [G]/[Z]"));
+        list.add(new Wish("pal_perm_reconstruct", "★ Học Vĩnh Viễn: Tái Thiết Thực Tại", "Khôi phục vùng hư vô & hồi sinh lực đồng minh trong [G]/[Z]"));
+        list.add(new Wish("pal_perm_zeno_law", "★ Học Vĩnh Viễn: Luật Lệ Toàn Vương", "Đóng băng thời gian & vô hiệu hóa kẻ địch trong [G]/[Z]"));
+        list.add(new Wish("pal_perm_best_friend", "★ Ấn Ký Bạn Thân Toàn Vương", "Miễn chết 1 lần & triệu hồi Hộ Vệ Toàn Vương trong [G]/[Z]"));
+        list.add(new Wish("pal_perm_zeno_button", "★ Nút Toàn Vương Vĩnh Viễn", "Nhận Nút Triệu Hồi Song Vương + Hộ Vệ không bao giờ biến mất"));
         list.add(new Wish("pal_full_mythic", "★ Full Trang Bị Thần Thoại", "Nhận trọn bộ 4 món Giáp Thần Thoại + Nguyệt Quang Thần Tế Kiếm"));
         list.add(new Wish("pal_hakai_3", "★ Bộ 3 Quả Cầu Hakai", "Nhận 3 Quả Cầu Hủy Diệt Hakai của Thần Hủy Diệt"));
         list.add(new Wish("pal_whis_staff", "★ Quyền Trượng Thiên Sứ", "Nhận Quyền Trượng của Whis với 4 quyền năng tối cao"));
@@ -147,6 +151,10 @@ public final class ZenoPalaceWishCatalog {
             case "pal_ui" -> UltraInstinctManager.unlock(player);
             case "pal_perm_zeno_erase" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockZenoErase(player);
             case "pal_perm_size_skill" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockSizeSkill(player);
+            case "pal_perm_reconstruct" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockZenoReconstruct(player);
+            case "pal_perm_zeno_law" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockZenoLaw(player);
+            case "pal_perm_best_friend" -> com.minhphuc.weapons.content.zeno.ZenoPermanentSkillManager.unlockBestFriendMark(player);
+            case "pal_perm_zeno_button" -> give(player, new ItemStack(ModItems.PERMANENT_ZENO_BUTTON.get()));
             case "pal_full_mythic" -> {
                 give(player, new ItemStack(ModItems.DIVINE_HELMET.get()));
                 give(player, new ItemStack(ModItems.DIVINE_CHESTPLATE.get()));
