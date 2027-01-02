@@ -114,6 +114,7 @@ public class PrimordialPossessionManager {
      */
     public static void startPossession(ServerPlayer player, PrimordialDemonEntity demon) {
         if (player == null || demon == null || !demon.isAlive()) return;
+        com.minhphuc.weapons.content.dbs.UltraInstinctManager.disableIfActive(player, "Nhập Xác Thủy Tổ");
         ServerLevel level = player.serverLevel();
 
         DemonType type = demon.getDemonType();

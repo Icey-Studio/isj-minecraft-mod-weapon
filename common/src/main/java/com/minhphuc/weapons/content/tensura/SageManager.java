@@ -692,6 +692,9 @@ public final class SageManager {
                     return;
                 }
                 boolean next = !data.getBoolean(TAG_AUTO_BATTLE);
+                if (next) {
+                    com.minhphuc.weapons.content.dbs.UltraInstinctManager.disableIfActive(sp, "Raphael Auto-Battle");
+                }
                 data.putBoolean(TAG_AUTO_BATTLE, next);
                 TensuraSkillHelper.syncSkillStateToClient(sp);
                 DustParticleOptions auraDust = new DustParticleOptions(new Vector3f(0.0F, 0.9F, 1.0F), 1.6F);

@@ -126,6 +126,9 @@ public abstract class MixinLivingEntity {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!self.level().isClientSide()) {
             if (self instanceof ServerPlayer sp) {
+                if (UltraInstinctManager.tryLifeOrDeathAwakening(sp, source, amount)) {
+                    return 0.0F;
+                }
                 if (UltraInstinctManager.tryAutoDodge(sp, source)) {
                     return 0.0F;
                 }
